@@ -83,6 +83,7 @@
       return {id, contentType: type};
     },
     async blob(id){ return tx('fotos', 'readonly', s => req(s.get(id))); },
+    async delete(id){ await tx('fotos', 'readwrite', s => { s.delete(id); }); if (urls.has(id)) { URL.revokeObjectURL(urls.get(id)); urls.delete(id); } },
     async url(id){
       if (urls.has(id)) return urls.get(id);
       const b = await assets.blob(id);
@@ -107,7 +108,7 @@
       setTimeout(() => URL.revokeObjectURL(u), 60000);
     },
     puedeCompartir(filename){
-      try { return !!navigator.canShare?.({files: [new File(['x'], filename, {type: 'application/json'})]}); } catch (e) { return false; }
+      try { return !!navigator.canShare?.({files: [new File(['x'], filename, {type: comoBlob('x', filename).type})]}); } catch (e) { return false; }
     },
     async share({filename, data, title}){
       const b = comoBlob(data, filename);

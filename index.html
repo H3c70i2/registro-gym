@@ -123,6 +123,9 @@ textarea.t{min-height:80px}
 .limT{display:grid;grid-template-columns:minmax(0,1fr) 44px 64px 64px;gap:6px;align-items:center;margin:4px 0}
 .limT input[type=checkbox]{width:24px;height:24px;justify-self:center;accent-color:var(--red)}
 .limT input.t{min-height:40px;padding:4px 8px;text-align:center}
+.bor{display:flex;gap:12px;align-items:center;min-height:48px;border-top:1px solid var(--line);padding:6px 0}
+.bor input{width:24px;height:24px;flex:none;accent-color:var(--red)}
+.bor > span{display:flex;flex-direction:column}
 pre{white-space:pre-wrap;font-size:12px;max-height:180px;overflow:auto;background:var(--card);padding:8px;border-radius:8px}
 @media(prefers-reduced-motion:no-preference){.btn,.chip{transition:transform .08s}.btn:active,.chip:active{transform:scale(.97)}}
 </style>
@@ -264,7 +267,7 @@ function estado(){
 
 // ---------- vistas
 function render(){
-  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === view || (b.dataset.v === 'diario' && view === 'bascula') || (b.dataset.v === 'entrenar' && view === 'plan') || (b.dataset.v === 'rutinas' && view === 'ajustes')));
+  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === view || (b.dataset.v === 'diario' && view === 'bascula') || (b.dataset.v === 'entrenar' && view === 'plan') || (b.dataset.v === 'rutinas' && (view === 'ajustes' || view === 'borrar'))));
   if (view === 'diario' && forma && $('#dForm')) leerForma();
   if (view === 'diario' && forma === 'comida') leerCom();
   document.body.classList.toggle('ancho', view === 'progreso');
@@ -277,6 +280,7 @@ function render(){
   else if (view === 'rutinas') m.innerHTML = vRutinas();
   else if (view === 'plan') m.innerHTML = vPlan();
   else if (view === 'ajustes') m.innerHTML = vAjustes();
+  else if (view === 'borrar') m.innerHTML = vBorrar();
   else m.innerHTML = draft ? (paso === 'fin' ? vFin() : vSesion()) : vInicio();
   LOCAL.hidratarFotos(m);
   if (view === 'bascula' || (view === 'diario' && forma)) pintarIndic();
@@ -396,6 +400,7 @@ function vBandeja(){
   h += `<button class="btn alt" data-a="copiar" ${nuevas.length ? '' : 'disabled'}>Copiar texto</button>`;
   if (l.length + pl.length + dl2.length > nuevas.length && dl) h += `<button class="link" data-a="descargarTodo">Descargar todas otra vez</button>`;
   h += `</div>`;
+  h += `<div class="card"><h3 style="font-size:22px">Rutinas, plan y metas</h3><p class="small mut" style="margin:4px 0 8px">Cada descarga ya los lleva. Si solo cambiaste rutinas, el plan o tus metas, usa este botón: el Excel se pone al día con lo que tienes en la app.</p><button class="btn alt" data-a="descargarAj">Pasar rutinas, plan y metas al Excel</button></div>`;
   if (!l.length && !pl.length && !dl2.length) h += `<p class="mut">Todavía no hay nada enviado.</p>`;
   h += dl2.map(r => tarjetaReg(r, true)).join('');
   h += pl.map(p => {
@@ -417,11 +422,12 @@ function vRutinas(){
   const ds = diasSinRespaldo();
   h += `<div class="card"><h3 style="font-size:24px">Respaldo</h3><p class="small mut" style="margin:4px 0 10px">Todo lo que anotas se guarda en este celular, también sin internet. Si pierdes o cambias el teléfono, lo recuperas con un respaldo. Guárdalo en OneDrive con <b>Compartir</b>, una vez por semana.</p>`
     + `<ul class="small mut" style="margin:0 0 10px;padding-left:20px"><li>Último respaldo: ${ds == null ? 'nunca' : ds === 0 ? 'hoy' : 'hace ' + ds + ' día' + (ds === 1 ? '' : 's')}</li><li>Guardado: ${sesiones.size} sesiones, ${pesajes.size} pesajes, ${diario.size} registros</li><li>${persistente ? 'El celular no borrará estos datos para liberar espacio.' : 'Instala la app en la pantalla de inicio para que el celular no borre los datos.'}</li></ul>`
-    + `<div class="row">${dl.puedeCompartir?.('r.json') ? `<button class="btn" data-a="respaldar">Respaldar y compartir</button><button class="btn alt" data-a="respaldarDesc">Descargar</button>` : `<button class="btn" data-a="respaldarDesc">Descargar respaldo</button>`}</div></div>`;
+    + `<div class="row">${respPend && respListo && dl.puedeCompartir?.('r.txt') ? `<button class="btn ok" data-a="respaldar">Compartir ahora</button>` : ''}${dl.puedeCompartir?.('r.json') || dl.puedeCompartir?.('r.txt') ? `<button class="btn${respPend ? ' alt' : ''}" data-a="respaldar">Respaldar y compartir</button><button class="btn alt" data-a="respaldarDesc">Descargar</button>` : `<button class="btn" data-a="respaldarDesc">Descargar respaldo</button>`}</div></div>`;
   h += `<div class="card"><h3 style="font-size:24px">Traer datos</h3><p class="small mut" style="margin:4px 0 10px">Elige aquí cualquiera de estos archivos, puedes elegir varios a la vez:</p><ul class="small mut" style="margin:0 0 10px;padding-left:20px"><li><b>rutinas_app.json</b>: rutinas, ejercicios y alimentos. Lo crea el botón <b>Rutinas para la app</b> del Excel.</li><li><b>Dashboard Fitness.html</b>: tu historial del Excel, se carga <b>una sola vez</b>. Desde ahí la app suma sola todo lo que anotas.</li><li><b>motor_calculo.json</b>: las reglas del Excel para calcular volumen por músculo, 1RM y estándares (una sola vez).</li><li><b>Un respaldo</b> (respaldo_registro_gym_….json) de esta app, o el que sacaste de la versión anterior en Claude. Se suma a lo que ya tienes, sin borrar nada.</li></ul>`
     + `<ul class="small mut" style="margin:0 0 12px;padding-left:20px"><li>Rutinas: ${conf ? 'al día el ' + fechaTxt(conf.actualizado) : 'sin cargar'}</li><li>Historial del Excel: ${dashMeta ? 'hasta el ' + esc(dashMeta.generado) : 'sin cargar'}</li><li>Reglas de cálculo: ${motorCalc ? 'cargadas' : 'sin cargar'}</li></ul>`
     + `<label class="f" for="fArch" style="margin-top:0">Archivos</label><input class="t" type="file" id="fArch" multiple accept=".json,.html,.htm,application/json,text/html,text/plain"><label class="f" for="fPega">o pega el texto de las rutinas</label><textarea class="t" id="fPega" placeholder='{"rutinas": …}'></textarea><div style="height:10px"></div><button class="btn" data-a="cargarRut">Cargar</button></div><div class="row" style="justify-content:space-between;margin:18px 0 10px"><h3 style="font-size:26px">Tus rutinas</h3><button class="link" data-a="irPlan">Editar rutinas y plan</button></div>`;
   h += rutinas().map(r => `<div class="card"><h3 style="font-size:24px">${esc(r.nombre)}</h3><ol class="small" style="margin:6px 0 0;padding-left:20px">${r.ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)} series${planTxt(e) ? ' · ' + esc(planTxt(e)) : ''}</li>`).join('')}</ol></div>`).join('');
+  h += `<div class="card" style="margin-top:24px;border:2px solid var(--red2);background:none"><h3 style="font-size:24px">Empezar de cero</h3><p class="small mut" style="margin:4px 0 10px">Borra los datos de prueba. Tú eliges qué borrar; por defecto solo los registros, no las rutinas.</p><button class="btn alt" data-a="irBorrar">Elegir qué borrar</button></div>`;
   return h;
 }
 
@@ -635,21 +641,42 @@ document.addEventListener('input', ev => {
   if (view === 'plan' && edR && ev.target.dataset.r) { leerRut(); const el = $('#rVol'); if (el) el.innerHTML = volChips(volRutina(edR.r)); }
 });
 
+// el respaldo se arma una vez y se guarda un rato: así el botón "Compartir ahora" comparte al instante
+// (el celular niega compartir si pasa mucho rato entre el toque y el archivo listo)
+let respListo = null;
 async function respaldar(compartir){
-  const nom = `respaldo_registro_gym_${hoy()}.json`;
   try {
     leerEditor(); leerFin();
-    const r = await LOCAL.exportar({draft, lugar});
-    const data = JSON.stringify(r);
-    if (compartir && dl.puedeCompartir(nom)) await dl.share({filename: nom, data, title: 'Respaldo Registro gym'});
-    else await dl.save({filename: nom, data});
-    LS.set('gymreg.respaldo', Date.now());
-    msg = `Respaldo listo: ${nom} (${Math.round(data.length / 1024)} KB, ${r.fotos.length} foto${r.fotos.length === 1 ? '' : 's'}).${compartir ? '' : ' Quedó en Descargas: súbelo a OneDrive.'}`;
+    if (!respListo || Date.now() - respListo.t > 300000) {
+      msg = 'Armando el respaldo…'; render();
+      const r = await LOCAL.exportar({draft, lugar});
+      respListo = {nom: `respaldo_registro_gym_${hoy()}.json`, data: JSON.stringify(r), fotos: r.fotos.length, t: Date.now()};
+    }
+    const {data, fotos} = respListo; let nom = respListo.nom;
+    const tam = `${Math.round(data.length / 1024)} KB, ${fotos} foto${fotos === 1 ? '' : 's'}`;
+    if (compartir) {
+      if (!dl.puedeCompartir(nom) && dl.puedeCompartir(nom + '.txt')) nom += '.txt';
+      try {
+        await dl.share({filename: nom, data, title: 'Respaldo Registro gym'});
+        LS.set('gymreg.respaldo', Date.now()); respListo = null;
+        msg = `Respaldo compartido: ${nom} (${tam}).`;
+      } catch (e) {
+        if (e?.name === 'AbortError') { msg = 'No se compartió el respaldo. Está listo: toca Compartir ahora o Descargar.'; respPend = true; render(); return; }
+        await dl.save({filename: respListo.nom, data});
+        LS.set('gymreg.respaldo', Date.now()); respPend = true;
+        msg = `El celular no dejó compartir, así que el respaldo se descargó (${respListo.nom}, ${tam}): queda en Descargas y desde ahí lo subes a OneDrive. También puedes tocar Compartir ahora.`;
+      }
+    } else {
+      await dl.save({filename: nom, data});
+      LS.set('gymreg.respaldo', Date.now()); respListo = null;
+      msg = `Respaldo listo: ${nom} (${tam}). Quedó en Descargas: súbelo a OneDrive.`;
+    }
   } catch (e) {
-    msg = e?.name === 'AbortError' ? 'No se guardó el respaldo.' : 'No se pudo hacer el respaldo: ' + (e?.message || e);
+    msg = 'No se pudo hacer el respaldo: ' + (e?.message || e);
   }
   render();
 }
+let respPend = false;
 async function restaurar(nom, r){
   const x = await LOCAL.importar(r);
   if (!draft && r.extra?.draft) { draft = r.extra.draft; LS.set('gymreg.draft', draft); sel = siguiente(); paso = 'series'; }
@@ -693,6 +720,22 @@ function preguntar(texto, si, accion){
 // ---------- archivo para Excel
 const limpiaTxt = v => String(v ?? '').replace(/[\t\r\n]+/g, ' ').trim();
 const n2 = v => v == null ? '' : String(v);
+// rutinas, plan activo, metas y rangos: el Excel los toma del bloque más nuevo
+function bloqueAjustes(){
+  const L = ['#AJUSTES\t' + Date.now()];
+  const T = (...a) => a.map(x => limpiaTxt(x)).join('\t');
+  if (ajustes) {
+    const C = {cfgNombre: 't:' + (ajustes.nombre || ''), cfgSexo: 't:' + ajustes.sexo, cfgNacimiento: ajustes.nacimiento, cfgAltura: ajustes.altura,
+      cfgActividad: ajustes.actividad, cfgAjuste: ajustes.ajuste, cfgProt: ajustes.protKg, cfgGrasa: ajustes.grasaKg, cfgAgua: ajustes.agua, cfgSueno: ajustes.sueno,
+      cfgRM: 't:' + ajustes.rmFormula, cfgRMReps: ajustes.rmRepsMax, volRepsMin: ajustes.repsMin, volRepsMax: ajustes.repsMax, volRIRMax: ajustes.rirMax};
+    for (const [k, v] of Object.entries(C)) if (v != null && v !== '' && v !== 't:') L.push(T('C', k, v));
+    for (const l of ajustes.limites) L.push(T('L', l.g, l.con ? 'Sí' : 'No', l.min, l.max));
+  }
+  for (const r of rutinas()) r.ejercicios.forEach((e, k) => L.push(T('T', r.nombre, k + 1, e.ej, e.series, e.rmin, e.rmax, e.carga, e.rir, e.desc, e.tec, e.nota)));
+  const p = planActivo();
+  if (p) { const u = {}; for (const d of p.dias) if (d) u[d] = (u[d] || 0) + 1; for (const r of rutinas()) L.push(T('F', r.nombre, u[r.nombre] || 0)); }
+  return L.length > 1 ? L : [];
+}
 function textoExcel(lista){
   const L = ['#SESIONES_GYM v1'];
   for (const p of lista.filter(x => x.tipo === 'pesaje'))
@@ -710,6 +753,7 @@ function textoExcel(lista){
       }
     }
   }
+  L.push(...bloqueAjustes());
   L.push('#FIN');
   return L.join('\r\n') + '\r\n';
 }
@@ -738,6 +782,17 @@ async function descargar(todas){
   } catch (e) {
     msg = e?.code === 'declined' ? 'No se descargó el archivo.' : e?.code === 'host_unavailable' ? 'Esta app no puede guardar archivos aquí. Usa Copiar texto, o abre la página en el navegador.' : 'No se pudo descargar: ' + (e?.message || e);
   }
+  render();
+}
+async function descargarAjustes(){
+  const b = bloqueAjustes();
+  if (!b.length) { msg = 'No hay rutinas, plan ni ajustes para pasar.'; render(); return; }
+  const d = new Date(), nom = `sesiones_gym_${hoy()}_${pad(d.getHours())}${pad(d.getMinutes())}_ajustes.txt`;
+  try {
+    await dl.save({filename: nom, data: ['#SESIONES_GYM v1', ...b, '#FIN'].join('\r\n') + '\r\n'});
+    LS.set('gymreg.ajExcel', Date.now());
+    msg = `Listo: ${nom}. Guárdalo en la carpeta bandeja (o déjalo en Descargas del PC) y aprieta Importar sesiones en el Excel: se ponen al día las rutinas, el plan, las metas y los rangos por músculo.`;
+  } catch (e) { msg = 'No se pudo descargar: ' + (e?.message || e); }
   render();
 }
 async function copiar(){
@@ -1180,7 +1235,7 @@ function pintarIndic(){
 let ajustes = null, ajMsg = '', ajTmp = null;
 const GRUPOS_STD = ['Bíceps','Tríceps','Antebrazos','Hombros','Pecho','Dorsales','Trapecios','Zona lumbar','Cuello','Abdominales','Oblicuos','Glúteos','Cuádriceps','Isquiotibiales','Aductores','Pantorrillas','Tibial','Pies'];
 const FACTORES = [[1.2,'Sedentario'],[1.375,'Ligero'],[1.55,'Moderado'],[1.725,'Activo'],[1.9,'Muy activo']];
-const FORMULAS = [['Brzycki','Brzycki'],['Epley','Epley'],['Lander','Otra (2,5 % por rep)']];
+const FORMULAS = [['Brzycki','Brzycki'],['Epley','Epley'],["O'Conner","O'Conner"]];
 // ajustes de partida: los del Excel (config del dashboard, límites y reglas del motor)
 async function ajustesBase(){
   const c = dashMeta?.config || {};
@@ -1295,10 +1350,77 @@ async function accionAjustes(a, d){
 }
 document.addEventListener('input', ev => { if (view === 'ajustes' && ev.target.dataset.aj) { leerAj(); pintarAjMetas(); } });
 
+// ---------- empezar de cero: eliges qué borrar (por defecto, solo los registros)
+const FORMAS_DIARIO = [['comida','Comidas'],['agua','Agua'],['supl','Suplementos'],['cardio','Cardio y pasos'],['sueno','Sueño'],['molestia','Molestias'],['medidas','Medidas'],['foto','Fotos de progreso']];
+let borrarSel = null, borrando = false;
+function opcionesBorrar(){
+  const nd = f => [...diario.values()].filter(r => f === 'cardio' ? (r.forma === 'cardio' || r.forma === 'pasos') : r.forma === f).length;
+  return [
+    ['ses', 'Sesiones de entreno', true, sesiones.size + (sesiones.size === 1 ? ' guardada' : ' guardadas')],
+    ['bas', 'Pesajes de la báscula', true, pesajes.size + (pesajes.size === 1 ? ' guardado' : ' guardados')],
+    ...FORMAS_DIARIO.map(([f, t]) => ['d:' + f, t, true, nd(f) + (nd(f) === 1 ? ' guardado' : ' guardados')]),
+    ['dash', 'Historial que vino del Excel', false, dashMeta ? 'hasta el ' + dashMeta.generado + ', y las últimas marcas que sugiere Entrenar' : 'no cargado'],
+    ['rut', 'Rutinas y planes', false, rutinas().length + ' rutinas, ' + (planes?.planes?.length || 0) + ' planes'],
+    ['aj', 'Metas y ajustes', false, ajustes ? 'vuelven a los del Excel' : 'usas los del Excel'],
+    ['base', 'Base de alimentos y reglas de cálculo', false, 'se vuelven a cargar desde Datos']
+  ];
+}
+function vBorrar(){
+  const ops = opcionesBorrar();
+  if (!borrarSel) borrarSel = Object.fromEntries(ops.map(o => [o[0], o[2]]));
+  let h = `<button class="link" data-a="irDatos" style="padding-left:0">← Datos</button><h2 style="font-size:32px;margin:2px 0 6px">Empezar de cero</h2>`;
+  h += `<p class="small mut" style="margin:0 0 10px">Marca lo que quieres borrar de este celular. Viene marcado solo lo que anotaste; tus rutinas, metas y bases se quedan. Lo que ya está en el Excel no se borra allá.</p>`;
+  if (msg) h += `<div class="card note">${esc(msg)}</div>`;
+  h += `<div class="card note" style="margin-top:0">Antes de borrar, guarda un respaldo por si acaso.<div class="row" style="margin-top:6px"><button class="btn alt" data-a="respaldarDesc">Descargar respaldo</button></div></div>`;
+  h += `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:22px">Tus registros</h3><span><button class="link" data-a="bTodos" data-v="1">Todos</button><button class="link" data-a="bTodos" data-v="0">Ninguno</button></span></div>`;
+  ops.forEach((o, i) => {
+    if (i === 10) h += `</div><div class="card"><h3 style="font-size:22px">Lo que armaste y las bases</h3>`;
+    h += `<label class="bor"><input type="checkbox" data-bor="${o[0]}" ${borrarSel[o[0]] ? 'checked' : ''}><span><b>${esc(o[1])}</b><span class="small mut">${esc(o[3])}</span></span></label>`;
+  });
+  h += `</div>`;
+  const n = ops.filter(o => borrarSel[o[0]]).length;
+  h += `<button class="btn big" data-a="bBorrar" ${n && !borrando ? '' : 'disabled'}>${borrando ? 'Borrando…' : 'Borrar ' + n + ' grupo' + (n === 1 ? '' : 's')}</button>`;
+  return h;
+}
+async function borrarDatos(sel){
+  borrando = true; render();
+  const delCol = async (col, filtro) => { const q = await db.collection(col).get(); for (const d of q.docs) if (!filtro || filtro(d.data())) { if (d.data().foto) try { await ast.delete(d.data().foto); } catch (e) {} await db.doc(col + '/' + d.id).delete(); } };
+  const quitarPend = f => { for (const [k, v] of Object.entries(pend)) if (f(v)) delete pend[k]; LS.set('gymreg.pend', pend); };
+  try {
+    if (sel.ses) { await delCol('sesiones'); quitarPend(v => !v.tipo); draft = null; LS.set('gymreg.draft', null); timer = null; }
+    if (sel.bas) { await delCol('pesajes'); quitarPend(v => v.tipo === 'pesaje'); }
+    const fs = FORMAS_DIARIO.map(x => x[0]).filter(f => sel['d:' + f]);
+    if (fs.includes('cardio')) fs.push('pasos');
+    if (fs.length) { await delCol('diario', r => fs.includes(r.forma)); quitarPend(v => v.tipo === 'diario' && fs.includes(v.forma)); }
+    if (sel.dash) { await delCol('dash'); dashMeta = null; dashFrame = null; LIMS = null; if (conf) { conf.ultima = {}; await db.doc('conf/rutinas').set(limpio(conf)); } }
+    if (sel.rut && conf) { conf.rutinas = []; conf.editadas = false; await db.doc('conf/rutinas').set(limpio(conf)); planes = {planes: [], activo: null}; await db.doc('conf/planes').delete(); }
+    if (sel.aj) { await db.doc('conf/ajustes').delete(); ajustes = null; LIMS = null; }
+    if (sel.base) { await delCol('alimentos'); alim = null; await db.doc('conf/motor').delete(); motorCalc = null; }
+    datosVer++; DD = null; respListo = null;
+    const n = Object.values(sel).filter(Boolean).length;
+    msg = `Listo: borré ${n} grupo${n === 1 ? '' : 's'} de este celular.`;
+  } catch (e) { msg = 'No se pudo borrar todo: ' + (e?.message || e); }
+  borrando = false; borrarSel = null; view = 'rutinas'; render(); scrollTo(0, 0);
+}
+function accionBorrar(a, d){
+  switch (a) {
+    case 'irBorrar': msg = ''; borrarSel = null; view = 'borrar'; render(); scrollTo(0, 0); return true;
+    case 'bTodos': for (const o of opcionesBorrar().slice(0, 10)) borrarSel[o[0]] = d.v === '1'; render(); return true;
+    case 'bBorrar': {
+      const ops = opcionesBorrar().filter(o => borrarSel[o[0]]);
+      preguntar('Se borran de este celular: ' + ops.map(o => o[1].toLowerCase()).join(', ') + '. No se puede deshacer (salvo con un respaldo).', 'Borrar', () => borrarDatos({...borrarSel}));
+      return true;
+    }
+  }
+  return false;
+}
+document.addEventListener('change', ev => { if (view === 'borrar' && ev.target.dataset.bor) { borrarSel[ev.target.dataset.bor] = ev.target.checked; render(); } });
+
 // ---------- báscula: foto de Salud de Huawei -> Claude lee -> confirmas -> bandeja
 let smp = null, imgLim = null, bas = null, basMsg = '', basOcupado = false;
 const CAMPOS_B = [['peso','Peso (kg)'],['grasa','Grasa (%)'],['agua','Agua (%)'],['musculo','Músculo (kg)'],['mme','Masa musculoesquelética (kg)'],['hueso','Hueso (kg)'],['proteina','Proteína (%)'],['visceral','Grasa visceral'],['basal','Basal (kcal)'],['pulso','Pulso']];
 function vBascula(){
+  if (!bas && smp === null && db) bas = {fecha: hoy(), hora: hora(), nota: ''};   // sin Claude: directo a anotar a mano
   let h = `<button class="link" data-a="irDiario">← Registros</button><h2 style="font-size:32px">Pesaje de la báscula</h2>`;
   if (basMsg) { h += `<div class="card note">${esc(basMsg)}</div>`; }
   h += `<div id="indic"></div>`;
@@ -1308,9 +1430,10 @@ function vBascula(){
     h += `<div class="card"><label class="f" for="fFoto" style="margin-top:0">Capturas (hasta ${imgLim.maxCount})</label><input class="t" type="file" id="fFoto" multiple accept="${esc(imgLim.mediaTypes.join(','))}"><div style="height:10px"></div><button class="btn big" data-a="leerFoto" ${basOcupado ? 'disabled' : ''}>${basOcupado ? 'Leyendo la foto…' : 'Leer valores'}</button></div><button class="link" data-a="nuevoManual">Escribir a mano</button>`;
     return h;
   }
-  h += `<p class="mut small">Revisa que cada número calce con la pantalla de Huawei. Deja vacío lo que no aparezca.</p>`;
+  const up = listaPesajes()[0];
+  h += `<p class="mut small">${smp === null ? 'Abre tu última medición en Huawei Salud y copia los números en el mismo orden. En gris ves tu pesaje anterior. Deja vacío lo que no aparezca.' : 'Revisa que cada número calce con la pantalla de Huawei. Deja vacío lo que no aparezca.'}</p>`;
   h += `<div class="row"><div style="flex:1"><label class="f" for="bFecha">Fecha</label><input class="t" type="date" id="bFecha" value="${esc(bas.fecha)}"></div><div style="flex:1"><label class="f" for="bHora">Hora</label><input class="t" type="time" id="bHora" value="${esc(bas.hora)}"></div></div>`;
-  h += `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px">${CAMPOS_B.map(([k, t]) => `<div><label class="f" for="b_${k}">${esc(t)}</label><input class="t" id="b_${k}" inputmode="decimal" value="${esc(fmt(bas[k]))}"></div>`).join('')}</div>`;
+  h += `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px">${CAMPOS_B.map(([k, t]) => `<div><label class="f" for="b_${k}">${esc(t)}</label><input class="t" id="b_${k}" inputmode="decimal" value="${esc(fmt(bas[k]))}" placeholder="${esc(up && up[k] != null ? fmt(up[k]) : '')}"></div>`).join('')}</div>`;
   h += `<label class="f" for="bNota">Nota</label><input class="t" id="bNota" value="${esc(bas.nota || '')}">`;
   h += `<div style="height:14px"></div><button class="btn big" data-a="guardarP">Guardar en la bandeja</button><button class="link" data-a="nuevoP">Cancelar</button>`;
   return h;
@@ -1486,6 +1609,7 @@ document.addEventListener('click', async ev => {
   const S = () => draft.ejercicios[sel[0]].series[sel[1]];
   if (accionPlan(a, d, i)) return;
   if (await accionAjustes(a, d)) return;
+  if (accionBorrar(a, d)) return;
   switch (a) {
     case 'lugar': lugar = d.v; LS.set('gymreg.lugar', lugar); render(); break;
     case 'empezar': empezar(d.v); verEditor(); break;
@@ -1547,6 +1671,7 @@ document.addEventListener('click', async ev => {
     case 'descargar': descargar(false); break;
     case 'descargarTodo': descargar(true); break;
     case 'copiar': copiar(); break;
+    case 'descargarAj': descargarAjustes(); break;
     case 'cargarRut': cargarRutinas(); break;
     case 'respaldar': respaldar(true); break;
     case 'respaldarDesc': respaldar(false); break;
@@ -1561,7 +1686,7 @@ document.addEventListener('click', async ev => {
     case 'guardarD': guardarForma(); break;
     case 'borrarD': preguntar('¿Borrar este registro? Se borra de este celular; si ya está en el Excel, allá no se borra.', 'Borrar', async () => { diario.delete(d.id); delete pend[d.id]; LS.set('gymreg.pend', pend); render(); if (db) try { await db.doc('diario/' + d.id).delete(); } catch(e){} }); break;
     case 'guardarP': guardarPesaje(); break;
-    case 'nuevoP': bas = null; render(); break;
+    case 'nuevoP': bas = null; if (smp === null) { view = 'diario'; basMsg = ''; } render(); break;
     case 'borrarP': preguntar('¿Borrar este pesaje? Se borra de este celular; si ya está en el Excel, allá no se borra.', 'Borrar', async () => { pesajes.delete(d.id); delete pend[d.id]; LS.set('gymreg.pend', pend); render(); if (db) try { await db.doc('pesajes/' + d.id).delete(); } catch(e){} }); break;
     case 'seccion': irSeccion(d.v); break;
     case 'irExcel': view = 'rutinas'; render(); scrollTo(0,0); break;
