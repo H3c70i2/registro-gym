@@ -99,6 +99,27 @@ textarea.t{min-height:80px}
 .ley span{display:inline-flex;align-items:center;gap:6px}
 .ley i{position:static;display:inline-block;width:14px;height:10px}
 .link:disabled{opacity:.35}
+.indic{border-left:6px solid var(--serie)}
+:root{--serie:light-dark(#2f6fde,#5b93f0);--serie2:light-dark(#a9c4f5,#2f4f8a)}
+.med{margin:0 0 10px}
+.medT{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.medT .mas{color:var(--mut)}
+.medB{position:relative;height:14px;background:var(--line);border-radius:4px;margin-top:4px}
+.medB i{position:absolute;top:0;bottom:0;border-radius:4px}
+.medB .ya,.ley .ya{background:var(--serie)}
+.medB .mas,.ley .mas{background:var(--serie2)}
+.medB .meta{width:2px;top:-3px;bottom:-3px;background:var(--ink);border-radius:1px;transform:translateX(-1px)}
+.ley .metaL{background:var(--ink);width:2px!important}
+.medN{min-height:18px;margin-top:2px}
+.pasa{color:var(--red2)}
+.cols{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:120px;padding-top:16px;margin-top:4px}
+.col{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;padding-bottom:18px}
+.col i{display:block;width:70%;max-width:28px;background:var(--serie);border-radius:4px 4px 0 0;min-height:0}
+.col.hoy .cl{color:var(--ink);font-weight:700}
+.cv{position:relative;z-index:2;background:var(--card);padding:0 2px;border-radius:3px;font-size:11px;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.cl{position:absolute;bottom:0;font-size:12px;color:var(--mut)}
+.cols .ref{position:absolute;left:0;right:0;border-top:2px dashed var(--mut);pointer-events:none;z-index:1}
+.cols .ref span{position:absolute;right:0;top:-16px;font-size:10px;color:var(--mut);background:var(--card);padding:0 2px}
 pre{white-space:pre-wrap;font-size:12px;max-height:180px;overflow:auto;background:var(--card);padding:8px;border-radius:8px}
 @media(prefers-reduced-motion:no-preference){.btn,.chip{transition:transform .08s}.btn:active,.chip:active{transform:scale(.97)}}
 </style>
@@ -254,6 +275,7 @@ function render(){
   else if (view === 'plan') m.innerHTML = vPlan();
   else m.innerHTML = draft ? (paso === 'fin' ? vFin() : vSesion()) : vInicio();
   LOCAL.hidratarFotos(m);
+  if (view === 'bascula' || (view === 'diario' && forma)) pintarIndic();
   pie();
 }
 
@@ -814,6 +836,7 @@ function vForma(){
   const F = FORMAS[forma];
   let h = `<button class="link" data-a="irDiario">← Registros</button><h2 style="font-size:32px">${esc(F.nom)}</h2>`;
   if (dMsg) h += `<div class="card note">${esc(dMsg)}</div>`;
+  h += `<div id="indic"></div>`;
   h += `<form id="dForm" onsubmit="return false">`;
   if (forma === 'medidas') h += `<p class="mut small">Los campos con ★ son los que necesita la somatocarta (Heath-Carter). Anota cada pliegue en milímetros.</p>`;
   F.campos.forEach(([col, t, lab], i) => {
@@ -944,6 +967,7 @@ function vComida(){
   if (dMsg) h += `<div class="card note">${esc(dMsg)}</div>`;
   h += `<div class="row"><div style="flex:1"><label class="f" for="cFecha">Fecha</label><input class="t" type="date" id="cFecha" value="${esc(com.fecha)}"></div><div style="flex:1"><label class="f" for="cHora">Hora</label><input class="t" type="time" id="cHora" value="${esc(com.hora)}"></div></div>`;
   h += `<label class="f">Comida</label><div class="chips">${COMIDAS.map(c => `<button class="chip" data-a="cTipo" data-v="${esc(c)}" aria-pressed="${com.comida === c}">${esc(c)}</button>`).join('')}</div>`;
+  h += `<div id="indic" style="margin-top:14px"></div>`;
   h += `<label class="f" for="cBus">Agregar alimento</label><input class="t" id="cBus" placeholder="${alim ? 'Escribe: avena, pollo, huevo…' : 'Cargando tu base de alimentos…'}" autocomplete="off"><div id="cRes"></div>`;
   const rec = recientes();
   if (rec.length) h += `<div class="lab" style="margin-top:10px"><span>Últimos que comiste</span></div><div class="chips">${rec.map(([a, g]) => `<button class="chip small" data-a="cAdd" data-v="${esc(a)}" data-g="${esc(g ?? '')}">+ ${esc(a.length > 28 ? a.slice(0, 27) + '…' : a)}</button>`).join('')}</div>`;
@@ -963,6 +987,7 @@ function totalesCom(){
     if (m) for (const k in t) t[k] += m[k];
   });
   const d = comidaHoy(), el = $('#cTot');
+  pintarIndic();
   if (el) el.textContent = `Esta comida: ${Math.round(t.k)} kcal · P ${Math.round(t.p)} g · C ${Math.round(t.c)} g · G ${Math.round(t.g)} g. Hoy ya llevas ${d.k} kcal y ${d.p} g de proteína.`;
 }
 function buscarAlim(txt){
@@ -996,12 +1021,159 @@ async function guardarCom(){
   forma = null; com = null; render(); scrollTo(0,0);
 }
 
+// ---------- indicadores del día dentro de cada registro (antes de guardar)
+let DD = null, DDver = -1, DDprom = null;
+async function datosDia(){
+  if (DD && DDver === datosVer) return DD;
+  if (!DDprom) DDprom = datosProgreso().then(d => { DD = d || {tablas: {}}; DDver = datosVer; return DD; }).catch(() => (DD = {tablas: {}})).finally(() => { DDprom = null; });
+  return DDprom;
+}
+const filas = (d, t) => { const x = d?.tablas?.[t]; return x ? x.f.map(r => { const o = {}; x.c.forEach((c, i) => o[c] = r[i]); return o; }) : []; };
+const campo = (r, k) => r.campos?.find(c => c[0] === k)?.[2];
+const diaMenos = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const ult7 = () => [6, 5, 4, 3, 2, 1, 0].map(diaMenos);
+const LETRA = ['D','L','M','M','J','V','S'];
+const letraDia = f => LETRA[new Date(f + 'T12:00').getDay()];
+const n0 = v => Math.round(v || 0).toLocaleString('es-CL');
+function pesoActual(){
+  let best = null;
+  for (const p of listaPesajes()) if (p.peso != null && (!best || (p.fecha + p.hora) > (best.fecha + best.hora))) best = p;
+  return best?.peso ?? dashMeta?.config?.['Peso actual (kg)'] ?? null;
+}
+// metas del día, con la misma fórmula del Excel (Mifflin-St Jeor × actividad + ajuste) y tu peso más reciente
+function metas(){
+  const c = dashMeta?.config || {}, p = pesoActual();
+  const m = {kcal: num(c['Meta de calorías (kcal)']), p: num(c['Meta de proteína (g)']), g: num(c['Meta de grasa (g)']), c: num(c['Meta de carbohidratos (g)']),
+             agua: num(c['Agua diaria (ml)']) || 2000, sueno: num(c['Horas de sueño objetivo']) || 8};
+  const alt = num(c['Altura (cm)']), nac = c['Fecha de nacimiento'];
+  if (p && alt && nac && c['Factor de actividad']) {
+    const n = new Date(nac + 'T12:00'), h = new Date(); let edad = h.getFullYear() - n.getFullYear(); if (h < new Date(h.getFullYear(), n.getMonth(), n.getDate())) edad--;
+    const basal = 10 * p + 6.25 * alt - 5 * edad + (/^(h|masc)/i.test(String(c['Sexo'])) ? 5 : -161);
+    m.kcal = basal * c['Factor de actividad'] + (num(c['Ajuste diario (kcal)']) || 0);
+    if (c['Proteína (g por kg)']) m.p = c['Proteína (g por kg)'] * p;
+    if (c['Grasa (g por kg)']) m.g = c['Grasa (g por kg)'] * p;
+    m.c = Math.max(0, (m.kcal - 4 * m.p - 9 * m.g) / 4);
+  }
+  return m;
+}
+// barra de avance: lo que ya llevas + lo que vas a agregar (más claro) frente a la meta
+function medidor(nom, ya, mas, meta, u, o){
+  o = o || {};
+  const fm = o.fmt || n0, tope = Math.max(meta || 0, ya + mas, 1) * 1.08, w = v => Math.max(0, v / tope * 100);
+  const tot = ya + mas, resta = meta ? meta - tot : null;
+  const nota = o.nota != null ? o.nota : meta == null ? '' : resta >= 0 ? `te quedan ${fm(resta)} ${u}` : `<b class="pasa">▲ ${fm(-resta)} ${u} sobre la meta</b>`;
+  return `<div class="med"><div class="medT"><b>${nom}</b><span>${ya || !mas ? fm(ya) : ''}${mas ? ` <span class="mas">${ya ? '+ ' : ''}${fm(mas)}</span>` : ''}${meta ? ' / ' + fm(meta) : ''} ${u}</span></div>`
+    + `<div class="medB">${ya ? `<i class="ya" style="width:${w(ya)}%"></i>` : ''}${mas ? `<i class="mas" style="left:calc(${w(ya)}% + ${ya ? 2 : 0}px);width:max(0px,calc(${w(mas)}% - ${ya ? 2 : 0}px))"></i>` : ''}${meta ? `<i class="meta" style="left:${w(meta)}%"></i>` : ''}</div>`
+    + `<div class="medN small mut">${nota}</div></div>`;
+}
+// columnas de los últimos 7 días
+function columnas(pts, ref, u, dec){
+  const mx = Math.max(ref || 0, ...pts.map(p => p.v || 0), 1) * 1.12, f = v => dec ? f1(v) : n0(v);
+  return `<div class="cols" role="img" aria-label="Últimos 7 días">${ref ? `<i class="ref" style="bottom:calc(18px + (100% - 34px) * ${ref / mx})"><span>${f(ref)} ${u}</span></i>` : ''}${pts.map(p => `<div class="col${p.f === hoy() ? ' hoy' : ''}" title="${fechaTxt(p.f)}: ${p.v != null ? f(p.v) + ' ' + u : 'sin dato'}"><span class="cv">${p.v ? f(p.v) : ''}</span><i style="height:${(p.v || 0) / mx * 100}%"></i><span class="cl">${p.f === hoy() ? 'Hoy' : letraDia(p.f)}</span></div>`).join('')}</div>`;
+}
+const caja = (t, h) => `<div class="card indic"><h3 style="font-size:22px;margin-bottom:8px">${t}</h3>${h}</div>`;
+const leyMas = t => `<div class="ley small mut"><span><i class="ya"></i>Ya llevas</span><span><i class="mas"></i>${t}</span><span><i class="metaL"></i>Meta</span></div>`;
+
+function indicComida(){
+  const m = metas(), f = com?.fecha || hoy();
+  const ya = {k: 0, p: 0, c: 0, g: 0}, por = {};
+  for (const r of listaDiario()) if (r.forma === 'comida' && r.fecha === f) {
+    const x = macros(campo(r, 'Alimento'), campo(r, 'Gramos')); if (!x) continue;
+    for (const k in ya) ya[k] += x[k];
+    const t = campo(r, 'Comida') || 'Otra'; (por[t] = por[t] || []).push([campo(r, 'Alimento'), campo(r, 'Gramos'), x.k]);
+  }
+  const mas = {k: 0, p: 0, c: 0, g: 0};
+  for (const it of com?.items || []) { const x = macros(it.al, it.g); if (x) for (const k in mas) mas[k] += x[k]; }
+  let h = medidor('Calorías', ya.k, mas.k, m.kcal, 'kcal') + medidor('Proteína', ya.p, mas.p, m.p, 'g') + medidor('Carbohidratos', ya.c, mas.c, m.c, 'g') + medidor('Grasa', ya.g, mas.g, m.g, 'g');
+  h += leyMas('Esta comida');
+  if (!dashMeta?.config) h += `<p class="small mut">Sin metas: carga Dashboard Fitness.html en Datos para ver tu meta diaria.</p>`;
+  const ts = Object.keys(por);
+  if (ts.length) h += `<details style="margin-top:8px"><summary class="small" style="font-weight:600;cursor:pointer;min-height:32px">Lo que comiste ${f === hoy() ? 'hoy' : 'ese día'}</summary>${ts.map(t => `<div class="small" style="margin-top:6px"><b>${esc(t)}</b> · ${n0(por[t].reduce((a, x) => a + x[2], 0))} kcal<div class="mut">${por[t].map(x => esc(x[0]) + ' ' + n0(x[1]) + ' g').join(' · ')}</div></div>`).join('')}</details>`;
+  else h += `<p class="small mut" style="margin:8px 0 0">Todavía no registras comidas ${f === hoy() ? 'hoy' : 'ese día'}.</p>`;
+  return caja(f === hoy() ? 'Tu día hasta ahora' : 'Ese día', h);
+}
+function indicAgua(){
+  const m = metas(), f = dVals['Fecha'] || hoy(), ya = listaDiario().filter(r => r.forma === 'agua' && r.fecha === f);
+  const tot = ya.reduce((a, r) => a + (num(campo(r, 'Cantidad (ml)')) || 0), 0), mas = num(String(dVals['Cantidad (ml)'] ?? '').replace(',', '.')) || 0;
+  const pts = ult7().map(d => ({f: d, v: listaDiario().filter(r => r.forma === 'agua' && r.fecha === d).reduce((a, r) => a + (num(campo(r, 'Cantidad (ml)')) || 0), 0)}));
+  return caja('Agua de hoy', medidor('Agua', tot, mas, m.agua, 'ml') + leyMas('Este vaso')
+    + (ya.length ? `<p class="small mut" style="margin:6px 0 0">${ya.map(r => (r.hora || '') + ' · ' + n0(campo(r, 'Cantidad (ml)')) + ' ml').join(' &nbsp; ')}</p>` : '')
+    + `<div class="lab" style="margin-top:12px"><span>Últimos 7 días (ml)</span></div>` + columnas(pts, m.agua, 'ml'));
+}
+function indicSupl(){
+  const f = dVals['Fecha'] || hoy(), ya = listaDiario().filter(r => r.forma === 'supl' && r.fecha === f);
+  const sel = String(dVals['Suplemento'] || '').trim().toLowerCase(), rep = sel && ya.some(r => String(campo(r, 'Suplemento')).toLowerCase() === sel);
+  return caja('Suplementos de hoy', (ya.length ? `<ul class="small" style="margin:0;padding-left:20px">${ya.map(r => `<li><b>${esc(campo(r, 'Suplemento'))}</b> ${campo(r, 'Dosis') != null ? esc(campo(r, 'Dosis')) + ' ' + esc(campo(r, 'Unidad') || '') : ''} <span class="mut">· ${esc(r.hora || '')}</span></li>`).join('')}</ul>` : '<p class="small mut" style="margin:0">Hoy todavía no anotas suplementos.</p>')
+    + (rep ? `<p class="small pasa" style="margin:8px 0 0"><b>▲ Ya anotaste ${esc(dVals['Suplemento'])} hoy.</b></p>` : ''));
+}
+function sumDia(rows, col, d){ let s = 0, hay = false; for (const r of rows) if (String(r['Fecha']).slice(0, 10) === d && r[col] != null) { s += +r[col]; hay = true; } return hay ? s : null; }
+function indicCardio(dd){
+  const c = filas(dd, 'tblCardio').filter(r => r['Actividad'] !== 'Pasos del día');
+  const pts = ult7().map(d => ({f: d, v: sumDia(c, 'Minutos', d)}));
+  const sem = pts.reduce((a, p) => a + (p.v || 0), 0), km = ult7().reduce((a, d) => a + (sumDia(c, 'Distancia (km)', d) || 0), 0);
+  return caja('Cardio de la semana', `<p class="small" style="margin:0 0 4px"><b>${n0(sem)} min</b> en los últimos 7 días${km ? ' · ' + f1(km) + ' km' : ''}</p>` + columnas(pts, null, 'min'));
+}
+function indicPasos(dd){
+  const c = filas(dd, 'tblCardio');
+  const pts = ult7().map(d => ({f: d, v: sumDia(c, 'Pasos', d)}));
+  const con = pts.filter(p => p.v), prom = con.length ? con.reduce((a, p) => a + p.v, 0) / con.length : null;
+  return caja('Pasos de los últimos 7 días', (prom ? `<p class="small" style="margin:0 0 4px">Promedio: <b>${n0(prom)} pasos</b> por día (línea)</p>` : '') + columnas(pts, prom, 'pasos'));
+}
+function horasSueno(a, d){ const fa = /^(\d{1,2}):(\d{2})/.exec(a || ''), fd = /^(\d{1,2}):(\d{2})/.exec(d || ''); if (!fa || !fd) return null; let m = (+fd[1] * 60 + +fd[2]) - (+fa[1] * 60 + +fa[2]); if (m <= 0) m += 1440; return m / 60; }
+function indicSueno(dd){
+  const m = metas(), s = filas(dd, 'tblSueno');
+  const pts = ult7().map(d => ({f: d, v: sumDia(s, 'Horas', d)}));
+  const h = horasSueno(dVals['Acostarse'], dVals['Despertar']), con = pts.filter(p => p.v), prom = con.length ? con.reduce((a, p) => a + p.v, 0) / con.length : null;
+  const hm = v => { const t = Math.round(v * 60); return Math.floor(t / 60) + ' h ' + pad(t % 60) + ' min'; };
+  const nota = h == null ? '' : h >= m.sueno ? '✓ cumples tu meta' : 'te faltaron ' + hm(m.sueno - h);
+  return caja('Tu sueño', (h != null ? medidor('Esta noche', h, 0, m.sueno, 'h', {fmt: f1, nota}) : `<p class="small mut" style="margin:0 0 6px">Anota a qué hora te acostaste y despertaste para ver cuánto dormiste.</p>`)
+    + (prom ? `<p class="small" style="margin:8px 0 4px">Promedio 7 días: <b>${hm(prom)}</b> · meta ${m.sueno} h (línea)</p>` : '') + columnas(pts, m.sueno, 'h', true));
+}
+function indicMolestia(){
+  const ult = {};
+  for (const r of listaDiario()) if (r.forma === 'molestia') { const z = campo(r, 'Zona'); if (z && !ult[z]) ult[z] = r; }
+  const act = Object.values(ult).filter(r => campo(r, 'Estado') !== 'Resuelta');
+  return caja('Molestias abiertas', act.length ? `<ul class="small" style="margin:0;padding-left:20px">${act.map(r => `<li><b>${esc(campo(r, 'Zona'))}</b> · dolor ${esc(campo(r, 'Dolor (1-10)') ?? '–')}/10 · ${esc(campo(r, 'Estado') || '')} <span class="mut">· desde ${fechaTxt(campo(r, 'Inicio') || r.fecha)}</span></li>`).join('')}</ul><p class="small mut" style="margin:6px 0 0">Si una ya está mejor, anótala de nuevo con su estado nuevo.</p>` : '<p class="small mut" style="margin:0">No tienes molestias abiertas. 💪</p>');
+}
+const haceDias = f => { const n = Math.round((new Date(hoy() + 'T12:00') - new Date(String(f).slice(0, 10) + 'T12:00')) / 864e5); return n === 0 ? 'hoy' : n === 1 ? 'ayer' : 'hace ' + n + ' días'; };
+function indicFoto(){
+  const fs = listaDiario().filter(r => r.forma === 'foto');
+  return caja('Tus últimas fotos', `<ul class="small" style="margin:0;padding-left:20px">${['Frente','Perfil','Espalda'].map(v => { const r = fs.find(x => campo(x, 'Vista') === v); return `<li><b>${v}</b>: ${r ? haceDias(r.fecha) + ' (' + fechaTxt(r.fecha) + ')' : 'nunca'}</li>`; }).join('')}</ul>`);
+}
+function indicMedidas(dd){
+  const a = filas(dd, 'tblAntropometria').filter(r => r['Fecha']).sort((x, y) => String(y['Fecha']).localeCompare(String(x['Fecha'])))[0];
+  if (!a) return caja('Tu última medición', '<p class="small mut" style="margin:0">Todavía no hay mediciones.</p>');
+  const s = ['Endomorfia','Mesomorfia','Ectomorfia'].map(k => a[k] != null ? f1(a[k]) : '–').join(' – ');
+  return caja('Tu última medición', `<p class="small" style="margin:0">${haceDias(a['Fecha'])} (${fechaTxt(String(a['Fecha']).slice(0, 10))}) · peso ${a['Peso (kg) *'] != null ? f1(a['Peso (kg) *']) + ' kg' : '–'}</p><p class="small" style="margin:4px 0 0">Somatotipo: <b>${s}</b> <span class="mut">(endo – meso – ecto)</span></p><p class="small mut" style="margin:4px 0 0">Mide con la misma rutina de siempre para poder comparar.</p>`);
+}
+function indicBascula(dd){
+  const b = filas(dd, 'tblBascula').filter(r => r['Peso (kg)'] != null).sort((x, y) => String(x['Fecha']).localeCompare(String(y['Fecha'])));
+  if (!b.length) return '';
+  const u = b[b.length - 1], pts = b.slice(-8), mn = Math.min(...pts.map(r => +r['Peso (kg)'])), mx = Math.max(...pts.map(r => +r['Peso (kg)'])), W = 320, H = 70;
+  const X = i => 40 + i * (W - 52) / Math.max(1, pts.length - 1), Y = v => 12 + (1 - (v - mn) / Math.max(.5, mx - mn)) * (H - 24);
+  const d = pts.map((r, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(+r['Peso (kg)']).toFixed(1)).join('');
+  const prev = b.length > 1 ? +b[b.length - 2]['Peso (kg)'] : null, dif = prev != null ? +u['Peso (kg)'] - prev : null;
+  return caja('Tus últimos pesajes', `<p class="small" style="margin:0 0 6px">Último: <b>${f1(u['Peso (kg)'])} kg</b> ${haceDias(u['Fecha'])}${dif != null ? ` · ${dif > 0 ? '+' : ''}${f1(dif)} kg vs el anterior` : ''}${u['Grasa (%)'] != null ? ' · grasa ' + f1(u['Grasa (%)']) + ' %' : ''}</p><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Peso de los últimos pesajes"><path d="${d}" fill="none" stroke="var(--serie)" stroke-width="2"/>${pts.map((r, i) => `<circle cx="${X(i)}" cy="${Y(+r['Peso (kg)'])}" r="4" fill="var(--serie)" stroke="var(--card)" stroke-width="2"><title>${fechaTxt(String(r['Fecha']).slice(0, 10))}: ${f1(r['Peso (kg)'])} kg</title></circle>`).join('')}<text x="0" y="${Y(mx) + 4}" font-size="11" fill="var(--mut)">${f1(mx)}</text><text x="0" y="${Y(mn) + 4}" font-size="11" fill="var(--mut)">${f1(mn)}</text></svg>`);
+}
+const INDIC_SYNC = {comida: indicComida, agua: indicAgua, supl: indicSupl, molestia: indicMolestia, foto: indicFoto};
+const INDIC_HIST = {cardio: indicCardio, pasos: indicPasos, sueno: indicSueno, medidas: indicMedidas, bascula: indicBascula};
+function pintarIndic(){
+  const el = $('#indic'); if (!el) return;
+  const k = view === 'bascula' ? 'bascula' : forma;
+  if (INDIC_SYNC[k]) { el.innerHTML = INDIC_SYNC[k](); return; }
+  if (!INDIC_HIST[k]) { el.innerHTML = ''; return; }
+  if (DD && DDver === datosVer) { el.innerHTML = INDIC_HIST[k](DD); return; }
+  el.innerHTML = '<div class="card indic"><p class="small mut" style="margin:0">Calculando…</p></div>';
+  datosDia().then(d => { if ($('#indic')) $('#indic').innerHTML = INDIC_HIST[k](d); });
+}
+
 // ---------- báscula: foto de Salud de Huawei -> Claude lee -> confirmas -> bandeja
 let smp = null, imgLim = null, bas = null, basMsg = '', basOcupado = false;
 const CAMPOS_B = [['peso','Peso (kg)'],['grasa','Grasa (%)'],['agua','Agua (%)'],['musculo','Músculo (kg)'],['mme','Masa musculoesquelética (kg)'],['hueso','Hueso (kg)'],['proteina','Proteína (%)'],['visceral','Grasa visceral'],['basal','Basal (kcal)'],['pulso','Pulso']];
 function vBascula(){
   let h = `<button class="link" data-a="irDiario">← Registros</button><h2 style="font-size:32px">Pesaje de la báscula</h2>`;
   if (basMsg) { h += `<div class="card note">${esc(basMsg)}</div>`; }
+  h += `<div id="indic"></div>`;
   if (!bas) {
     h += `<p class="mut small">En Salud de Huawei abre tu última medición y saca captura de la pantalla (si los datos ocupan dos pantallas, saca dos). Súbelas aquí: Claude lee los valores y tú los revisas antes de guardar.</p>`;
     if (!smp || !imgLim) return h + `<p class="mut">${smp === null && db ? 'En esta versión los valores se escriben a mano (leer la captura necesita Claude).' : 'Preparando…'}</p><button class="btn alt" data-a="nuevoManual">Escribir a mano</button>`;
@@ -1275,6 +1447,8 @@ document.addEventListener('input', ev => {
   const id = ev.target.id;
   if (id === 'cBus') { buscarAlim(ev.target.value); return; }
   if (/^cG\d+$/.test(id)) { leerCom(); totalesCom(); return; }
+  if (id === 'cFecha') { leerCom(); totalesCom(); return; }
+  if (view === 'diario' && forma && forma !== 'comida' && ev.target.closest?.('#dForm')) { leerForma(); if (['agua','supl','sueno'].includes(forma)) pintarIndic(); }
   if (id === 'inPeso' || id === 'inReps') { leerEditor(); guardar(); const r = resumen(); if ($('#sT')) $('#sT').textContent = Math.round(r.ton); }
   else if (['fFecha','fIni','fFin','fNota'].includes(id)) { leerFin(); guardar(); }
 });
