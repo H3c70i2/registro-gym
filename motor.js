@@ -37,6 +37,22 @@
     const sem = lunes(fecha);
     return relDe(ej, motor).map(([g, f, p, d]) => [sem, g, p, d ? 1 : 0, f]);
   }
+  // plan semanal: rutinas [{nombre, ejercicios:[{ej, series,...}]}] y dias [7 x nombre de rutina o null], de lunes a domingo
+  // -> {grupo: series ponderadas planificadas en la semana} (la misma cuenta que hace el Excel con tblRutinas × tblFrecuencia)
+  function planVolumen(rutinas, dias, motor, grupos) {
+    const out = {};
+    for (const g of grupos || []) out[g] = 0;
+    if (!motor) return out;
+    const porNombre = {}; for (const r of rutinas || []) porNombre[r.nombre] = r;
+    for (const d of dias || []) {
+      const r = d && porNombre[d]; if (!r) continue;
+      for (const e of r.ejercicios || []) {
+        const n = num(e.series) || 0;
+        for (const [g, f] of relDe(e.ej, motor)) out[g] = (out[g] || 0) + n * f;
+      }
+    }
+    return out;
+  }
   function somatotipo(m) {
     const t = m['Talla (cm) *'], p = m['Peso (kg) *'];
     const tr = m['Pl. tríceps *'], sb = m['Pl. subescapular *'], sp = m['Pl. supraespinal *'], pa = m['Pl. pantorrilla *'];
@@ -73,8 +89,10 @@
 
   // base: {generado, config, plan, ejercicios, tablas} importado una vez del Excel (puede ser null)
   // app: {sesiones, pesajes, diario} guardados en el celular; alim: Map alimento -> fila; motor: reglas del Excel
-  function construir(base, app, motor, alim, hoy) {
+  // opts.plan: {rutinas, dias} del plan activo de la app; si viene, reemplaza el plan que traía el Excel
+  function construir(base, app, motor, alim, hoy, opts) {
     hoy = hoy || new Date();
+    opts = opts || {};
     const D = base ? JSON.parse(JSON.stringify(base)) : {config: {}, plan: {}, ejercicios: {}, tablas: {}};
     const T = D.tablas;
     const tBase = base && base.generado ? new Date(String(base.generado).replace(' ', 'T')).getTime() : 0;
@@ -164,11 +182,27 @@
       for (const r of est.f) nivel(r, est.c, mejor[r[est.c.indexOf('Ejercicio')]] || 0, pesoCorp);
     }
 
+    // plan de la app: volumen planificado, rutinas y veces por semana
+    const pl = opts.plan;
+    if (pl && (pl.dias || []).some(Boolean)) {
+      const grupos = T.tblLimites ? T.tblLimites.f.map(r => r[T.tblLimites.c.indexOf('Grupo muscular')]).filter(Boolean) : [];
+      D.plan = planVolumen(pl.rutinas, pl.dias, motor, grupos);
+      const usadas = {}; for (const d of pl.dias) if (d) usadas[d] = (usadas[d] || 0) + 1;
+      const C_RUT = ['Rutina', 'Orden', 'Ejercicio', 'Series', 'Reps mín.', 'Reps máx.', 'Carga (kg)', 'RIR', 'Descanso (s)', 'Técnica especial', 'Nota'];
+      T.tblRutinas = {c: C_RUT, f: []};
+      for (const r of pl.rutinas || []) {
+        if (!usadas[r.nombre]) continue;
+        (r.ejercicios || []).forEach((e, k) => T.tblRutinas.f.push([r.nombre, k + 1, e.ej, num(e.series), num(e.rmin), num(e.rmax), num(e.carga), num(e.rir), num(e.desc), e.tec || null, e.nota || null]));
+      }
+      T.tblFrecuencia = {c: ['Rutina', 'Veces por semana'], f: Object.entries(usadas)};
+      D.planApp = pl.nombre || true;
+    }
+
     D.generado = ymd(hoy) + ' ' + pad(hoy.getHours()) + ':' + pad(hoy.getMinutes());
     D.base = base ? base.generado : null;
     D.nuevos = nuevos;
     return D;
   }
 
-  raiz.MOTOR = {construir, rm1, cuenta, volumen, somatotipo, lunes};
+  raiz.MOTOR = {construir, rm1, cuenta, volumen, somatotipo, lunes, relDe, planVolumen};
 })(typeof window !== 'undefined' ? window : globalThis);
