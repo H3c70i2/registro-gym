@@ -1,5 +1,5 @@
 // Guarda la app en el celular para que abra sin internet.
-const CACHE = 'registro-gym-v6';
+const CACHE = 'registro-gym-v7';
 const ARCHIVOS = ['./', 'index.html', 'local.js', 'dashboard.html', 'manifest.json', 'icono.svg', 'icono-192.png', 'icono-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -9,7 +9,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(r.url);
   // la app: primero la versión nueva si hay internet, si no la guardada
   if (url.origin === location.origin) {
-    e.respondWith(fetch(r).then(res => { if (res.ok) { const c = res.clone(); caches.open(CACHE).then(x => x.put(r, c)); } return res; }).catch(() => caches.match(r, {ignoreSearch: true}).then(x => x || caches.match('index.html'))));
+    e.respondWith(fetch(r, {cache: 'no-cache'}).then(res => { if (res.ok) { const c = res.clone(); caches.open(CACHE).then(x => x.put(r, c)); } return res; }).catch(() => caches.match(r, {ignoreSearch: true}).then(x => x || caches.match('index.html'))));
   } else if (/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
     e.respondWith(caches.match(r).then(x => x || fetch(r).then(res => { const c = res.clone(); caches.open(CACHE).then(k => k.put(r, c)); return res; })));
   }

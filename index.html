@@ -875,7 +875,7 @@ function vProgreso(m){
   dashCargando = true;
   (async () => {
     try {
-      const [d, p] = await Promise.all([armarDatos(), plantilla || fetch('dashboard.html').then(r => { if (!r.ok) throw new Error('falta la plantilla'); return r.text(); })]);
+      const [d, p] = await Promise.all([armarDatos(), plantilla || fetch('dashboard.html', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error('falta la plantilla'); return r.text(); })]);
       plantilla = p;
       if (!d) { $('#dashInfo').textContent = 'Todavía no hay datos. Ve a la pestaña Datos y carga Dashboard Fitness.html.'; return; }
       const f = document.createElement('iframe');
