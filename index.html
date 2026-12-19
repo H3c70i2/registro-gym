@@ -24,7 +24,8 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--red2);outline-offset:2px}
 header{background:var(--red);color:#fff;padding:14px 16px 0}
 .top{display:flex;align-items:center;gap:10px;max-width:720px;margin:0 auto}
-.top h1{font-size:34px;flex:1}
+.top h1{font-size:32px;flex:1;white-space:nowrap}
+@media(max-width:400px){.top h1{font-size:28px}.pill{font-size:12px;padding:4px 8px}}
 .pill{font-size:13px;background:rgba(0,0,0,.25);border-radius:99px;padding:4px 10px;white-space:nowrap}
 nav{display:flex;gap:4px;max-width:720px;margin:10px auto 0}
 nav button{flex:1;font-size:15px;background:none;border:0;color:#fff;opacity:.8;padding:10px 4px 12px;font-weight:600;border-bottom:4px solid transparent;min-height:44px}
