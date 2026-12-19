@@ -267,7 +267,7 @@ function estado(){
 
 // ---------- vistas
 function render(){
-  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === view || (b.dataset.v === 'diario' && view === 'bascula') || (b.dataset.v === 'entrenar' && view === 'plan') || (b.dataset.v === 'rutinas' && (view === 'ajustes' || view === 'borrar'))));
+  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === view || (b.dataset.v === 'diario' && view === 'bascula') || (b.dataset.v === 'entrenar' && view === 'plan') || (b.dataset.v === 'rutinas' && (view === 'ajustes' || view === 'borrar' || view === 'mapaEd'))));
   if (view === 'diario' && forma && $('#dForm')) leerForma();
   if (view === 'diario' && forma === 'comida') leerCom();
   document.body.classList.toggle('ancho', view === 'progreso');
@@ -281,6 +281,7 @@ function render(){
   else if (view === 'plan') m.innerHTML = vPlan();
   else if (view === 'ajustes') m.innerHTML = vAjustes();
   else if (view === 'borrar') m.innerHTML = vBorrar();
+  else if (view === 'mapaEd') { const bx = $('#mEdBox'), sc = bx ? [bx.scrollLeft, bx.scrollTop] : null; m.innerHTML = vMapaEd(); pintarMapaEd(); const n = $('#mEdBox'); if (n && sc) { n.scrollLeft = sc[0]; n.scrollTop = sc[1]; } }
   else m.innerHTML = draft ? (paso === 'fin' ? vFin() : vSesion()) : vInicio();
   LOCAL.hidratarFotos(m);
   if (view === 'bascula' || (view === 'diario' && forma)) pintarIndic();
@@ -427,6 +428,7 @@ function vRutinas(){
     + `<ul class="small mut" style="margin:0 0 12px;padding-left:20px"><li>Rutinas: ${conf ? 'al día el ' + fechaTxt(conf.actualizado) : 'sin cargar'}</li><li>Historial del Excel: ${dashMeta ? 'hasta el ' + esc(dashMeta.generado) : 'sin cargar'}</li><li>Reglas de cálculo: ${motorCalc ? 'cargadas' : 'sin cargar'}</li></ul>`
     + `<label class="f" for="fArch" style="margin-top:0">Archivos</label><input class="t" type="file" id="fArch" multiple accept=".json,.html,.htm,application/json,text/html,text/plain"><label class="f" for="fPega">o pega el texto de las rutinas</label><textarea class="t" id="fPega" placeholder='{"rutinas": …}'></textarea><div style="height:10px"></div><button class="btn" data-a="cargarRut">Cargar</button></div><div class="row" style="justify-content:space-between;margin:18px 0 10px"><h3 style="font-size:26px">Tus rutinas</h3><button class="link" data-a="irPlan">Editar rutinas y plan</button></div>`;
   h += rutinas().map(r => `<div class="card"><h3 style="font-size:24px">${esc(r.nombre)}</h3><ol class="small" style="margin:6px 0 0;padding-left:20px">${r.ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)} series${planTxt(e) ? ' · ' + esc(planTxt(e)) : ''}</li>`).join('')}</ol></div>`).join('');
+  h += `<button class="card rut" data-a="irMapaEd"><h2 style="font-size:26px">Mapa muscular</h2><div class="small mut">Retoca con el dedo el contorno de cada músculo sobre la lámina. ${mapaApp ? 'Tienes retoques guardados.' : 'Hoy usas el mapa original.'}</div></button>`;
   h += `<div class="card" style="margin-top:24px;border:2px solid var(--red2);background:none"><h3 style="font-size:24px">Empezar de cero</h3><p class="small mut" style="margin:4px 0 10px">Borra los datos de prueba. Tú eliges qué borrar; por defecto solo los registros, no las rutinas.</p><button class="btn alt" data-a="irBorrar">Elegir qué borrar</button></div>`;
   return h;
 }
@@ -475,16 +477,22 @@ async function cargarLims(){
   LIMS.cargando = false;
   if (view === 'plan') pintarVolPlan();
 }
-async function cargarMapa(){
-  if (MAPA) return;
+let mapaProm = null;
+function cargarMapa(){
+  if (MAPA && !MAPA.cargando) return Promise.resolve();
+  if (mapaProm) return mapaProm;
   MAPA = {cargando: true};
-  try {
-    plantilla = plantilla || await fetch('dashboard.html', {cache: 'no-cache'}).then(r => r.text());
-    const lam = /var LAMINA='([^']+)'/.exec(plantilla)[1], ms = /^var MUSC=(.*);\s*$/m.exec(plantilla)[1];
-    const blob = await fetch(lam).then(r => r.blob());
-    MAPA = {lam: URL.createObjectURL(blob), musc: JSON.parse(ms)};
-  } catch (e) { MAPA = {error: true}; }
-  if (view === 'plan') pintarVolPlan();
+  mapaProm = (async () => {
+    try {
+      plantilla = plantilla || await fetch('dashboard.html', {cache: 'no-cache'}).then(r => r.text());
+      const lam = /var LAMINA='([^']+)'/.exec(plantilla)[1], ms = /^var MUSC=(.*);\s*$/m.exec(plantilla)[1];
+      const blob = await fetch(lam).then(r => r.blob()), base = JSON.parse(ms);
+      MAPA = {lam: URL.createObjectURL(blob), base, musc: mapaApp?.musc || base};
+    } catch (e) { MAPA = {error: true}; }
+    mapaProm = null;
+    if (view === 'plan') pintarVolPlan();
+  })();
+  return mapaProm;
 }
 function estadoG(g, v){
   const L = LIMS?.g?.[g];
@@ -683,6 +691,7 @@ async function restaurar(nom, r){
   if (!lugar && r.extra?.lugar) { lugar = r.extra.lugar; LS.set('gymreg.lugar', lugar); }
   const c = await db.doc('conf/rutinas').get(); if (c.exists) conf = c.data();
   const m = await db.doc('dash/meta').get(); if (m.exists) { dashMeta = m.data(); dashFrame = null; }
+  const mp = await db.doc('conf/mapa').get(); mapaApp = mp.exists ? mp.data() : mapaApp; if (MAPA?.base) MAPA.musc = mapaApp?.musc || MAPA.base;
   const aj = await db.doc('conf/ajustes').get(); ajustes = aj.exists ? aj.data() : ajustes; LIMS = null;
   const pl = await db.doc('conf/planes').get(); planes = pl.exists ? pl.data() : planes; planesOk = true;
   alim = null;
@@ -1416,6 +1425,106 @@ function accionBorrar(a, d){
 }
 document.addEventListener('change', ev => { if (view === 'borrar' && ev.target.dataset.bor) { borrarSel[ev.target.dataset.bor] = ev.target.checked; render(); } });
 
+// ---------- editor del mapa muscular: retocas cada contorno arrastrando sus puntos
+let mapaApp = null, edM = null;   // mapaApp: {musc:[[grupo, nombre, d]]} guardado; edM: estado del editor
+const aPts = d => { const n = String(d).match(/-?\d+(?:\.\d+)?/g) || []; const p = []; for (let i = 0; i + 1 < n.length; i += 2) p.push([+n[i], +n[i + 1]]); return p; };
+const aD = p => 'M' + p.map(([x, y]) => Math.round(x * 10) / 10 + ',' + Math.round(y * 10) / 10).join('L') + 'Z';
+const COLGRUPO = {'Pecho':'#ff3b30','Hombros':'#34c759','Bíceps':'#2f6fde','Tríceps':'#ffcc00','Antebrazos':'#ff2dc8','Abdominales':'#00c7d9','Oblicuos':'#ff8a00','Trapecios':'#8a3ffc','Dorsales':'#3d9bff','Zona lumbar':'#9be22d','Glúteos':'#ff2d7a','Cuádriceps':'#00d68a','Isquiotibiales':'#a0522d','Aductores':'#e5e5e5','Pantorrillas':'#9a9a9a'};
+function abrirEditorMapa(){
+  if (!MAPA?.musc) { cargarMapa().then(() => { if (view === 'mapaEd') { abrirEditorMapa(); render(); } }); return; }
+  edM = {piezas: MAPA.musc.map(([g, n, d]) => ({g, n, p: aPts(d)})), sel: null, pt: null, zoom: 2, hist: [], cambios: false};
+}
+function vMapaEd(){
+  if (!edM) { abrirEditorMapa(); if (!edM) return '<p class="mut">Cargando el mapa…</p>'; }
+  const grupos = [...new Set(edM.piezas.map(x => x.g))];
+  const s = edM.sel != null ? edM.piezas[edM.sel] : null;
+  let h = `<button class="link" data-a="mEdSalir" style="padding-left:0">← Datos</button><h2 style="font-size:30px;margin:2px 0 4px">Mapa muscular</h2>`;
+  h += `<p class="small mut" style="margin:0 0 8px">Toca un músculo para elegirlo y arrastra sus puntos con el dedo. Los puntos chicos de los bordes agregan un punto nuevo al arrastrarlos. Usa la lupa para acercarte.</p>`;
+  if (msg) h += `<div class="card note">${esc(msg)}</div>`;
+  h += `<div class="chips" style="margin-bottom:8px">${grupos.map(g => `<button class="chip small" data-a="mEdGrupo" data-v="${esc(g)}" aria-pressed="${s?.g === g}"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${COLGRUPO[g] || '#ccc'};margin-right:6px"></i>${esc(g)}</button>`).join('')}</div>`;
+  if (s) { const otras = edM.piezas.map((x, i) => [x, i]).filter(([x]) => x.g === s.g); h += `<div class="chips" style="margin-bottom:8px">${otras.map(([x, i]) => `<button class="chip small" data-a="mEdPieza" data-i="${i}" aria-pressed="${i === edM.sel}">${esc(x.n)}</button>`).join('')}</div>`; }
+  h += `<div class="row" style="margin-bottom:8px"><button class="btn alt" data-a="mEdZoom" data-d="-1" aria-label="Alejar" style="min-width:48px">−</button><span class="small">Lupa ×${edM.zoom}</span><button class="btn alt" data-a="mEdZoom" data-d="1" aria-label="Acercar" style="min-width:48px">+</button><button class="btn alt" data-a="mEdDeshacer" ${edM.hist.length ? '' : 'disabled'}>Deshacer</button>${edM.pt != null ? '<button class="btn alt" data-a="mEdBorrarPt">Borrar punto</button>' : ''}</div>`;
+  h += `<div id="mEdBox" style="overflow:auto;max-height:70vh;border-radius:12px;background:#0f172a;-webkit-overflow-scrolling:touch"><div id="mEdIn" style="width:${edM.zoom * 100}%"></div></div>`;
+  h += `<div style="height:12px"></div><button class="btn big" data-a="mEdGuardar" ${edM.cambios ? '' : 'disabled'}>Guardar el mapa</button>`;
+  h += `<div class="row"><button class="link" data-a="mEdOriginal">Volver al mapa original</button></div>`;
+  return h;
+}
+function pintarMapaEd(centrar){
+  const box = $('#mEdIn'); if (!box || !edM) return;
+  const z = edM.zoom, r = 7 / z + 1.5, sw = 2.5 / z + .5;
+  let svg = `<svg id="mEdSvg" viewBox="0 0 1152 864" style="display:block;width:100%;height:auto;touch-action:${edM.sel != null ? 'none' : 'auto'}"><image href="${MAPA.lam}" width="1152" height="864" style="filter:grayscale(.6) brightness(.7)"/>`;
+  edM.piezas.forEach((x, i) => { const on = i === edM.sel; svg += `<path d="${aD(x.p)}" data-pz="${i}" fill="${COLGRUPO[x.g] || '#ccc'}" fill-opacity="${on ? .55 : edM.sel != null && edM.piezas[edM.sel].g === x.g ? .4 : .28}" stroke="${on ? '#fff' : 'rgba(255,255,255,.5)'}" stroke-width="${on ? sw * 1.5 : sw * .6}"/>`; });
+  const s = edM.sel != null ? edM.piezas[edM.sel] : null;
+  if (s) {
+    s.p.forEach(([x1, y1], k) => { const [x2, y2] = s.p[(k + 1) % s.p.length]; svg += `<circle cx="${(x1 + x2) / 2}" cy="${(y1 + y2) / 2}" r="${r * .55}" data-mid="${k}" fill="rgba(255,255,255,.25)" stroke="#fff" stroke-width="${sw * .6}" style="touch-action:none"/>`; });
+    s.p.forEach(([x, y], k) => { svg += `<circle cx="${x}" cy="${y}" r="${r}" data-pt="${k}" fill="${k === edM.pt ? '#ff3b30' : '#fff'}" stroke="#0f172a" stroke-width="${sw}" style="touch-action:none"/>`; });
+  }
+  box.innerHTML = svg + '</svg>';
+  if (centrar && s) { const xs = s.p.map(p => p[0]), ys = s.p.map(p => p[1]), b = $('#mEdBox'), k = b.scrollWidth / 1152; b.scrollLeft = ((Math.min(...xs) + Math.max(...xs)) / 2) * k - b.clientWidth / 2; b.scrollTop = ((Math.min(...ys) + Math.max(...ys)) / 2) * k - b.clientHeight / 2; }
+}
+let arrastre = null;
+function aSvg(ev){ const svg = $('#mEdSvg'), pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const q = pt.matrixTransform(svg.getScreenCTM().inverse()); return [Math.max(0, Math.min(1152, q.x)), Math.max(0, Math.min(864, q.y))]; }
+document.addEventListener('pointerdown', ev => {
+  if (view !== 'mapaEd' || !edM) return;
+  const t = ev.target;
+  if (!t.closest?.('#mEdSvg')) return;
+  // el punto más cercano al dedo (hasta ~24 px), así no hay que atinarle a un círculo chico
+  let hit = null;
+  if (edM.sel != null) {
+    const s = edM.piezas[edM.sel], q = aSvg(ev), px = $('#mEdSvg').getBoundingClientRect().width / 1152, lim = 24 / px;
+    let best = lim;
+    s.p.forEach(([x, y], k) => { const dd = Math.hypot(x - q[0], y - q[1]); if (dd < best) { best = dd; hit = {pt: k}; } });
+    { s.p.forEach(([x1, y1], k) => { const [x2, y2] = s.p[(k + 1) % s.p.length], dd = Math.hypot((x1 + x2) / 2 - q[0], (y1 + y2) / 2 - q[1]); if (dd < best) { best = dd; hit = {mid: k}; } }); }
+  }
+  if (hit) {
+    ev.preventDefault();
+    const s = edM.piezas[edM.sel];
+    edM.hist.push({i: edM.sel, p: s.p.map(q => [...q])}); if (edM.hist.length > 60) edM.hist.shift();
+    let k = hit.pt ?? -1;
+    if (hit.mid != null) { k = hit.mid + 1; s.p.splice(k, 0, aSvg(ev)); }
+    edM.pt = k; edM.cambios = true; arrastre = {k, id: ev.pointerId};
+    pintarMapaEd();
+    return;
+  }
+  const bx = $('#mEdBox');
+  // sin punto cerca: el dedo mueve la lámina (con un músculo elegido el navegador no desplaza solo) o elige otro músculo con un toque
+  arrastre = {tap: t.dataset?.pz != null ? +t.dataset.pz : -1, x: ev.clientX, y: ev.clientY, sl: bx.scrollLeft, st: bx.scrollTop, pan: edM.sel != null};
+}, {passive: false});
+document.addEventListener('pointermove', ev => {
+  if (!arrastre || view !== 'mapaEd') return;
+  if (arrastre.tap != null) { if (arrastre.pan) { const bx = $('#mEdBox'); bx.scrollLeft = arrastre.sl - (ev.clientX - arrastre.x); bx.scrollTop = arrastre.st - (ev.clientY - arrastre.y); } return; }
+  ev.preventDefault();
+  const s = edM.piezas[edM.sel]; s.p[arrastre.k] = aSvg(ev);
+  const path = document.querySelector(`#mEdSvg path[data-pz="${edM.sel}"]`); if (path) path.setAttribute('d', aD(s.p));
+  const c = document.querySelector(`#mEdSvg circle[data-pt="${arrastre.k}"]`); if (c) { c.setAttribute('cx', s.p[arrastre.k][0]); c.setAttribute('cy', s.p[arrastre.k][1]); }
+}, {passive: false});
+document.addEventListener('pointercancel', () => { if (arrastre?.tap != null) arrastre = null; });
+document.addEventListener('pointerup', ev => {
+  if (!arrastre || view !== 'mapaEd') return;
+  const a = arrastre; arrastre = null;
+  if (a.tap != null) { if (a.tap >= 0 && Math.hypot(ev.clientX - a.x, ev.clientY - a.y) < 8) { const b = $('#mEdBox'), sl = b.scrollLeft, st = b.scrollTop; edM.sel = a.tap; edM.pt = null; render(); const n = $('#mEdBox'); if (n) { n.scrollLeft = sl; n.scrollTop = st; } } return; }
+  render();
+});
+async function accionMapaEd(a, d, i){
+  switch (a) {
+    case 'irMapaEd': msg = ''; edM = null; view = 'mapaEd'; render(); scrollTo(0, 0); return true;
+    case 'mEdSalir': if (edM?.cambios) { preguntar('¿Salir sin guardar los cambios del mapa?', 'Salir', () => { edM = null; view = 'rutinas'; render(); }); } else { edM = null; view = 'rutinas'; render(); } return true;
+    case 'mEdGrupo': { const k = edM.piezas.findIndex(x => x.g === d.v); edM.sel = k; edM.pt = null; render(); pintarMapaEd(true); return true; }
+    case 'mEdPieza': edM.sel = i; edM.pt = null; render(); pintarMapaEd(true); return true;
+    case 'mEdZoom': { const b = $('#mEdBox'), cx = b ? (b.scrollLeft + b.clientWidth / 2) / b.scrollWidth : .5, cy = b ? (b.scrollTop + b.clientHeight / 2) / b.scrollHeight : .5; edM.zoom = Math.max(1, Math.min(6, edM.zoom + +d.d)); render(); const n = $('#mEdBox'); if (n) { n.scrollLeft = cx * n.scrollWidth - n.clientWidth / 2; n.scrollTop = cy * n.scrollHeight - n.clientHeight / 2; } return true; }
+    case 'mEdDeshacer': { const u = edM.hist.pop(); if (u) { edM.piezas[u.i].p = u.p; edM.sel = u.i; edM.pt = null; } render(); return true; }
+    case 'mEdBorrarPt': { const s = edM.piezas[edM.sel]; if (s.p.length > 3) { edM.hist.push({i: edM.sel, p: s.p.map(q => [...q])}); s.p.splice(edM.pt, 1); edM.cambios = true; } edM.pt = null; render(); return true; }
+    case 'mEdGuardar': {
+      const musc = edM.piezas.map(x => [x.g, x.n, aD(x.p)]);
+      try { await db.doc('conf/mapa').set({v: 1, musc, actualizado: Date.now()}); mapaApp = {musc}; if (MAPA) MAPA.musc = musc; datosVer++; edM.cambios = false; msg = 'Mapa guardado. Ya se usa en Progreso y en el plan semanal.'; }
+      catch (e) { msg = 'No se pudo guardar: ' + (e?.message || e); }
+      render(); scrollTo(0, 0); return true;
+    }
+    case 'mEdOriginal': preguntar('¿Volver al mapa original? Se pierden tus retoques.', 'Volver', async () => { await db.doc('conf/mapa').delete(); mapaApp = null; if (MAPA) MAPA.musc = MAPA.base; datosVer++; edM = null; msg = 'Volviste al mapa original.'; render(); }); return true;
+  }
+  return false;
+}
+
 // ---------- báscula: foto de Salud de Huawei -> Claude lee -> confirmas -> bandeja
 let smp = null, imgLim = null, bas = null, basMsg = '', basOcupado = false;
 const CAMPOS_B = [['peso','Peso (kg)'],['grasa','Grasa (%)'],['agua','Agua (%)'],['musculo','Músculo (kg)'],['mme','Masa musculoesquelética (kg)'],['hueso','Hueso (kg)'],['proteina','Proteína (%)'],['visceral','Grasa visceral'],['basal','Basal (kcal)'],['pulso','Pulso']];
@@ -1530,6 +1639,7 @@ async function datosProgreso(){
   await cargarAlim(true);
   const d = MOTOR.construir(base, {sesiones: [...sesiones.values()], pesajes: [...pesajes.values()], diario: [...diario.values()]}, motorConAjustes(), alim, new Date(), {plan: planActivo() ? {nombre: planActivo().nombre, rutinas: rutinas(), dias: planActivo().dias} : null});
   aplicarAjustes(d);
+  if (mapaApp?.musc) d.mapa = mapaApp.musc;
   return d.tablas && d.tablas.tblSeries && d.tablas.tblSeries.f.length + (d.tablas.tblBascula?.f.length || 0) ? d : (base ? d : null);
 }
 function textoOrigen(d){
@@ -1610,6 +1720,7 @@ document.addEventListener('click', async ev => {
   if (accionPlan(a, d, i)) return;
   if (await accionAjustes(a, d)) return;
   if (accionBorrar(a, d)) return;
+  if (await accionMapaEd(a, d, i)) return;
   switch (a) {
     case 'lugar': lugar = d.v; LS.set('gymreg.lugar', lugar); render(); break;
     case 'empezar': empezar(d.v); verEditor(); break;
@@ -1749,6 +1860,7 @@ async function conectar(){
   if (view === 'bascula' || view === 'diario') render();
   db.doc('dash/meta').get().then(x => { if (x.exists) { dashMeta = x.data(); if (view === 'rutinas') render(); } }).catch(() => {});
   db.doc('conf/motor').get().then(x => { if (x.exists) { motorCalc = x.data(); if (view === 'rutinas') render(); } }).catch(() => {});
+  db.doc('conf/mapa').get().then(x => { mapaApp = x.exists ? x.data() : null; if (MAPA?.base) MAPA.musc = mapaApp?.musc || MAPA.base; datosVer++; }).catch(() => {});
   db.doc('conf/ajustes').get().then(x => { ajustes = x.exists ? x.data() : null; datosVer++; LIMS = null; }).catch(() => {});
   db.doc('conf/planes').get().then(x => { planes = x.exists ? x.data() : null; planesOk = true; datosVer++; if (view === 'plan' || (view === 'entrenar' && !draft)) render(); }).catch(() => { planesOk = true; });
   subirPendientes();
