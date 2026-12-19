@@ -120,6 +120,9 @@ textarea.t{min-height:80px}
 .cl{position:absolute;bottom:0;font-size:12px;color:var(--mut)}
 .cols .ref{position:absolute;left:0;right:0;border-top:2px dashed var(--mut);pointer-events:none;z-index:1}
 .cols .ref span{position:absolute;right:0;top:-16px;font-size:10px;color:var(--mut);background:var(--card);padding:0 2px}
+.limT{display:grid;grid-template-columns:minmax(0,1fr) 44px 64px 64px;gap:6px;align-items:center;margin:4px 0}
+.limT input[type=checkbox]{width:24px;height:24px;justify-self:center;accent-color:var(--red)}
+.limT input.t{min-height:40px;padding:4px 8px;text-align:center}
 pre{white-space:pre-wrap;font-size:12px;max-height:180px;overflow:auto;background:var(--card);padding:8px;border-radius:8px}
 @media(prefers-reduced-motion:no-preference){.btn,.chip{transition:transform .08s}.btn:active,.chip:active{transform:scale(.97)}}
 </style>
@@ -261,7 +264,7 @@ function estado(){
 
 // ---------- vistas
 function render(){
-  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === view || (b.dataset.v === 'diario' && view === 'bascula') || (b.dataset.v === 'entrenar' && view === 'plan')));
+  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === view || (b.dataset.v === 'diario' && view === 'bascula') || (b.dataset.v === 'entrenar' && view === 'plan') || (b.dataset.v === 'rutinas' && view === 'ajustes')));
   if (view === 'diario' && forma && $('#dForm')) leerForma();
   if (view === 'diario' && forma === 'comida') leerCom();
   document.body.classList.toggle('ancho', view === 'progreso');
@@ -273,6 +276,7 @@ function render(){
   else if (view === 'bandeja') m.innerHTML = vBandeja();
   else if (view === 'rutinas') m.innerHTML = vRutinas();
   else if (view === 'plan') m.innerHTML = vPlan();
+  else if (view === 'ajustes') m.innerHTML = vAjustes();
   else m.innerHTML = draft ? (paso === 'fin' ? vFin() : vSesion()) : vInicio();
   LOCAL.hidratarFotos(m);
   if (view === 'bascula' || (view === 'diario' && forma)) pintarIndic();
@@ -409,6 +413,7 @@ function vBandeja(){
 function vRutinas(){
   let h = `<h2 style="font-size:32px">Tus datos</h2>`;
   if (msg) { h += `<div class="card note">${esc(msg)}</div>`; }
+  h += `<button class="card rut" data-a="irAjustes" style="margin-top:12px"><h2 style="font-size:26px">Metas y ajustes</h2><div class="small mut">Calorías, proteína, agua, sueño, pasos, series por músculo y cómo se calculan. ${ajustes ? 'Guardados en la app.' : 'Hoy usan los valores del Excel.'}</div></button>`;
   const ds = diasSinRespaldo();
   h += `<div class="card"><h3 style="font-size:24px">Respaldo</h3><p class="small mut" style="margin:4px 0 10px">Todo lo que anotas se guarda en este celular, también sin internet. Si pierdes o cambias el teléfono, lo recuperas con un respaldo. Guárdalo en OneDrive con <b>Compartir</b>, una vez por semana.</p>`
     + `<ul class="small mut" style="margin:0 0 10px;padding-left:20px"><li>Último respaldo: ${ds == null ? 'nunca' : ds === 0 ? 'hoy' : 'hace ' + ds + ' día' + (ds === 1 ? '' : 's')}</li><li>Guardado: ${sesiones.size} sesiones, ${pesajes.size} pesajes, ${diario.size} registros</li><li>${persistente ? 'El celular no borrará estos datos para liberar espacio.' : 'Instala la app en la pantalla de inicio para que el celular no borre los datos.'}</li></ul>`
@@ -457,6 +462,7 @@ async function cargarLims(){
   if (LIMS) return;
   LIMS = {orden: [], g: {}, cargando: true};
   try {
+    if (ajustes) { for (const l of ajustes.limites) { LIMS.orden.push(l.g); LIMS.g[l.g] = {con: l.con, min: l.min, max: l.max}; } LIMS.cargando = false; if (view === 'plan') pintarVolPlan(); return; }
     const b = await armarDatos(), t = b?.tablas?.tblLimites;
     if (t) for (const r of t.f) { const o = {}; t.c.forEach((c, i) => o[c] = r[i]); const g = o['Grupo muscular']; if (!g) continue; LIMS.orden.push(g); LIMS.g[g] = {con: String(o['Con límite'] || '').toLowerCase().startsWith('s'), min: num(o['Series mín.']), max: num(o['Series máx.'])}; }
   } catch (e) {}
@@ -650,6 +656,7 @@ async function restaurar(nom, r){
   if (!lugar && r.extra?.lugar) { lugar = r.extra.lugar; LS.set('gymreg.lugar', lugar); }
   const c = await db.doc('conf/rutinas').get(); if (c.exists) conf = c.data();
   const m = await db.doc('dash/meta').get(); if (m.exists) { dashMeta = m.data(); dashFrame = null; }
+  const aj = await db.doc('conf/ajustes').get(); ajustes = aj.exists ? aj.data() : ajustes; LIMS = null;
   const pl = await db.doc('conf/planes').get(); planes = pl.exists ? pl.data() : planes; planesOk = true;
   alim = null;
   return `Respaldo ${nom}: ${x.docs} datos y ${x.fotos} fotos traídos.`;
@@ -1042,6 +1049,7 @@ function pesoActual(){
 }
 // metas del día, con la misma fórmula del Excel (Mifflin-St Jeor × actividad + ajuste) y tu peso más reciente
 function metas(){
+  if (ajustes) { const x = calcMetas(ajustes, pesoActual()); return {kcal: x.kcal, p: x.p, g: x.g, c: x.c, agua: ajustes.agua || 2000, sueno: ajustes.sueno || 8, pasos: ajustes.pasos}; }
   const c = dashMeta?.config || {}, p = pesoActual();
   const m = {kcal: num(c['Meta de calorías (kcal)']), p: num(c['Meta de proteína (g)']), g: num(c['Meta de grasa (g)']), c: num(c['Meta de carbohidratos (g)']),
              agua: num(c['Agua diaria (ml)']) || 2000, sueno: num(c['Horas de sueño objetivo']) || 8};
@@ -1117,7 +1125,8 @@ function indicPasos(dd){
   const c = filas(dd, 'tblCardio');
   const pts = ult7().map(d => ({f: d, v: sumDia(c, 'Pasos', d)}));
   const con = pts.filter(p => p.v), prom = con.length ? con.reduce((a, p) => a + p.v, 0) / con.length : null;
-  return caja('Pasos de los últimos 7 días', (prom ? `<p class="small" style="margin:0 0 4px">Promedio: <b>${n0(prom)} pasos</b> por día (línea)</p>` : '') + columnas(pts, prom, 'pasos'));
+  const meta = metas().pasos;
+  return caja('Pasos de los últimos 7 días', (prom ? `<p class="small" style="margin:0 0 4px">Promedio: <b>${n0(prom)} pasos</b> por día${meta ? ' · meta ' + n0(meta) + ' (línea)' : ' (línea)'}</p>` : '') + columnas(pts, meta || prom, 'pasos'));
 }
 function horasSueno(a, d){ const fa = /^(\d{1,2}):(\d{2})/.exec(a || ''), fd = /^(\d{1,2}):(\d{2})/.exec(d || ''); if (!fa || !fd) return null; let m = (+fd[1] * 60 + +fd[2]) - (+fa[1] * 60 + +fa[2]); if (m <= 0) m += 1440; return m / 60; }
 function indicSueno(dd){
@@ -1166,6 +1175,125 @@ function pintarIndic(){
   el.innerHTML = '<div class="card indic"><p class="small mut" style="margin:0">Calculando…</p></div>';
   datosDia().then(d => { if ($('#indic')) $('#indic').innerHTML = INDIC_HIST[k](d); });
 }
+
+// ---------- metas y ajustes (viven en la app; parten de los valores que traía el Excel)
+let ajustes = null, ajMsg = '', ajTmp = null;
+const GRUPOS_STD = ['Bíceps','Tríceps','Antebrazos','Hombros','Pecho','Dorsales','Trapecios','Zona lumbar','Cuello','Abdominales','Oblicuos','Glúteos','Cuádriceps','Isquiotibiales','Aductores','Pantorrillas','Tibial','Pies'];
+const FACTORES = [[1.2,'Sedentario'],[1.375,'Ligero'],[1.55,'Moderado'],[1.725,'Activo'],[1.9,'Muy activo']];
+const FORMULAS = [['Brzycki','Brzycki'],['Epley','Epley'],['Lander','Otra (2,5 % por rep)']];
+// ajustes de partida: los del Excel (config del dashboard, límites y reglas del motor)
+async function ajustesBase(){
+  const c = dashMeta?.config || {};
+  let lim = [];
+  try { const b = await armarDatos(), t = b?.tablas?.tblLimites; if (t) lim = t.f.map(r => { const o = {}; t.c.forEach((k, i) => o[k] = r[i]); return o; }); } catch (e) {}
+  const limites = lim.length ? lim.filter(o => o['Grupo muscular']).map(o => ({g: o['Grupo muscular'], con: String(o['Con límite'] || '').toLowerCase().startsWith('s'), min: num(o['Series mín.']), max: num(o['Series máx.'])}))
+    : GRUPOS_STD.map(g => ({g, con: true, min: 10, max: 20}));
+  const cr = motorCalc?.criterios || {}, rm = motorCalc?.rm || {};
+  return {
+    nombre: c['Nombre'] || '', sexo: /^muj|^fem/i.test(String(c['Sexo'] || '')) ? 'Mujer' : 'Hombre', nacimiento: c['Fecha de nacimiento'] || '', altura: num(c['Altura (cm)']),
+    pesoInicial: num(c['Peso inicial (kg)']), actividad: num(c['Factor de actividad']) ?? 1.2, ajuste: num(c['Ajuste diario (kcal)']) ?? 0,
+    protKg: num(c['Proteína (g por kg)']) ?? 1.8, grasaKg: num(c['Grasa (g por kg)']) ?? 0.8,
+    agua: num(c['Agua diaria (ml)']) ?? 2000, sueno: num(c['Horas de sueño objetivo']) ?? 8, pasos: null,
+    limites, rmFormula: rm.formula || c['Fórmula de 1RM'] || 'Brzycki', rmRepsMax: num(rm.repsMax ?? c['Reps máximas para estimar 1RM']) ?? 12,
+    repsMin: cr.repsMin ?? 6, repsMax: cr.repsMax ?? 20, rirMax: cr.rirMax ?? 3, deExcel: true
+  };
+}
+// cuentas de metas a partir de los ajustes y del peso más reciente (Mifflin-St Jeor, como el Excel)
+function calcMetas(a, peso){
+  const m = {peso, kcal: null, p: null, g: null, c: null, basal: null, agua: a?.agua, sueno: a?.sueno, pasos: a?.pasos};
+  if (!a || !peso) return m;
+  if (a.altura && a.nacimiento) {
+    const n = new Date(a.nacimiento + 'T12:00'), h = new Date(); let edad = h.getFullYear() - n.getFullYear(); if (h < new Date(h.getFullYear(), n.getMonth(), n.getDate())) edad--;
+    m.edad = edad;
+    m.basal = 10 * peso + 6.25 * a.altura - 5 * edad + (a.sexo === 'Mujer' ? -161 : 5);
+    m.kcal = m.basal * (a.actividad || 1.2) + (a.ajuste || 0);
+  }
+  m.p = a.protKg != null ? a.protKg * peso : null;
+  m.g = a.grasaKg != null ? a.grasaKg * peso : null;
+  if (m.kcal != null) m.c = Math.max(0, (m.kcal - 4 * (m.p || 0) - 9 * (m.g || 0)) / 4);
+  return m;
+}
+const ajustesVivos = () => ajustes || null;
+// aplica los ajustes de la app al cálculo del progreso
+function motorConAjustes(){
+  if (!motorCalc || !ajustes) return motorCalc;
+  return {...motorCalc, rm: {formula: ajustes.rmFormula, repsMax: ajustes.rmRepsMax}, criterios: {...(motorCalc.criterios || {}), repsMin: ajustes.repsMin, repsMax: ajustes.repsMax, rirMax: ajustes.rirMax}};
+}
+function aplicarAjustes(d){
+  if (!d || !ajustes) return d;
+  const m = calcMetas(ajustes, pesoActual());
+  d.config = {...(d.config || {}), 'Nombre': ajustes.nombre || d.config?.['Nombre'], 'Sexo': ajustes.sexo, 'Fecha de nacimiento': ajustes.nacimiento, 'Altura (cm)': ajustes.altura,
+    'Factor de actividad': ajustes.actividad, 'Ajuste diario (kcal)': ajustes.ajuste, 'Proteína (g por kg)': ajustes.protKg, 'Grasa (g por kg)': ajustes.grasaKg,
+    'Agua diaria (ml)': ajustes.agua, 'Horas de sueño objetivo': ajustes.sueno, 'Fórmula de 1RM': ajustes.rmFormula, 'Reps máximas para estimar 1RM': ajustes.rmRepsMax};
+  if (m.peso) d.config['Peso actual (kg)'] = m.peso;
+  if (m.kcal != null) Object.assign(d.config, {'Gasto basal (kcal)': m.basal, 'Gasto diario (kcal)': m.kcal - (ajustes.ajuste || 0), 'Meta de calorías (kcal)': m.kcal, 'Meta de proteína (g)': m.p, 'Meta de grasa (g)': m.g, 'Meta de carbohidratos (g)': m.c});
+  d.tablas = d.tablas || {};
+  d.tablas.tblLimites = {c: ['Grupo muscular', 'Con límite', 'Mín. propio', 'Máx. propio', 'Series mín.', 'Series máx.'], f: ajustes.limites.map(l => [l.g, l.con ? 'Sí' : 'No', null, null, l.min, l.max])};
+  return d;
+}
+async function guardarAjustes(a){
+  a.deExcel = false; a.actualizado = Date.now();
+  await db.doc('conf/ajustes').set(limpio(a));
+  ajustes = a; LIMS = null; datosVer++;
+}
+
+function vAjustes(){
+  if (!ajTmp) { (ajustes ? Promise.resolve(limpio(ajustes)) : ajustesBase()).then(a => { ajTmp = a; if (view === 'ajustes') render(); }); return '<p class="mut">Cargando tus ajustes…</p>'; }
+  const a = ajTmp, inp = (k, t, mode, extra) => `<label class="rc"><span>${t}</span><input class="t" data-aj="${k}" inputmode="${mode || 'decimal'}" value="${esc(a[k] ?? '')}" ${extra || ''}></label>`;
+  let h = `<button class="link" data-a="irDatos" style="padding-left:0">← Datos</button><h2 style="font-size:32px;margin:2px 0 6px">Metas y ajustes</h2>`;
+  h += `<p class="small mut" style="margin:0 0 12px">${ajustes ? 'Estos ajustes viven en la app. Cámbialos cuando quieras.' : 'Partí con los valores que traía tu Excel. Al guardar, quedan en la app y desde ahí manda la app.'}</p>`;
+  if (ajMsg) h += `<div class="card note">${esc(ajMsg)}</div>`;
+  h += `<div class="card"><h3 style="font-size:24px">Tus datos</h3><label class="rc" style="margin-top:8px"><span>Nombre</span><input class="t" data-aj="nombre" value="${esc(a.nombre || '')}"></label>`
+    + `<label class="f">Sexo</label><div class="chips">${['Hombre','Mujer'].map(s => `<button class="chip" data-a="ajSexo" data-v="${s}" aria-pressed="${a.sexo === s}">${s}</button>`).join('')}</div>`
+    + `<div class="rg">${inp('altura', 'Altura (cm)')}<label class="rc" style="grid-column:span 2"><span>Fecha de nacimiento</span><input class="t" type="date" data-aj="nacimiento" value="${esc(a.nacimiento || '')}"></label></div>`
+    + `<p class="small mut" style="margin:8px 0 0">Tu peso se toma solo de tu último pesaje: <b>${pesoActual() != null ? f1(pesoActual()) + ' kg' : 'sin pesajes'}</b>.</p></div>`;
+  h += `<div class="card"><h3 style="font-size:24px">Comida</h3><label class="f">Actividad del día a día</label><div class="chips">${FACTORES.map(([v, t]) => `<button class="chip small" data-a="ajAct" data-v="${v}" aria-pressed="${a.actividad === v}">${t} ×${String(v).replace('.', ',')}</button>`).join('')}</div>`
+    + `<div class="rg">${inp('ajuste', 'Ajuste kcal/día', 'text')}${inp('protKg', 'Proteína g/kg')}${inp('grasaKg', 'Grasa g/kg')}</div>`
+    + `<p class="small mut" style="margin:6px 0 0">Ajuste: negativo para bajar (por ejemplo −300), positivo para subir.</p><div id="ajMetas"></div></div>`;
+  h += `<div class="card"><h3 style="font-size:24px">Agua, sueño y pasos</h3><div class="rg">${inp('agua', 'Agua (ml/día)', 'numeric')}${inp('sueno', 'Sueño (h)')}${inp('pasos', 'Pasos/día', 'numeric', 'placeholder="sin meta"')}</div></div>`;
+  h += `<div class="card"><h3 style="font-size:24px">Series por músculo a la semana</h3><p class="small mut" style="margin:4px 0 8px">Tu rango de series ponderadas. Marca “Con límite” en los músculos que quieres vigilar: esos se pintan azul, verde o rojo en el mapa.</p>`
+    + `<div class="row" style="margin-bottom:8px"><span class="small">A todos:</span><input class="t" id="ajTodosMin" inputmode="numeric" placeholder="mín." style="width:76px"><input class="t" id="ajTodosMax" inputmode="numeric" placeholder="máx." style="width:76px"><button class="btn alt" data-a="ajTodos" style="min-height:44px">Aplicar</button></div>`
+    + `<div class="limT"><span></span><span class="small mut">Con límite</span><span class="small mut">Mín.</span><span class="small mut">Máx.</span></div>`
+    + a.limites.map((l, i) => `<div class="limT"><b class="small">${esc(l.g)}</b><input type="checkbox" data-lim="con" data-i="${i}" ${l.con ? 'checked' : ''} aria-label="${esc(l.g)} con límite"><input class="t" data-lim="min" data-i="${i}" inputmode="numeric" value="${esc(l.min ?? '')}" aria-label="${esc(l.g)} mínimo"><input class="t" data-lim="max" data-i="${i}" inputmode="numeric" value="${esc(l.max ?? '')}" aria-label="${esc(l.g)} máximo"></div>`).join('') + `</div>`;
+  h += `<div class="card"><h3 style="font-size:24px">Cálculos de fuerza y volumen</h3><label class="f">Fórmula del 1RM</label><div class="chips">${FORMULAS.map(([v, t]) => `<button class="chip small" data-a="ajRm" data-v="${v}" aria-pressed="${a.rmFormula === v}">${t}</button>`).join('')}</div>`
+    + `<div class="rg">${inp('repsMin', 'Cuenta desde', 'numeric')}${inp('repsMax', 'Cuenta hasta', 'numeric')}${inp('rirMax', 'RIR máximo', 'numeric')}${inp('rmRepsMax', '1RM hasta', 'numeric')}</div>`
+    + `<p class="small mut" style="margin:6px 0 0">Una serie suma al volumen si no es calentamiento, sus reps están entre “cuenta desde” y “cuenta hasta”, y su RIR no pasa del máximo. El 1RM se estima solo con series de hasta esas reps.</p></div>`;
+  h += `<button class="btn big" data-a="ajGuardar">Guardar ajustes</button>${ajustes ? '<button class="link" data-a="ajExcel">Volver a los valores del Excel</button>' : ''}`;
+  setTimeout(pintarAjMetas, 0);
+  return h;
+}
+function leerAj(){
+  if (!ajTmp || view !== 'ajustes') return;
+  document.querySelectorAll('[data-aj]').forEach(x => { const k = x.dataset.aj; ajTmp[k] = ['nombre', 'nacimiento'].includes(k) ? x.value.trim() : num(x.value.replace(',', '.').replace('−', '-')); });
+  document.querySelectorAll('[data-lim]').forEach(x => { const l = ajTmp.limites[+x.dataset.i]; if (!l) return; if (x.dataset.lim === 'con') l.con = x.checked; else l[x.dataset.lim] = num(x.value.replace(',', '.')); });
+}
+function pintarAjMetas(){
+  const el = $('#ajMetas'); if (!el || !ajTmp) return;
+  const m = calcMetas(ajTmp, pesoActual());
+  el.innerHTML = m.kcal == null ? '<p class="small mut">Faltan tu peso, altura o fecha de nacimiento para calcular tus metas.</p>'
+    : `<div class="sum" style="margin:12px 0 0;grid-template-columns:repeat(2,minmax(0,1fr))"><div><div class="num">${n0(m.kcal)}</div><div class="mut small">kcal al día</div></div><div><div class="num">${n0(m.p)} g</div><div class="mut small">proteína</div></div><div><div class="num">${n0(m.c)} g</div><div class="mut small">carbohidratos</div></div><div><div class="num">${n0(m.g)} g</div><div class="mut small">grasa</div></div></div><p class="small mut" style="margin:6px 0 0">Gasto basal ${n0(m.basal)} kcal × ${String(ajTmp.actividad).replace('.', ',')} ${ajTmp.ajuste ? (ajTmp.ajuste > 0 ? '+ ' : '− ') + n0(Math.abs(ajTmp.ajuste)) : ''} · con ${f1(m.peso)} kg y ${m.edad} años. Los carbohidratos son lo que queda de calorías.</p>`;
+}
+async function accionAjustes(a, d){
+  switch (a) {
+    case 'irAjustes': ajMsg = ''; ajTmp = null; view = 'ajustes'; render(); scrollTo(0, 0); return true;
+    case 'irDatos': leerAj(); ajTmp = null; view = 'rutinas'; render(); scrollTo(0, 0); return true;
+    case 'ajSexo': leerAj(); ajTmp.sexo = d.v; render(); return true;
+    case 'ajAct': leerAj(); ajTmp.actividad = +d.v; render(); return true;
+    case 'ajRm': leerAj(); ajTmp.rmFormula = d.v; render(); return true;
+    case 'ajTodos': { leerAj(); const mn = num($('#ajTodosMin').value), mx = num($('#ajTodosMax').value); for (const l of ajTmp.limites) { if (mn != null) l.min = mn; if (mx != null) l.max = mx; } render(); return true; }
+    case 'ajExcel': preguntar('¿Volver a los valores que traía el Excel? Se pierden los cambios que hiciste aquí.', 'Volver', async () => { await db.doc('conf/ajustes').delete(); ajustes = null; LIMS = null; datosVer++; ajTmp = null; ajMsg = 'Volviste a los valores del Excel.'; render(); }); return true;
+    case 'ajGuardar': {
+      leerAj();
+      const mal = ajTmp.limites.find(l => l.con && (l.min == null || l.max == null || l.min > l.max));
+      if (mal) { ajMsg = 'Revisa ' + mal.g + ': el mínimo y el máximo tienen que estar, y el mínimo no puede pasar al máximo.'; render(); scrollTo(0, 0); return true; }
+      try { await guardarAjustes(limpio(ajTmp)); ajMsg = 'Ajustes guardados. Ya los usan Registros, el plan semanal y Progreso.'; }
+      catch (e) { ajMsg = 'No se pudieron guardar: ' + (e?.message || e); }
+      render(); scrollTo(0, 0); return true;
+    }
+  }
+  return false;
+}
+document.addEventListener('input', ev => { if (view === 'ajustes' && ev.target.dataset.aj) { leerAj(); pintarAjMetas(); } });
 
 // ---------- báscula: foto de Salud de Huawei -> Claude lee -> confirmas -> bandeja
 let smp = null, imgLim = null, bas = null, basMsg = '', basOcupado = false;
@@ -1277,7 +1405,8 @@ async function datosProgreso(){
   const base = await armarDatos();
   if (!motorCalc) { const x = await db.doc('conf/motor').get(); motorCalc = x.exists ? x.data() : null; }
   await cargarAlim(true);
-  const d = MOTOR.construir(base, {sesiones: [...sesiones.values()], pesajes: [...pesajes.values()], diario: [...diario.values()]}, motorCalc, alim, new Date(), {plan: planActivo() ? {nombre: planActivo().nombre, rutinas: rutinas(), dias: planActivo().dias} : null});
+  const d = MOTOR.construir(base, {sesiones: [...sesiones.values()], pesajes: [...pesajes.values()], diario: [...diario.values()]}, motorConAjustes(), alim, new Date(), {plan: planActivo() ? {nombre: planActivo().nombre, rutinas: rutinas(), dias: planActivo().dias} : null});
+  aplicarAjustes(d);
   return d.tablas && d.tablas.tblSeries && d.tablas.tblSeries.f.length + (d.tablas.tblBascula?.f.length || 0) ? d : (base ? d : null);
 }
 function textoOrigen(d){
@@ -1356,6 +1485,7 @@ document.addEventListener('click', async ev => {
   const a = b.dataset.a, i = +b.dataset.i, d = b.dataset;
   const S = () => draft.ejercicios[sel[0]].series[sel[1]];
   if (accionPlan(a, d, i)) return;
+  if (await accionAjustes(a, d)) return;
   switch (a) {
     case 'lugar': lugar = d.v; LS.set('gymreg.lugar', lugar); render(); break;
     case 'empezar': empezar(d.v); verEditor(); break;
@@ -1494,6 +1624,7 @@ async function conectar(){
   if (view === 'bascula' || view === 'diario') render();
   db.doc('dash/meta').get().then(x => { if (x.exists) { dashMeta = x.data(); if (view === 'rutinas') render(); } }).catch(() => {});
   db.doc('conf/motor').get().then(x => { if (x.exists) { motorCalc = x.data(); if (view === 'rutinas') render(); } }).catch(() => {});
+  db.doc('conf/ajustes').get().then(x => { ajustes = x.exists ? x.data() : null; datosVer++; LIMS = null; }).catch(() => {});
   db.doc('conf/planes').get().then(x => { planes = x.exists ? x.data() : null; planesOk = true; datosVer++; if (view === 'plan' || (view === 'entrenar' && !draft)) render(); }).catch(() => { planesOk = true; });
   subirPendientes();
 }
