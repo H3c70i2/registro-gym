@@ -986,7 +986,8 @@ async function guardarForma(){
   diario.set(r.id, r);
   const ok = await subir(r);
   dMsg = (ok ? F.nom + ' guardado.' : 'No se pudo guardar. Intenta de nuevo.') + (forma === 'agua' ? ' Hoy llevas ' + aguaHoy() + ' ml.' : '');
-  forma = null; dVals = {}; render(); scrollTo(0,0);
+  { const m = dMsg; abrirForma(forma); dMsg = m; }   // se queda en el mismo registro, con el indicador al día
+  render(); scrollTo(0,0);
 }
 
 // ---------- comidas: alimento de tu base + gramos; el Excel calcula calorías y macros
@@ -1094,14 +1095,19 @@ async function guardarCom(){
   }
   const d = comidaHoy();
   dMsg = `${com.comida} guardado (${its.length} alimento${its.length === 1 ? '' : 's'}). Hoy llevas ${d.k} kcal y ${d.p} g de proteína.` + (ok ? '' : ' Quedó en el teléfono y se sube solo con internet.');
-  forma = null; com = null; render(); scrollTo(0,0);
+  com = {fecha: com.fecha, hora: hora(), comida: com.comida, items: [], nota: ''};   // lista para el siguiente alimento
+  render(); scrollTo(0,0);
 }
 
 // ---------- indicadores del día dentro de cada registro (antes de guardar)
 let DD = null, DDver = -1, DDprom = null;
-async function datosDia(){
-  if (DD && DDver === datosVer) return DD;
-  if (!DDprom) DDprom = datosProgreso().then(d => { DD = d || {tablas: {}}; DDver = datosVer; return DD; }).catch(() => (DD = {tablas: {}})).finally(() => { DDprom = null; });
+function datosDia(){
+  if (DD && DDver === datosVer) return Promise.resolve(DD);
+  const v = datosVer;
+  if (!DDprom || DDprom.v !== v) {   // si cambiaron los datos mientras calculaba, se vuelve a calcular
+    DDprom = datosProgreso().then(d => { d = d || {tablas: {}}; if (v === datosVer) { DD = d; DDver = v; } return d; }).catch(() => ({tablas: {}}));
+    DDprom.v = v;
+  }
   return DDprom;
 }
 const filas = (d, t) => { const x = d?.tablas?.[t]; return x ? x.f.map(r => { const o = {}; x.c.forEach((c, i) => o[c] = r[i]); return o; }) : []; };
@@ -1636,8 +1642,8 @@ async function guardarPesaje(){
   const p = {...bas, tipo:'pesaje', id: bas.id || uid(), fuente:'Huawei Health', estado:'enviada', creada: Date.now(), actualizada: Date.now()};
   pesajes.set(p.id, p); bas = null;
   const ok = await subir(p);
-  dMsg = ok ? 'Pesaje guardado.' : 'No se pudo guardar el pesaje. Intenta de nuevo.';
-  view = 'diario'; render();
+  basMsg = ok ? 'Pesaje guardado: ' + fmt(p.peso) + ' kg.' : 'No se pudo guardar el pesaje. Intenta de nuevo.';
+  render(); scrollTo(0,0);
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-a=nuevoManual]')) { bas = {fecha: hoy(), hora: hora(), nota:''}; render(); } });
 
@@ -1694,7 +1700,8 @@ async function datosProgreso(){
   const d = MOTOR.construir(base, {sesiones: [...sesiones.values()], pesajes: [...pesajes.values()], diario: [...diario.values()]}, motorConAjustes(), alim, new Date(), {plan: planActivo() ? {nombre: planActivo().nombre, rutinas: rutinas(), dias: planActivo().dias} : null});
   aplicarAjustes(d);
   if (mapaApp?.musc) d.mapa = mapaApp.musc;
-  return d.tablas && d.tablas.tblSeries && d.tablas.tblSeries.f.length + (d.tablas.tblBascula?.f.length || 0) ? d : (base ? d : null);
+  const n = d.nuevos || {};
+  return base || n.sesiones + n.pesajes + n.registros > 0 ? d : null;
 }
 function textoOrigen(d){
   const n = d.nuevos || {};
