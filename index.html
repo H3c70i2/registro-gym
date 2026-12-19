@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registro gym</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#c8102e">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icono-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121214);--ink:light-dark(#151517,#f2f2f2);--mut:light-dark(#5b5b62,#a6a6ad);
+--red:#c8102e;--red2:light-dark(#a00d24,#e8364f);--card:light-dark(#f3f3f4,#1d1d21);--line:light-dark(#dcdce0,#33333a);
+--ok:light-dark(#0f7a3d,#4cc985);--chip:light-dark(#ffffff,#26262b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red2);outline-offset:2px}
+header{background:var(--red);color:#fff;padding:14px 16px 0}
+.top{display:flex;align-items:center;gap:10px;max-width:720px;margin:0 auto}
+.top h1{font-size:34px;flex:1}
+.pill{font-size:13px;background:rgba(0,0,0,.25);border-radius:99px;padding:4px 10px;white-space:nowrap}
+nav{display:flex;gap:4px;max-width:720px;margin:10px auto 0}
+nav button{flex:1;font-size:15px;background:none;border:0;color:#fff;opacity:.8;padding:10px 4px 12px;font-weight:600;border-bottom:4px solid transparent;min-height:44px}
+nav button[aria-current=true]{opacity:1;border-color:#fff}
+main{max-width:720px;margin:0 auto;padding:16px}
+body.ancho main{max-width:1240px}
+.mut{color:var(--mut)}.small{font-size:14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--chip);font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn{min-height:48px;padding:0 18px;border-radius:14px;border:0;background:var(--red);color:#fff;font-weight:600;font-size:17px}
+.btn.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.btn.big{width:100%;min-height:58px;font-size:20px}
+.btn.ok{background:var(--ok)}
+.btn:disabled{opacity:.45}
+.link{background:none;border:0;color:var(--red2);font-weight:600;min-height:44px;padding:0 6px}
+.card{background:var(--card);border-radius:18px;padding:14px;margin:0 0 12px}
+.rut{display:block;width:100%;text-align:start;border:0;border-left:8px solid var(--red)}
+.rut h2{font-size:28px}
+.rut ol{margin:6px 0 0;padding-left:20px;font-size:14px;color:var(--mut)}
+label.f{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
+input.t,select.t,textarea.t{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;background:var(--chip);padding:8px 12px;font-size:16px}
+textarea.t{min-height:80px}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.sum div{background:var(--card);border-radius:14px;padding:10px}
+.sum .num{font-size:30px}
+.ex h3{font-size:24px}
+.ex .plan{font-size:14px;color:var(--mut)}
+.ser{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;text-align:start;min-height:44px;padding:6px 4px;border-top:1px solid var(--line)}
+.ser b{width:34px;font-family:"Barlow Condensed";font-size:20px}
+.ser .v{flex:1}
+.ser .ck{color:var(--ok);font-weight:700}
+.ser.sel{background:var(--chip);border-radius:12px;border-top-color:transparent}
+.ed{background:var(--chip);border:2px solid var(--ink);border-radius:16px;padding:12px;margin:6px 0 8px}
+.st{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:8px;align-items:center;margin:6px 0}
+.st button{height:64px;border-radius:14px;border:0;background:var(--card);font-size:30px;font-weight:700}
+.st input{height:64px;text-align:center;font:700 36px "Barlow Condensed",sans-serif;border:2px solid var(--line);border-radius:14px;background:var(--bg);width:100%}
+.lab{font-size:13px;color:var(--mut);display:flex;justify-content:space-between}
+.foot{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.foot .in{max-width:720px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.timer{font:700 30px "Barlow Condensed";flex:1}
+.timer small{font:500 13px Inter;color:var(--mut);display:block}
+.badge{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:2px 8px;background:var(--line)}
+.badge.env{background:var(--red);color:#fff}.badge.des{background:var(--ok);color:#fff}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.dlg .card{width:100%;max-width:520px;margin:0;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+.note{border-left:4px solid var(--red);padding:4px 10px;margin:10px 0;font-size:14px}
+pre{white-space:pre-wrap;font-size:12px;max-height:180px;overflow:auto;background:var(--card);padding:8px;border-radius:8px}
+@media(prefers-reduced-motion:no-preference){.btn,.chip{transition:transform .08s}.btn:active,.chip:active{transform:scale(.97)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>Registro gym</h1><span class="pill" id="sync">Cargando…</span></div>
+  <nav id="nav">
+    <button data-v="entrenar">Entrenar</button>
+    <button data-v="bandeja">Bandeja</button>
+    <button data-v="progreso">Progreso</button>
+    <button data-v="diario">Registros</button>
+    <button data-v="rutinas">Datos</button>
+  </nav>
+</header>
+<main id="main"><p class="mut">Cargando tus rutinas…</p></main>
+<div class="foot" id="foot" hidden><div class="in" id="footIn"></div></div>
+<div id="dlg"></div>
+
+<script src="local.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const hoy = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); };
+const hora = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
+const fmt = v => v == null ? '' : String(Math.round(v * 100) / 100);
+const fechaTxt = f => { if (!f) return ''; const [y,m,d] = f.split('-'); return d + '/' + m + '/' + y; };
+const LS = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
+  set(k,v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+};
+
+let db = null, dl = null, conf = null, confOk = false;
+let sesiones = new Map();            // id -> sesion guardada en la bandeja
+let pesajes = new Map();             // id -> pesaje de la báscula
+let diario = new Map();              // id -> registro de agua, suplemento, cardio, sueño, molestia o foto
+let pend = LS.get('gymreg.pend') || {};   // sesiones que no se pudieron subir aún
+let draft = LS.get('gymreg.draft');
+let view = 'entrenar', sel = null, paso = 'series', timer = null, msg = '';
+let lugar = LS.get('gymreg.lugar') || '';
+let persistente = null;
+const diasSinRespaldo = () => { const t = LS.get('gymreg.respaldo'); return t ? Math.floor((Date.now() - t) / 86400000) : null; };
+
+// ---------- datos de rutinas
+const rutinas = () => conf?.rutinas || [];
+function ultimaVez(ej, n){
+  let best = null;
+  for (const s of sesiones.values()) {
+    if (s.estado === 'borrador' || (draft && s.id === draft.id)) continue;
+    for (const e of s.ejercicios || []) {
+      if (e.ej !== ej) continue;
+      const hechas = e.series.filter(x => x.hecha);
+      const x = hechas[n-1];
+      if (x && (!best || s.fecha >= best.fecha)) best = {peso:x.peso, reps:x.reps, seg:x.seg, rir:x.rir, fecha:s.fecha};
+    }
+  }
+  const u = conf?.ultima?.[ej]?.[String(n)];
+  if (u && (!best || u[4] > best.fecha)) best = {peso:u[0], reps:u[1], seg:u[2], rir:u[3], fecha:u[4]};
+  return best;
+}
+const usaSeg = ej => (conf?.segundos || []).includes(ej);
+function planTxt(p){
+  if (!p) return '';
+  const t = [];
+  if (p.rmin != null && p.rmax != null) t.push(p.rmin === p.rmax ? p.rmin + ' reps' : p.rmin + ' a ' + p.rmax + ' reps');
+  else if (p.rmin != null || p.rmax != null) t.push((p.rmin ?? p.rmax) + ' reps');
+  if (p.carga != null) t.push(p.carga + ' kg');
+  if (p.rir != null) t.push('RIR ' + p.rir);
+  if (p.tec) t.push(p.tec);
+  return t.join(' · ');
+}
+function nuevaSerie(ej, n, p, seg){
+  const u = ultimaVez(ej, n);
+  return {tipo:'Efectiva', peso: u?.peso ?? p?.carga ?? null,
+          reps: seg ? null : (u?.reps ?? p?.rmin ?? null),
+          seg: seg ? (u?.seg ?? p?.rmin ?? null) : null,
+          rir: null, hecha:false};
+}
+function nuevoEjercicio(ej, p){
+  const seg = usaSeg(ej), n = Math.max(1, p?.series || 3);
+  return {ej, plan: planTxt(p), desc: p?.desc ?? null, modo: seg ? 'seg' : 'reps',
+          series: Array.from({length:n}, (_, i) => nuevaSerie(ej, i+1, p, seg))};
+}
+function empezar(nombre){
+  msg = '';
+  const r = rutinas().find(x => x.nombre === nombre);
+  draft = {id: uid(), fecha: hoy(), rutina: r ? r.nombre : '', lugar, inicio: hora(), fin:'',
+           esfuerzo:null, energia:null, fatiga:null, nota:'', estado:'borrador', creada: Date.now(),
+           ejercicios: r ? r.ejercicios.map(p => nuevoEjercicio(p.ej, p)) : []};
+  sel = draft.ejercicios.length ? [0,0] : null; paso = 'series';
+  guardar(true); render();
+}
+
+// ---------- guardar (teléfono + bandeja en la nube)
+let tGuardar = null, escribiendo = {}, otraVez = {};
+function guardar(ya){
+  if (!draft) return;
+  draft.actualizada = Date.now();
+  LS.set('gymreg.draft', draft);
+  clearTimeout(tGuardar);
+  tGuardar = setTimeout(() => subir(draft), ya ? 0 : 1500);
+}
+const limpio = s => JSON.parse(JSON.stringify(s));
+const coleccion = s => s.tipo === 'pesaje' ? 'pesajes' : s.tipo === 'diario' ? 'diario' : 'sesiones';
+async function subir(s){
+  if (!s) return false;
+  if (!db) { pend[s.id] = limpio(s); LS.set('gymreg.pend', pend); estado(); return false; }
+  if (escribiendo[s.id]) { otraVez[s.id] = s; return escribiendo[s.id]; }
+  const p = (async () => {
+    try {
+      await db.doc(coleccion(s) + '/' + s.id).set(limpio(s));
+      if (pend[s.id] && pend[s.id].actualizada <= s.actualizada) { delete pend[s.id]; LS.set('gymreg.pend', pend); }
+      return true;
+    } catch (e) {
+      pend[s.id] = limpio(s); LS.set('gymreg.pend', pend);
+      return false;
+    } finally {
+      delete escribiendo[s.id];
+      estado();
+      if (otraVez[s.id]) { const o = otraVez[s.id]; delete otraVez[s.id]; subir(o); }
+    }
+  })();
+  escribiendo[s.id] = p;
+  return p;
+}
+async function subirPendientes(){
+  for (const s of Object.values(pend)) await subir(s);
+}
+function estado(){
+  const n = Object.keys(pend).length;
+  $('#sync').textContent = !db ? 'Cargando…' : n ? n + ' sin guardar' : 'Guardado en el celular';
+}
+
+// ---------- vistas
+function render(){
+  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === view || (b.dataset.v === 'diario' && view === 'bascula')));
+  if (view === 'diario' && forma && $('#dForm')) leerForma();
+  if (view === 'diario' && forma === 'comida') leerCom();
+  document.body.classList.toggle('ancho', view === 'progreso');
+  if (view === 'bascula' && bas && $('#bFecha')) leerFormP();
+  const m = $('#main');
+  if (view === 'progreso') { vProgreso(m); pie(); return; }
+  if (view === 'bascula') m.innerHTML = vBascula();
+  else if (view === 'diario') m.innerHTML = vDiario();
+  else if (view === 'bandeja') m.innerHTML = vBandeja();
+  else if (view === 'rutinas') m.innerHTML = vRutinas();
+  else m.innerHTML = draft ? (paso === 'fin' ? vFin() : vSesion()) : vInicio();
+  LOCAL.hidratarFotos(m);
+  pie();
+}
+
+function vInicio(){
+  const lugares = conf?.lugares || ['Gym trabajo','Gym casa','Otro'];
+  const otro = [...sesiones.values()].filter(s => s.estado === 'borrador').sort((a,b) => b.actualizada - a.actualizada)[0];
+  let h = '';
+  if (msg) { h += `<div class="card note">${esc(msg)}</div>`; }
+  { const ds = diasSinRespaldo(), hay = sesiones.size + pesajes.size + diario.size > 0;
+    if (hay && (ds == null || ds >= 7)) h += `<div class="card note"><b>${ds == null ? 'Aún no tienes un respaldo.' : 'Hace ' + ds + ' días que no respaldas.'}</b> Tus datos viven solo en este celular: guarda una copia en OneDrive.<div class="row" style="margin-top:6px"><button class="btn" data-a="respaldar">Respaldar ahora</button></div></div>`; }
+  if (otro) h += `<div class="card"><h2>Sesión sin terminar</h2><p class="mut small">${esc(otro.rutina || 'Sesión libre')} · ${fechaTxt(otro.fecha)} · empezada a las ${esc(otro.inicio)}</p><div class="row"><button class="btn" data-a="continuar" data-id="${esc(otro.id)}">Continuar</button><button class="link" data-a="borrar" data-id="${esc(otro.id)}">Descartar</button></div></div>`;
+  h += `<label class="f">¿Dónde entrenas hoy?</label><div class="chips">${lugares.map(l => `<button class="chip" data-a="lugar" data-v="${esc(l)}" aria-pressed="${l === lugar}">${esc(l)}</button>`).join('')}</div>`;
+  h += `<h2 style="font-size:30px;margin:22px 0 10px">Elige la rutina de hoy</h2>`;
+  if (!conf) h += `<p class="mut">${confOk ? 'Aún no hay rutinas cargadas. Ve a la pestaña Datos y carga el archivo que genera el Excel.' : 'Buscando tus rutinas…'}</p>`;
+  h += rutinas().map(r => `<button class="card rut" data-a="empezar" data-v="${esc(r.nombre)}"><h2>${esc(r.nombre)}</h2><ol>${r.ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×</li>`).join('')}</ol></button>`).join('');
+  h += `<button class="btn alt big" data-a="empezar" data-v="">Sesión libre (sin rutina)</button>`;
+  return h;
+}
+
+function resumen(){
+  let n = 0, ton = 0, tot = 0;
+  for (const e of draft.ejercicios) for (const s of e.series) { tot++; if (s.hecha) { n++; ton += (s.peso || 0) * (s.reps || 0); } }
+  return {n, tot, ton};
+}
+function txtSerie(s, modo){
+  const p = [];
+  if (s.peso != null) p.push(fmt(s.peso) + ' kg');
+  if (modo === 'seg' ? s.seg != null : s.reps != null) p.push(modo === 'seg' ? s.seg + ' s' : '× ' + s.reps);
+  if (s.rir != null) p.push('RIR ' + s.rir);
+  if (s.tipo && s.tipo !== 'Efectiva') p.push(s.tipo);
+  return p.join(' · ') || '—';
+}
+function vSesion(){
+  const r = resumen();
+  let h = `<div class="row" style="justify-content:space-between"><div><h2 style="font-size:30px">${esc(draft.rutina || 'Sesión libre')}</h2><div class="mut small">${fechaTxt(draft.fecha)} · desde las ${esc(draft.inicio)}${draft.lugar ? ' · ' + esc(draft.lugar) : ''}</div></div></div>`;
+  h += `<div class="sum" style="margin-top:12px"><div><div class="num" id="sN">${r.n}/${r.tot}</div><div class="mut small">series</div></div><div><div class="num" id="sT">${Math.round(r.ton)}</div><div class="mut small">kg de tonelaje</div></div><div><div class="num">${draft.ejercicios.length}</div><div class="mut small">ejercicios</div></div></div>`;
+  draft.ejercicios.forEach((e, i) => {
+    const u = ultimaVez(e.ej, 1);
+    h += `<section class="card ex"><h3>${esc(e.ej)}</h3>`;
+    if (e.plan) h += `<div class="plan">Plan: ${esc(e.plan)}${e.desc ? ' · descanso ' + esc(e.desc) + ' s' : ''}</div>`;
+    const vu = videoDe(e.ej);
+    if (vu) h += `<div class="plan"><a href="${esc(vu)}" target="_blank" rel="noopener" style="color:var(--red2);font-weight:600">▶ Ver video de la técnica</a></div>`;
+    if (u) h += `<div class="plan">Última vez (${fechaTxt(u.fecha)}): ${esc(txtSerie(u, e.modo))}</div>`;
+    e.series.forEach((s, j) => {
+      const on = sel && sel[0] === i && sel[1] === j;
+      h += `<button class="ser${on ? ' sel' : ''}" data-a="sel" data-i="${i}" data-j="${j}"><b>S${j+1}</b><span class="v">${esc(txtSerie(s, e.modo))}</span>${s.hecha ? '<span class="ck">✓</span>' : '<span class="mut small">pendiente</span>'}</button>`;
+      if (on) h += editor(e, s, i, j);
+    });
+    h += `<div class="row" style="margin-top:6px"><button class="link" data-a="masSerie" data-i="${i}">+ Serie</button><button class="link" data-a="modo" data-i="${i}">${e.modo === 'seg' ? 'Usar reps' : 'Usar segundos'}</button>${e.series.length > 1 ? `<button class="link" data-a="menosSerie" data-i="${i}">− Última serie</button>` : ''}<button class="link" data-a="quitarEj" data-i="${i}">Quitar</button></div></section>`;
+  });
+  h += `<div class="card"><label class="f" for="nuevoEj" style="margin-top:0">Agregar ejercicio</label><div class="row"><input class="t" id="nuevoEj" list="lstEj" placeholder="Escribe para buscar" style="flex:1" autocomplete="off"><button class="btn" data-a="agregarEj">Agregar</button></div><datalist id="lstEj">${(conf?.ejercicios || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>`;
+  h += `<button class="link" data-a="cancelar">Descartar esta sesión</button>`;
+  return h;
+}
+function editor(e, s, i, j){
+  const seg = e.modo === 'seg', tipos = conf?.tipos || ['Efectiva','Calentamiento','Dropset','Al fallo'];
+  return `<div class="ed" id="ed">
+  <div class="lab"><span>Peso (kg)</span><span>de a 2,5</span></div>
+  <div class="st"><button data-a="paso" data-k="peso" data-d="-2.5" aria-label="Menos peso">−</button><input id="inPeso" inputmode="decimal" value="${esc(fmt(s.peso))}" aria-label="Peso en kg"><button data-a="paso" data-k="peso" data-d="2.5" aria-label="Más peso">+</button></div>
+  <div class="lab"><span>${seg ? 'Segundos' : 'Repeticiones'}</span></div>
+  <div class="st"><button data-a="paso" data-k="${seg ? 'seg' : 'reps'}" data-d="${seg ? -5 : -1}" aria-label="Menos">−</button><input id="inReps" inputmode="numeric" value="${esc(fmt(seg ? s.seg : s.reps))}" aria-label="${seg ? 'Segundos' : 'Repeticiones'}"><button data-a="paso" data-k="${seg ? 'seg' : 'reps'}" data-d="${seg ? 5 : 1}" aria-label="Más">+</button></div>
+  <div class="lab" style="margin-top:8px"><span>RIR: reps que te quedaron en reserva</span></div>
+  <div class="chips" style="margin:4px 0 10px">${[0,1,2,3,4,5].map(n => `<button class="chip" data-a="rir" data-v="${n}" aria-pressed="${s.rir === n}">${n}</button>`).join('')}</div>
+  <div class="chips" style="margin:0 0 12px">${tipos.map(t => `<button class="chip small" data-a="tipo" data-v="${esc(t)}" aria-pressed="${s.tipo === t}">${esc(t)}</button>`).join('')}</div>
+  <button class="btn big ${s.hecha ? 'alt' : 'ok'}" data-a="hecha">${s.hecha ? 'Guardar cambio' : '✓ Serie hecha'}</button>
+  ${s.hecha ? '<button class="link" data-a="deshacer">Marcar como pendiente</button>' : ''}
+  </div>`;
+}
+
+function vFin(){
+  const r = resumen(), sin = r.tot - r.n;
+  const escala = (k, t) => `<label class="f">${t}</label><div class="chips">${[1,2,3,4,5,6,7,8,9,10].map(n => `<button class="chip" data-a="escala" data-k="${k}" data-v="${n}" aria-pressed="${draft[k] === n}">${n}</button>`).join('')}</div>`;
+  const lugares = conf?.lugares || ['Gym trabajo','Gym casa','Otro'];
+  return `<h2 style="font-size:32px">Terminar sesión</h2>
+  <p class="mut">${r.n} series hechas · ${Math.round(r.ton)} kg de tonelaje${sin ? ` · <b>${sin} series sin marcar no se envían</b>` : ''}</p>
+  <div class="row"><div style="flex:1"><label class="f" for="fFecha">Fecha</label><input class="t" type="date" id="fFecha" value="${esc(draft.fecha)}"></div></div>
+  <div class="row"><div style="flex:1"><label class="f" for="fIni">Inicio</label><input class="t" type="time" id="fIni" value="${esc(draft.inicio)}"></div><div style="flex:1"><label class="f" for="fFin">Fin</label><input class="t" type="time" id="fFin" value="${esc(draft.fin)}"></div></div>
+  <label class="f">Lugar</label><div class="chips">${lugares.map(l => `<button class="chip" data-a="lugarS" data-v="${esc(l)}" aria-pressed="${l === draft.lugar}">${esc(l)}</button>`).join('')}</div>
+  ${escala('esfuerzo', 'Esfuerzo de la sesión (1-10)')}${escala('energia', 'Energía (1-10)')}${escala('fatiga', 'Fatiga (1-10)')}
+  <label class="f" for="fNota">Nota</label><textarea class="t" id="fNota">${esc(draft.nota)}</textarea>
+  <div style="height:16px"></div>
+  <button class="btn big" data-a="enviar" ${r.n ? '' : 'disabled'}>Enviar a la bandeja</button>
+  <button class="link" data-a="volver">← Volver a las series</button>`;
+}
+
+function listaPesajes(){
+  const m = new Map(pesajes);
+  for (const p of Object.values(pend)) if (p.tipo === 'pesaje') m.set(p.id, {...p, _pend:true});
+  return [...m.values()].sort((a,b) => (b.fecha + b.hora).localeCompare(a.fecha + a.hora));
+}
+function listaDiario(){
+  const m = new Map(diario);
+  for (const p of Object.values(pend)) if (p.tipo === 'diario') m.set(p.id, {...p, _pend:true});
+  return [...m.values()].sort((a,b) => (b.fecha + (b.hora || '')).localeCompare(a.fecha + (a.hora || '')) || b.creada - a.creada);
+}
+const todosReg = () => [...listaBandeja(), ...listaPesajes(), ...listaDiario()];
+function listaBandeja(){
+  const m = new Map(sesiones);
+  for (const s of Object.values(pend)) if (s.estado !== 'borrador' && !s.tipo) m.set(s.id, {...s, _pend:true});
+  return [...m.values()].filter(s => s.estado !== 'borrador').sort((a,b) => (b.fecha + b.inicio).localeCompare(a.fecha + a.inicio));
+}
+function vBandeja(){
+  const l = listaBandeja(), pl = listaPesajes(), dl2 = listaDiario();
+  const nuevas = [...l, ...pl, ...dl2].filter(s => s.estado === 'enviada');
+  let h = `<h2 style="font-size:32px">Bandeja</h2><p class="mut small">Aquí quedan las sesiones y registros que enviaste. Para pasarlas al Excel: descarga el archivo y guárdalo en la carpeta <b>bandeja</b> del libro (o déjalo en Descargas del PC). Después aprieta <b>Importar sesiones</b> en la hoja Inicio. El Excel no repite sesiones que ya importó.</p>`;
+  if (msg) { h += `<div class="card note">${esc(msg)}</div>`; }
+  h += `<div class="row" style="margin:12px 0">`;
+  if (dl) h += `<button class="btn" data-a="descargar" ${nuevas.length ? '' : 'disabled'}>Descargar ${nuevas.length || ''} nueva${nuevas.length === 1 ? '' : 's'} para Excel</button>`;
+  h += `<button class="btn alt" data-a="copiar" ${nuevas.length ? '' : 'disabled'}>Copiar texto</button>`;
+  if (l.length + pl.length + dl2.length > nuevas.length && dl) h += `<button class="link" data-a="descargarTodo">Descargar todas otra vez</button>`;
+  h += `</div>`;
+  if (!l.length && !pl.length && !dl2.length) h += `<p class="mut">Todavía no hay nada enviado.</p>`;
+  h += dl2.map(r => tarjetaReg(r, true)).join('');
+  h += pl.map(p => {
+    const b = p._pend ? '<span class="badge">Por subir</span>' : p.estado === 'enviada' ? '<span class="badge env">Nuevo</span>' : '<span class="badge des">Descargado</span>';
+    return `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:22px">Pesaje · ${esc(fmt(p.peso))} kg</h3>${b}</div><div class="mut small">${fechaTxt(p.fecha)} · ${esc(p.hora)}${p.grasa != null ? ' · grasa ' + esc(fmt(p.grasa)) + ' %' : ''}${p.mme != null ? ' · músculo esq. ' + esc(fmt(p.mme)) + ' kg' : ''}</div><div class="row"><button class="link" data-a="borrarP" data-id="${esc(p.id)}">Borrar</button></div></div>`;
+  }).join('');
+  h += l.map(s => {
+    const n = (s.ejercicios || []).reduce((a, e) => a + e.series.filter(x => x.hecha).length, 0);
+    const b = s._pend ? '<span class="badge">Por subir</span>' : s.estado === 'enviada' ? '<span class="badge env">Nueva</span>' : '<span class="badge des">Descargada</span>';
+    return `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:22px">${esc(s.rutina || 'Sesión libre')}</h3>${b}</div><div class="mut small">${fechaTxt(s.fecha)} · ${esc(s.inicio)}${s.fin ? '–' + esc(s.fin) : ''} · ${n} series${s.lugar ? ' · ' + esc(s.lugar) : ''}</div><div class="small" style="margin-top:4px">${(s.ejercicios || []).filter(e => e.series.some(x => x.hecha)).map(e => esc(e.ej)).join(' · ')}</div><div class="row">${s.estado === 'enviada' ? `<button class="link" data-a="reabrir" data-id="${esc(s.id)}">Editar</button>` : ''}<button class="link" data-a="borrar" data-id="${esc(s.id)}">Borrar</button></div></div>`;
+  }).join('');
+  return h;
+}
+
+function vRutinas(){
+  let h = `<h2 style="font-size:32px">Tus datos</h2>`;
+  if (msg) { h += `<div class="card note">${esc(msg)}</div>`; }
+  const ds = diasSinRespaldo();
+  h += `<div class="card"><h3 style="font-size:24px">Respaldo</h3><p class="small mut" style="margin:4px 0 10px">Todo lo que anotas se guarda en este celular, también sin internet. Si pierdes o cambias el teléfono, lo recuperas con un respaldo. Guárdalo en OneDrive con <b>Compartir</b>, una vez por semana.</p>`
+    + `<ul class="small mut" style="margin:0 0 10px;padding-left:20px"><li>Último respaldo: ${ds == null ? 'nunca' : ds === 0 ? 'hoy' : 'hace ' + ds + ' día' + (ds === 1 ? '' : 's')}</li><li>Guardado: ${sesiones.size} sesiones, ${pesajes.size} pesajes, ${diario.size} registros</li><li>${persistente ? 'El celular no borrará estos datos para liberar espacio.' : 'Instala la app en la pantalla de inicio para que el celular no borre los datos.'}</li></ul>`
+    + `<div class="row">${dl.puedeCompartir?.('r.json') ? `<button class="btn" data-a="respaldar">Respaldar y compartir</button><button class="btn alt" data-a="respaldarDesc">Descargar</button>` : `<button class="btn" data-a="respaldarDesc">Descargar respaldo</button>`}</div></div>`;
+  h += `<div class="card"><h3 style="font-size:24px">Traer datos</h3><p class="small mut" style="margin:4px 0 10px">Elige aquí cualquiera de estos archivos, puedes elegir varios a la vez:</p><ul class="small mut" style="margin:0 0 10px;padding-left:20px"><li><b>rutinas_app.json</b>: rutinas, ejercicios y alimentos. Lo crea el botón <b>Rutinas para la app</b> del Excel.</li><li><b>Dashboard Fitness.html</b>: tu historial para la pestaña Progreso. Lo crea el botón <b>Dashboard HTML</b>.</li><li><b>Un respaldo</b> (respaldo_registro_gym_….json) de esta app, o el que sacaste de la versión anterior en Claude. Se suma a lo que ya tienes, sin borrar nada.</li></ul>`
+    + `<ul class="small mut" style="margin:0 0 12px;padding-left:20px"><li>Rutinas: ${conf ? 'al día el ' + fechaTxt(conf.actualizado) : 'sin cargar'}</li><li>Dashboard: ${dashMeta ? 'datos del ' + esc(dashMeta.generado) : 'sin cargar'}</li></ul>`
+    + `<label class="f" for="fArch" style="margin-top:0">Archivos</label><input class="t" type="file" id="fArch" multiple accept=".json,.html,.htm,application/json,text/html,text/plain"><label class="f" for="fPega">o pega el texto de las rutinas</label><textarea class="t" id="fPega" placeholder='{"rutinas": …}'></textarea><div style="height:10px"></div><button class="btn" data-a="cargarRut">Cargar</button></div><h3 style="font-size:26px;margin:18px 0 10px">Tus rutinas</h3>`;
+  h += rutinas().map(r => `<div class="card"><h3 style="font-size:24px">${esc(r.nombre)}</h3><ol class="small" style="margin:6px 0 0;padding-left:20px">${r.ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)} series${planTxt(e) ? ' · ' + esc(planTxt(e)) : ''}</li>`).join('')}</ol></div>`).join('');
+  return h;
+}
+
+async function respaldar(compartir){
+  const nom = `respaldo_registro_gym_${hoy()}.json`;
+  try {
+    leerEditor(); leerFin();
+    const r = await LOCAL.exportar({draft, lugar});
+    const data = JSON.stringify(r);
+    if (compartir && dl.puedeCompartir(nom)) await dl.share({filename: nom, data, title: 'Respaldo Registro gym'});
+    else await dl.save({filename: nom, data});
+    LS.set('gymreg.respaldo', Date.now());
+    msg = `Respaldo listo: ${nom} (${Math.round(data.length / 1024)} KB, ${r.fotos.length} foto${r.fotos.length === 1 ? '' : 's'}).${compartir ? '' : ' Quedó en Descargas: súbelo a OneDrive.'}`;
+  } catch (e) {
+    msg = e?.name === 'AbortError' ? 'No se guardó el respaldo.' : 'No se pudo hacer el respaldo: ' + (e?.message || e);
+  }
+  render();
+}
+async function restaurar(nom, r){
+  const x = await LOCAL.importar(r);
+  if (!draft && r.extra?.draft) { draft = r.extra.draft; LS.set('gymreg.draft', draft); sel = siguiente(); paso = 'series'; }
+  if (!lugar && r.extra?.lugar) { lugar = r.extra.lugar; LS.set('gymreg.lugar', lugar); }
+  const c = await db.doc('conf/rutinas').get(); if (c.exists) conf = c.data();
+  const m = await db.doc('dash/meta').get(); if (m.exists) { dashMeta = m.data(); dashFrame = null; }
+  alim = null;
+  return `Respaldo ${nom}: ${x.docs} datos y ${x.fotos} fotos traídos.`;
+}
+
+// ---------- barra de abajo (descanso + terminar)
+function pie(){
+  const f = $('#foot'), show = view === 'entrenar' && draft && paso === 'series';
+  f.hidden = !show;
+  if (!show) return;
+  let t = '<div class="timer" id="tim">';
+  if (timer) { const s = Math.max(0, Math.round((timer.fin - Date.now()) / 1000)); t += (s ? Math.floor(s/60) + ':' + pad(s % 60) : '¡Listo!') + '<small>descanso</small>'; }
+  else t += '<small>Toca ✓ al terminar cada serie</small>';
+  t += '</div>';
+  if (timer) t += '<button class="btn alt" data-a="sinTimer">Saltar</button>';
+  t += '<button class="btn" data-a="terminar">Terminar</button>';
+  $('#footIn').innerHTML = t;
+}
+setInterval(() => {
+  if (!timer) return;
+  const s = Math.max(0, Math.round((timer.fin - Date.now()) / 1000)), el = $('#tim');
+  if (el) el.firstChild.textContent = s ? Math.floor(s/60) + ':' + pad(s % 60) : '¡Listo!';
+  if (Date.now() - timer.fin > 20000) { timer = null; pie(); }
+}, 500);
+
+// ---------- dialogo propio (confirm está bloqueado)
+function preguntar(texto, si, accion){
+  $('#dlg').innerHTML = `<div class="dlg"><div class="card"><p style="font-size:18px;margin-top:0">${esc(texto)}</p><div class="row"><button class="btn" id="dSi">${esc(si)}</button><button class="btn alt" id="dNo">Cancelar</button></div></div></div>`;
+  $('#dSi').onclick = () => { $('#dlg').innerHTML = ''; accion(); };
+  $('#dNo').onclick = () => { $('#dlg').innerHTML = ''; };
+  $('#dSi').focus();
+}
+
+// ---------- archivo para Excel
+const limpiaTxt = v => String(v ?? '').replace(/[\t\r\n]+/g, ' ').trim();
+const n2 = v => v == null ? '' : String(v);
+function textoExcel(lista){
+  const L = ['#SESIONES_GYM v1'];
+  for (const p of lista.filter(x => x.tipo === 'pesaje'))
+    L.push(['B', p.id, p.fecha, p.hora || '', ...CAMPOS_B.map(([k]) => n2(p[k])), limpiaTxt(p.fuente || 'Huawei Health'), limpiaTxt(p.nota)].join('\t'));
+  for (const r of lista.filter(x => x.tipo === 'diario'))
+    L.push(['D', r.id, r.tabla, ...r.campos.filter(c => c[2] !== null && c[2] !== '').map(([col, t, v]) => t + ':' + limpiaTxt(col) + '=' + limpiaTxt(v))].join('\t'));
+  for (const s of lista.filter(x => !x.tipo)) {
+    L.push(['S', s.id, s.fecha, limpiaTxt(s.rutina), limpiaTxt(s.lugar), s.inicio || '', s.fin || '', n2(s.esfuerzo), n2(s.energia), n2(s.fatiga), limpiaTxt(s.nota)].join('\t'));
+    for (const e of s.ejercicios || []) {
+      let k = 0;
+      for (const x of e.series) {
+        if (!x.hecha) continue;
+        k++;
+        L.push(['R', s.id, limpiaTxt(e.ej), k, limpiaTxt(x.tipo || 'Efectiva'), n2(x.peso), e.modo === 'seg' ? '' : n2(x.reps), e.modo === 'seg' ? n2(x.seg) : '', n2(x.rir), n2(e.desc), ''].join('\t'));
+      }
+    }
+  }
+  L.push('#FIN');
+  return L.join('\r\n') + '\r\n';
+}
+async function marcarDescargadas(lista){
+  for (const s of lista) {
+    if (s.estado !== 'enviada') continue;
+    const c = {...limpio(s), estado:'descargada', descargada: Date.now(), actualizada: Date.now()};
+    delete c._pend;
+    (c.tipo === 'pesaje' ? pesajes : c.tipo === 'diario' ? diario : sesiones).set(c.id, c);
+    await subir(c);
+  }
+}
+async function descargar(todas){
+  const l = todosReg().filter(s => todas || s.estado === 'enviada');
+  if (!l.length) return;
+  const d = new Date(), nom = `sesiones_gym_${hoy()}_${pad(d.getHours())}${pad(d.getMinutes())}.txt`;
+  try {
+    await dl.save({filename: nom, data: textoExcel(l)});
+    let fotos = 0, sinFoto = 0;
+    for (const r of l.filter(x => x.foto)) {
+      try { const b = await ast.blob(r.foto); if (!b) throw new Error('sin foto'); await dl.save({filename: r.archivo, data: b}); fotos++; }
+      catch (e) { sinFoto++; }
+    }
+    await marcarDescargadas(l);
+    msg = `Listo: ${l.length} registro${l.length === 1 ? '' : 's'} en ${nom}${fotos ? ` y ${fotos} foto${fotos === 1 ? '' : 's'}` : ''}. Guarda todo en la carpeta bandeja (o en Descargas del PC) y aprieta Importar sesiones en el Excel.${sinFoto ? ` Faltaron ${sinFoto} fotos: usa Descargar todas otra vez.` : ''}`;
+  } catch (e) {
+    msg = e?.code === 'declined' ? 'No se descargó el archivo.' : e?.code === 'host_unavailable' ? 'Esta app no puede guardar archivos aquí. Usa Copiar texto, o abre la página en el navegador.' : 'No se pudo descargar: ' + (e?.message || e);
+  }
+  render();
+}
+async function copiar(){
+  const l = todosReg().filter(s => s.estado === 'enviada');
+  try {
+    await navigator.clipboard.writeText(textoExcel(l));
+    msg = 'Texto copiado. En el Excel aprieta Importar sesiones: si no encuentra archivos, lee lo copiado.';
+    preguntar('¿Marcar estos ' + l.length + ' registros como pasados al Excel?', 'Sí, marcar', async () => { await marcarDescargadas(l); render(); });
+  } catch (e) { msg = 'El navegador no dejó copiar. Usa el botón Descargar.'; }
+  render();
+}
+
+// ---------- cargar datos desde el Excel (rutinas y dashboard)
+async function cargarRutinas(){
+  const avisos = [];
+  const textos = [];
+  for (const f of $('#fArch').files) textos.push([f.name, (await f.text()).replace(/^\uFEFF/, '')]);
+  const pega = $('#fPega').value.trim();
+  if (pega) textos.push(['texto pegado', pega]);
+  if (!textos.length) { msg = 'Elige un archivo primero.'; render(); return; }
+  for (const [nom, txt] of textos) {
+    try {
+      if (txt.includes('window.DATOS')) { await guardarDash(txt); avisos.push('Dashboard al día (' + dashMeta.generado + ').'); continue; }
+      let c;
+      try { c = JSON.parse(txt); } catch (e) { avisos.push(nom + ': no es un archivo del Excel.'); continue; }
+      if (c && c.app === 'registro-gym') { avisos.push(await restaurar(nom, c)); continue; }
+      if (!c || !Array.isArray(c.rutinas)) { avisos.push(nom + ': le faltan las rutinas.'); continue; }
+      if (Array.isArray(c.alimentos)) {
+        const a = c.alimentos; delete c.alimentos;
+        const antes = await db.collection('alimentos').get(), n = Math.ceil(a.length / 1500);
+        for (let k = 0; k < n; k++) await db.doc('alimentos/p' + k).set({a: a.slice(k * 1500, (k + 1) * 1500).map(r => ({r}))});
+        for (const x of antes.docs) if (+x.id.slice(1) >= n) await db.doc('alimentos/' + x.id).delete();
+        alim = null; avisos.push('Alimentos: ' + a.length + '.');
+      }
+      await db.doc('conf/rutinas').set(c);
+      conf = c; avisos.push('Rutinas actualizadas: ' + c.rutinas.length + '.');
+    } catch (e) { avisos.push(nom + ': no se pudo guardar (' + (e?.message || e?.code || e) + ').'); }
+  }
+  msg = avisos.join(' ');
+  render();
+}
+
+// ---------- diario: agua, suplementos, cardio, pasos, sueño, molestias y fotos
+// Cada campo: [columna de la tabla del Excel, tipo, etiqueta, opciones]. Tipos: d fecha, h hora, n número, t texto, s escala 1-10, c opciones, x nota
+let forma = null, dMsg = '', ast = null, dVals = {}, dFile = null, dOcupado = false;
+const ACTIVIDADES = ['Caminata','Trote','Bicicleta','Elíptica','Natación','Remo','Otro'];
+const FORMAS = {
+  comida: {nom:'Comida', tabla:'tblComidas', campos:[]},
+  agua: {nom:'Agua', tabla:'tblAgua', campos:[['Fecha','d','Fecha'],['Hora','h','Hora'],['Cantidad (ml)','c','Cantidad (ml)',['250','350','500','750','1000']]]},
+  supl: {nom:'Suplemento', tabla:'tblSuplementos', campos:[['Fecha','d','Fecha'],['Hora','h','Hora'],['Suplemento','t','Suplemento'],['Dosis','n','Dosis'],['Unidad','c','Unidad',['g','mg','cápsulas','ml','scoop']],['Nota','x','Nota']]},
+  cardio: {nom:'Cardio', tabla:'tblCardio', campos:[['Fecha','d','Fecha'],['Actividad','c','Actividad',ACTIVIDADES],['Minutos','n','Minutos'],['Distancia (km)','n','Distancia (km)'],['Pasos','n','Pasos'],['Pulso medio','n','Pulso medio'],['Calorías (kcal)','n','Calorías (kcal)'],['Nota','x','Nota']], fijos:[['Fuente','t','Manual']]},
+  pasos: {nom:'Pasos del día', tabla:'tblCardio', campos:[['Fecha','d','Fecha'],['Pasos','n','Pasos'],['Distancia (km)','n','Distancia (km)'],['Nota','x','Nota']], fijos:[['Actividad','t','Pasos del día'],['Fuente','t','Manual']]},
+  sueno: {nom:'Sueño', tabla:'tblSueno', campos:[['Fecha','d','Fecha (día en que despertaste)'],['Acostarse','h','Me acosté'],['Despertar','h','Desperté'],['Calidad (1-10)','s','Calidad (1-10)'],['Pulso en reposo','n','Pulso en reposo'],['HRV (ms)','n','HRV (ms)'],['Profundo (min)','n','Sueño profundo (min)'],['REM (min)','n','REM (min)'],['Estrés (1-10)','s','Estrés (1-10)'],['Nota','x','Nota']], fijos:[['Fuente','t','Manual']]},
+  molestia: {nom:'Molestia', tabla:'tblLesiones', campos:[['Inicio','d','Desde'],['Zona','c','Zona',null],['Dolor (1-10)','s','Dolor (1-10)'],['Estado','c','Estado',['Activa','En recuperación','Resuelta']],['Ejercicio relacionado','t','Ejercicio relacionado'],['Fin','d','Hasta (si ya pasó)'],['Nota','x','Nota']]},
+  medidas: {nom:'Medidas (somatocarta)', tabla:'tblAntropometria', campos:[['Fecha','d','Fecha'],['','g',"Básicos"],["Peso (kg) *",'n',"Peso (kg) ★"],["Talla (cm) *",'n',"Talla (cm) ★"],['','g',"Pliegues (mm)"],["Pl. tríceps *",'n',"Tríceps ★"],["Pl. subescapular *",'n',"Subescapular ★"],["Pl. supraespinal *",'n',"Supraespinal ★"],["Pl. pantorrilla *",'n',"Pantorrilla ★"],["Pl. bíceps",'n',"Bíceps"],["Pl. abdominal",'n',"Abdominal"],["Pl. muslo",'n',"Muslo"],['','g',"Perímetros (cm)"],["Per. brazo contraído *",'n',"Brazo contraído ★"],["Per. pantorrilla *",'n',"Pantorrilla ★"],["Per. brazo relajado",'n',"Brazo relajado"],["Per. cintura",'n',"Cintura"],["Per. cadera",'n',"Cadera"],["Per. pecho",'n',"Pecho"],["Per. muslo",'n',"Muslo"],["Per. cuello",'n',"Cuello"],['','g',"Diámetros (cm)"],["Diám. húmero *",'n',"Húmero ★"],["Diám. fémur *",'n',"Fémur ★"],["Diám. muñeca",'n',"Muñeca"],['Nota','x','Nota']]},
+  foto: {nom:'Foto de progreso', tabla:'tblFotos', campos:[['Fecha','d','Fecha'],['Vista','c','Vista',['Frente','Perfil','Espalda']],['Nota','x','Nota']]}
+};
+const ZONAS = ['Bíceps','Tríceps','Antebrazos','Hombros','Pecho','Dorsales','Trapecios','Zona lumbar','Cuello','Abdominales','Oblicuos','Glúteos','Cuádriceps','Isquiotibiales','Aductores','Pantorrillas','Rodilla','Codo','Muñeca','Tobillo','Pies'];
+const opciones = c => c[3] || (c[0] === 'Zona' ? (conf?.zonas || ZONAS) : []);
+const videoDe = ej => { const v = conf?.videos?.[ej]; if (!v) return ''; const u = v.startsWith('https://') ? v : (conf.videoBase || '') + v; return u.startsWith('https://') ? u : ''; };
+function aguaHoy(){
+  let t = 0;
+  for (const r of listaDiario()) if (r.forma === 'agua' && r.fecha === hoy()) t += +(r.campos.find(c => c[0] === 'Cantidad (ml)')?.[2] || 0);
+  return t;
+}
+function resumenReg(r){
+  const v = k => r.campos.find(c => c[0] === k)?.[2];
+  switch (r.forma) {
+    case 'agua': return v('Cantidad (ml)') + ' ml';
+    case 'supl': return [v('Suplemento'), v('Dosis') != null ? v('Dosis') + ' ' + (v('Unidad') || '') : ''].filter(Boolean).join(' · ');
+    case 'cardio': return [v('Actividad'), v('Minutos') != null ? v('Minutos') + ' min' : '', v('Distancia (km)') != null ? v('Distancia (km)') + ' km' : '', v('Pasos') != null ? v('Pasos') + ' pasos' : ''].filter(Boolean).join(' · ');
+    case 'pasos': return v('Pasos') + ' pasos';
+    case 'sueno': return [v('Acostarse') && v('Despertar') ? v('Acostarse') + '–' + v('Despertar') : '', v('Calidad (1-10)') != null ? 'calidad ' + v('Calidad (1-10)') : ''].filter(Boolean).join(' · ');
+    case 'molestia': return [v('Zona'), v('Dolor (1-10)') != null ? 'dolor ' + v('Dolor (1-10)') : '', v('Estado')].filter(Boolean).join(' · ');
+    case 'foto': return v('Vista') || '';
+    case 'medidas': { const n = r.campos.filter(c => c[1] === 'n' && c[2] != null).length; return n + ' medidas' + (v('Peso (kg) *') != null ? ' · ' + v('Peso (kg) *') + ' kg' : ''); }
+    case 'comida': { const m = macros(v('Alimento'), v('Gramos')); return [v('Comida'), v('Alimento'), v('Gramos') + ' g', m ? Math.round(m.k) + ' kcal' : ''].filter(Boolean).join(' · '); }
+  }
+  return '';
+}
+function tarjetaReg(r, enBandeja){
+  const b = r._pend ? '<span class="badge">Por subir</span>' : r.estado === 'enviada' ? '<span class="badge env">Nuevo</span>' : '<span class="badge des">Descargado</span>';
+  const img = r.foto ? `<img data-foto="${esc(r.foto)}" alt="Foto ${esc(resumenReg(r))}" style="width:72px;height:96px;object-fit:cover;border-radius:10px;flex:none" loading="lazy">` : '';
+  return `<div class="card"><div class="row" style="flex-wrap:nowrap;align-items:flex-start">${img}<div style="flex:1"><div class="row" style="justify-content:space-between"><h3 style="font-size:22px">${esc(FORMAS[r.forma]?.nom || r.tabla)}</h3>${b}</div><div class="small">${esc(resumenReg(r))}</div><div class="mut small">${fechaTxt(r.fecha)}${r.hora ? ' · ' + esc(r.hora) : ''}</div>${enBandeja || r.estado === 'enviada' ? `<button class="link" data-a="borrarD" data-id="${esc(r.id)}">Borrar</button>` : ''}</div></div></div>`;
+}
+function vDiario(){
+  if (forma === 'comida') return vComida();
+  if (forma) return vForma();
+  let h = `<h2 style="font-size:32px">Registros</h2>`;
+  if (dMsg) h += `<div class="card note">${esc(dMsg)}</div>`;
+  const a = aguaHoy();
+  const ch = comidaHoy();
+  h += `<p class="mut small">Hoy en la app: <b>${a} ml</b> de agua${ch.k ? ` · <b>${ch.k} kcal</b> y <b>${ch.p} g</b> de proteína` : ''}. Todo lo que guardes aquí queda en la Bandeja y se pasa al Excel con Importar sesiones.</p>`;
+  const tiles = [['comida','Comida'],['agua','Agua'],['supl','Suplemento'],['cardio','Cardio'],['pasos','Pasos'],['sueno','Sueño'],['molestia','Molestia'],['foto','Foto de progreso'],['medidas','Medidas (somatocarta)'],['bascula','Báscula']];
+  h += `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 18px">${tiles.map(([k, t]) => `<button class="card rut" style="margin:0;min-height:72px" data-a="forma" data-v="${k}"><h3 style="font-size:24px">${t}</h3></button>`).join('')}</div>`;
+  const ult = listaDiario().slice(0, 12);
+  if (ult.length) h += `<h3 style="font-size:26px;margin:0 0 10px">Últimos registros</h3>` + ult.map(r => tarjetaReg(r)).join('');
+  return h;
+}
+function vForma(){
+  const F = FORMAS[forma];
+  let h = `<button class="link" data-a="irDiario">← Registros</button><h2 style="font-size:32px">${esc(F.nom)}</h2>`;
+  if (dMsg) h += `<div class="card note">${esc(dMsg)}</div>`;
+  h += `<form id="dForm" onsubmit="return false">`;
+  if (forma === 'medidas') h += `<p class="mut small">Los campos con ★ son los que necesita la somatocarta (Heath-Carter). Anota cada pliegue en milímetros.</p>`;
+  F.campos.forEach(([col, t, lab], i) => {
+    const id = 'dF' + i, v = dVals[col] ?? '';
+    if (t === 'g') { h += `<h3 style="font-size:22px;margin:18px 0 0">${esc(lab)}</h3>`; return; }
+    if (t === 'c' || t === 's') {
+      const ops = t === 's' ? ['1','2','3','4','5','6','7','8','9','10'] : opciones(F.campos[i]);
+      h += `<label class="f">${esc(lab)}</label><div class="chips">${ops.map(o => `<button type="button" class="chip" data-a="dChip" data-k="${esc(col)}" data-v="${esc(o)}" aria-pressed="${String(v) === o}">${esc(o)}</button>`).join('')}</div>`;
+      if (t === 'c' && (col === 'Cantidad (ml)' || col === 'Unidad' || col === 'Zona' || col === 'Actividad')) h += `<input class="t" id="${id}" data-k="${esc(col)}" style="margin-top:6px" placeholder="u otro valor" ${col === 'Cantidad (ml)' ? 'inputmode="numeric"' : ''} value="${esc(ops.includes(String(v)) ? '' : v)}">`;
+    } else if (t === 'x') {
+      h += `<label class="f" for="${id}">${esc(lab)}</label><textarea class="t" id="${id}" data-k="${esc(col)}">${esc(v)}</textarea>`;
+    } else {
+      const ty = t === 'd' ? 'date' : t === 'h' ? 'time' : 'text';
+      const extra = t === 'n' ? 'inputmode="decimal"' : (col === 'Suplemento' ? 'list="lstSupl"' : col === 'Ejercicio relacionado' ? 'list="lstEj2"' : '');
+      h += `<label class="f" for="${id}">${esc(lab)}</label><input class="t" type="${ty}" id="${id}" data-k="${esc(col)}" ${extra} value="${esc(v)}">`;
+    }
+  });
+  if (forma === 'foto') h += `<label class="f" for="dFoto">Foto</label><input class="t" type="file" id="dFoto" accept="image/jpeg,image/png,image/webp">${ast ? '' : '<p class="mut small">Subir fotos no está disponible en esta vista.</p>'}`;
+  h += `</form>`;
+  if (forma === 'supl') h += `<datalist id="lstSupl">${[...new Set(listaDiario().filter(r => r.forma === 'supl').map(r => r.campos.find(c => c[0] === 'Suplemento')?.[2]).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
+  if (forma === 'molestia') h += `<datalist id="lstEj2">${rutinas().flatMap(r => r.ejercicios.map(e => e.ej)).filter((x, i, a) => a.indexOf(x) === i).map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
+  h += `<div style="height:14px"></div><button class="btn big" data-a="guardarD" ${dOcupado ? 'disabled' : ''}>${dOcupado ? 'Subiendo foto…' : 'Guardar en la bandeja'}</button>`;
+  if (forma === 'foto') {
+    const fs = listaDiario().filter(r => r.forma === 'foto').slice(0, 9);
+    if (fs.length) h += `<h3 style="font-size:24px;margin:20px 0 8px">Tus fotos</h3><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${fs.map(r => `<figure style="margin:0"><img data-foto="${esc(r.foto)}" alt="${esc(resumenReg(r))}" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px" loading="lazy"><figcaption class="small mut">${fechaTxt(r.fecha)} · ${esc(resumenReg(r))}</figcaption></figure>`).join('')}</div>`;
+  }
+  return h;
+}
+function abrirForma(k){
+  forma = k; dMsg = ''; dVals = {};
+  for (const [col, t] of FORMAS[k].campos) { if (t === 'd' && col !== 'Fin') dVals[col] = hoy(); if (t === 'h' && k !== 'sueno') dVals[col] = hora(); }
+  if (k === 'cardio') dVals['Actividad'] = 'Caminata';
+  if (k === 'molestia') dVals['Estado'] = 'Activa';
+  if (k === 'foto') dVals['Vista'] = 'Frente';
+  if (k === 'medidas') { const u = listaDiario().find(r => r.forma === 'medidas'); const t = u?.campos.find(c => c[0] === 'Talla (cm) *')?.[2]; if (t != null) dVals['Talla (cm) *'] = t; }
+  render(); scrollTo(0,0);
+}
+function leerForma(){
+  document.querySelectorAll('#dForm [data-k]').forEach(e => { if (e.tagName !== 'BUTTON') { if (e.value !== '' || !FORMAS[forma].campos.some(c => c[0] === e.dataset.k && c[1] === 'c')) dVals[e.dataset.k] = e.value; } });
+  const f = $('#dFoto'); if (f?.files?.[0]) dFile = f.files[0];
+}
+async function guardarForma(){
+  leerForma();
+  const F = FORMAS[forma], campos = [];
+  for (const [col, t] of [...F.campos, ...(F.fijos || [])]) {
+    if (t === 'g') continue;
+    let v = (F.fijos || []).some(x => x[0] === col) ? (F.fijos.find(x => x[0] === col)[2]) : dVals[col];
+    const tipo = t === 'x' || t === 'c' && isNaN(+v) ? 't' : t === 's' ? 'n' : t === 'c' ? 'n' : t;
+    if (tipo === 'n') v = num(String(v ?? '').replace(',', '.'));
+    else v = v == null ? '' : String(v).trim();
+    campos.push([col, tipo, v === '' ? null : v]);
+  }
+  const val = k => campos.find(c => c[0] === k)?.[2];
+  const falta = {agua:'Cantidad (ml)', supl:'Suplemento', cardio:'Actividad', pasos:'Pasos', sueno:'Fecha', molestia:'Zona', foto:'Vista', medidas:'Fecha'}[forma];
+  if (forma === 'medidas' && !campos.some(c => c[1] === 'n' && c[2] != null)) { dMsg = 'Anota al menos una medida.'; render(); return; }
+  if (val(falta) == null) { dMsg = 'Falta: ' + falta + '.'; render(); return; }
+  if (forma === 'sueno' && val('Acostarse') == null && val('Calidad (1-10)') == null) { dMsg = 'Anota al menos la hora o la calidad.'; render(); return; }
+  const r = {tipo:'diario', id: uid(), forma, tabla: F.tabla, fecha: val('Fecha') || val('Inicio') || hoy(), hora: val('Hora') || '', campos, estado:'enviada', creada: Date.now(), actualizada: Date.now()};
+  if (forma === 'foto') {
+    if (!dFile) { dMsg = 'Elige la foto.'; render(); return; }
+    if (!ast) { dMsg = 'Subir fotos no está disponible aquí.'; render(); return; }
+    dOcupado = true; render();
+    try {
+      const up = await ast.upload(dFile, {type: /png$/i.test(dFile.type) ? 'image/png' : /webp$/i.test(dFile.type) ? 'image/webp' : 'image/jpeg'});
+      r.foto = up.id;
+      r.archivo = `foto_${r.fecha}_${val('Vista')}_${r.id.slice(-5)}.${/png/.test(up.contentType) ? 'png' : /webp/.test(up.contentType) ? 'webp' : 'jpg'}`;
+      r.campos.push(['Archivo', 'a', r.archivo]);
+    } catch (e) { dOcupado = false; dMsg = 'No se pudo subir la foto: ' + (e?.message || e?.code); render(); return; }
+    dOcupado = false; dFile = null;
+  }
+  diario.set(r.id, r);
+  const ok = await subir(r);
+  dMsg = (ok ? F.nom + ' guardado.' : 'No se pudo guardar. Intenta de nuevo.') + (forma === 'agua' ? ' Hoy llevas ' + aguaHoy() + ' ml.' : '');
+  forma = null; dVals = {}; render(); scrollTo(0,0);
+}
+
+// ---------- comidas: alimento de tu base + gramos; el Excel calcula calorías y macros
+let alim = null, alimCargando = false, com = null;
+const COMIDAS = ['Desayuno','Colación AM','Almuerzo','Once','Cena','Colación PM'];
+const sinTilde = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+async function cargarAlim(){
+  if (alim || alimCargando || !db) return;
+  alimCargando = true;
+  try {
+    const q = await db.collection('alimentos').get();
+    const a = [];
+    for (const d of [...q.docs].sort((x, y) => x.id.localeCompare(y.id, 'en', {numeric:true}))) for (const x of d.data().a || []) a.push(x.r);
+    alim = new Map(a.map(r => [r[0], r]));
+    alim.lista = a.map(r => [sinTilde(r[0]), r]);
+  } catch (e) { alim = null; }
+  alimCargando = false;
+  if (forma === 'comida') { const b = $('#cBus'); if (b) buscarAlim(b.value); totalesCom(); }
+}
+function macros(nombre, g){
+  const r = alim?.get(nombre); if (!r || g == null) return null;
+  const f = g / 100;
+  return {k: (r[1] || 0) * f, p: (r[2] || 0) * f, c: (r[3] || 0) * f, g: (r[4] || 0) * f};
+}
+function comidaHoy(){
+  let k = 0, p = 0;
+  for (const r of listaDiario()) if (r.forma === 'comida' && r.fecha === hoy()) {
+    const m = macros(r.campos.find(c => c[0] === 'Alimento')?.[2], r.campos.find(c => c[0] === 'Gramos')?.[2]);
+    if (m) { k += m.k; p += m.p; }
+  }
+  return {k: Math.round(k), p: Math.round(p)};
+}
+function recientes(){
+  const v = [], vis = new Set();
+  for (const r of listaDiario()) if (r.forma === 'comida') {
+    const a = r.campos.find(c => c[0] === 'Alimento')?.[2], g = r.campos.find(c => c[0] === 'Gramos')?.[2];
+    if (a && !vis.has(a)) { vis.add(a); v.push([a, g]); }
+    if (v.length >= 10) break;
+  }
+  return v;
+}
+function comidaPorHora(){
+  const h = new Date().getHours();
+  return h < 10 ? 'Desayuno' : h < 12 ? 'Colación AM' : h < 16 ? 'Almuerzo' : h < 19 ? 'Once' : h < 22 ? 'Cena' : 'Colación PM';
+}
+function vComida(){
+  cargarAlim();
+  let h = `<button class="link" data-a="irDiario">← Registros</button><h2 style="font-size:32px">Comida</h2>`;
+  if (dMsg) h += `<div class="card note">${esc(dMsg)}</div>`;
+  h += `<div class="row"><div style="flex:1"><label class="f" for="cFecha">Fecha</label><input class="t" type="date" id="cFecha" value="${esc(com.fecha)}"></div><div style="flex:1"><label class="f" for="cHora">Hora</label><input class="t" type="time" id="cHora" value="${esc(com.hora)}"></div></div>`;
+  h += `<label class="f">Comida</label><div class="chips">${COMIDAS.map(c => `<button class="chip" data-a="cTipo" data-v="${esc(c)}" aria-pressed="${com.comida === c}">${esc(c)}</button>`).join('')}</div>`;
+  h += `<label class="f" for="cBus">Agregar alimento</label><input class="t" id="cBus" placeholder="${alim ? 'Escribe: avena, pollo, huevo…' : 'Cargando tu base de alimentos…'}" autocomplete="off"><div id="cRes"></div>`;
+  const rec = recientes();
+  if (rec.length) h += `<div class="lab" style="margin-top:10px"><span>Últimos que comiste</span></div><div class="chips">${rec.map(([a, g]) => `<button class="chip small" data-a="cAdd" data-v="${esc(a)}" data-g="${esc(g ?? '')}">+ ${esc(a.length > 28 ? a.slice(0, 27) + '…' : a)}</button>`).join('')}</div>`;
+  h += `<div id="cItems" style="margin-top:14px">${com.items.map((it, i) => `<div class="card" style="padding:10px 12px;margin-bottom:8px"><div class="row" style="flex-wrap:nowrap"><div style="flex:1"><b>${esc(it.al)}</b>${alim && !alim.get(it.al) ? '<div class="small" style="color:var(--red2)">No está en tu base: agrégalo en la hoja Alimentos.</div>' : ''}<div class="small mut" id="cM${i}"></div></div><input class="t" id="cG${i}" data-i="${i}" inputmode="decimal" value="${esc(fmt(it.g))}" aria-label="Gramos" style="width:84px;text-align:center"><span class="small mut">g</span><button class="link" data-a="cQuitar" data-i="${i}" aria-label="Quitar">✕</button></div></div>`).join('')}</div>`;
+  h += `<div class="card" id="cTot" style="font-weight:600"></div>`;
+  h += `<label class="f" for="cNota">Nota</label><input class="t" id="cNota" value="${esc(com.nota)}">`;
+  h += `<div style="height:14px"></div><button class="btn big" data-a="cGuardar" ${com.items.length ? '' : 'disabled'}>Guardar ${com.items.length || ''} alimento${com.items.length === 1 ? '' : 's'}</button>`;
+  setTimeout(totalesCom, 0);
+  return h;
+}
+function totalesCom(){
+  if (forma !== 'comida' || !com) return;
+  let t = {k:0, p:0, c:0, g:0};
+  com.items.forEach((it, i) => {
+    const m = macros(it.al, it.g), el = $('#cM' + i);
+    if (el) el.textContent = m ? `${Math.round(m.k)} kcal · ${fmt(Math.round(m.p * 10) / 10)} g proteína` : '';
+    if (m) for (const k in t) t[k] += m[k];
+  });
+  const d = comidaHoy(), el = $('#cTot');
+  if (el) el.textContent = `Esta comida: ${Math.round(t.k)} kcal · P ${Math.round(t.p)} g · C ${Math.round(t.c)} g · G ${Math.round(t.g)} g. Hoy ya llevas ${d.k} kcal y ${d.p} g de proteína.`;
+}
+function buscarAlim(txt){
+  const box = $('#cRes'); if (!box) return;
+  const q = sinTilde(txt.trim());
+  if (!alim || q.length < 2) { box.innerHTML = ''; return; }
+  const ps = q.split(/\s+/), res = [];
+  for (const [n, r] of alim.lista) { if (ps.every(p => n.includes(p))) { res.push(r); if (res.length > 40) break; } }
+  res.sort((a, b) => (sinTilde(a[0]).startsWith(ps[0]) ? 0 : 1) - (sinTilde(b[0]).startsWith(ps[0]) ? 0 : 1) || a[0].length - b[0].length);
+  box.innerHTML = res.slice(0, 8).map(r => `<button class="ser" data-a="cAdd" data-v="${esc(r[0])}" data-g="${esc(r[5] ?? '')}"><span class="v">${esc(r[0])}</span><span class="small mut">${r[1] != null ? Math.round(r[1]) + ' kcal/100 g' : ''}</span></button>`).join('') || `<p class="small mut">Sin resultados. Puedes agregarlo igual: <button class="link" data-a="cAdd" data-v="${esc(txt.trim())}" data-g="">usar «${esc(txt.trim())}»</button></p>`;
+}
+function leerCom(){
+  if (!com || !$('#cFecha')) return;
+  com.fecha = $('#cFecha').value || com.fecha; com.hora = $('#cHora').value || ''; com.nota = $('#cNota')?.value || '';
+  com.items.forEach((it, i) => { const e = $('#cG' + i); if (e) it.g = num(e.value.replace(',', '.')); });
+}
+async function guardarCom(){
+  leerCom();
+  const its = com.items.filter(it => it.al && it.g != null && it.g > 0);
+  if (!its.length) { dMsg = 'Anota los gramos de cada alimento.'; render(); return; }
+  let ok = true;
+  for (const it of its) {
+    const r = {tipo:'diario', id: uid(), forma:'comida', tabla:'tblComidas', fecha: com.fecha, hora: com.hora,
+      campos: [['Fecha','d',com.fecha],['Hora','h',com.hora || null],['Comida','t',com.comida],['Alimento','t',it.al],['Gramos','n',it.g],['Nota','t',com.nota || null]],
+      estado:'enviada', creada: Date.now(), actualizada: Date.now()};
+    diario.set(r.id, r);
+    ok = (await subir(r)) && ok;
+  }
+  const d = comidaHoy();
+  dMsg = `${com.comida} guardado (${its.length} alimento${its.length === 1 ? '' : 's'}). Hoy llevas ${d.k} kcal y ${d.p} g de proteína.` + (ok ? '' : ' Quedó en el teléfono y se sube solo con internet.');
+  forma = null; com = null; render(); scrollTo(0,0);
+}
+
+// ---------- báscula: foto de Salud de Huawei -> Claude lee -> confirmas -> bandeja
+let smp = null, imgLim = null, bas = null, basMsg = '', basOcupado = false;
+const CAMPOS_B = [['peso','Peso (kg)'],['grasa','Grasa (%)'],['agua','Agua (%)'],['musculo','Músculo (kg)'],['mme','Masa musculoesquelética (kg)'],['hueso','Hueso (kg)'],['proteina','Proteína (%)'],['visceral','Grasa visceral'],['basal','Basal (kcal)'],['pulso','Pulso']];
+function vBascula(){
+  let h = `<button class="link" data-a="irDiario">← Registros</button><h2 style="font-size:32px">Pesaje de la báscula</h2>`;
+  if (basMsg) { h += `<div class="card note">${esc(basMsg)}</div>`; }
+  if (!bas) {
+    h += `<p class="mut small">En Salud de Huawei abre tu última medición y saca captura de la pantalla (si los datos ocupan dos pantallas, saca dos). Súbelas aquí: Claude lee los valores y tú los revisas antes de guardar.</p>`;
+    if (!smp || !imgLim) return h + `<p class="mut">${smp === null && db ? 'En esta versión los valores se escriben a mano (leer la captura necesita Claude).' : 'Preparando…'}</p><button class="btn alt" data-a="nuevoManual">Escribir a mano</button>`;
+    h += `<div class="card"><label class="f" for="fFoto" style="margin-top:0">Capturas (hasta ${imgLim.maxCount})</label><input class="t" type="file" id="fFoto" multiple accept="${esc(imgLim.mediaTypes.join(','))}"><div style="height:10px"></div><button class="btn big" data-a="leerFoto" ${basOcupado ? 'disabled' : ''}>${basOcupado ? 'Leyendo la foto…' : 'Leer valores'}</button></div><button class="link" data-a="nuevoManual">Escribir a mano</button>`;
+    return h;
+  }
+  h += `<p class="mut small">Revisa que cada número calce con la pantalla de Huawei. Deja vacío lo que no aparezca.</p>`;
+  h += `<div class="row"><div style="flex:1"><label class="f" for="bFecha">Fecha</label><input class="t" type="date" id="bFecha" value="${esc(bas.fecha)}"></div><div style="flex:1"><label class="f" for="bHora">Hora</label><input class="t" type="time" id="bHora" value="${esc(bas.hora)}"></div></div>`;
+  h += `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px">${CAMPOS_B.map(([k, t]) => `<div><label class="f" for="b_${k}">${esc(t)}</label><input class="t" id="b_${k}" inputmode="decimal" value="${esc(fmt(bas[k]))}"></div>`).join('')}</div>`;
+  h += `<label class="f" for="bNota">Nota</label><input class="t" id="bNota" value="${esc(bas.nota || '')}">`;
+  h += `<div style="height:14px"></div><button class="btn big" data-a="guardarP">Guardar en la bandeja</button><button class="link" data-a="nuevoP">Cancelar</button>`;
+  return h;
+}
+function leerFormP(){
+  if (!bas) return;
+  bas.fecha = $('#bFecha')?.value || bas.fecha; bas.hora = $('#bHora')?.value || '';
+  for (const [k] of CAMPOS_B) { const e = $('#b_' + k); if (e) bas[k] = num(e.value.replace(',', '.')); }
+  bas.nota = $('#bNota')?.value || '';
+}
+async function leerFoto(){
+  const fs = [...($('#fFoto')?.files || [])].slice(0, imgLim?.maxCount || 2);
+  if (!fs.length) { basMsg = 'Elige primero la captura.'; render(); return; }
+  basOcupado = true; render();
+  const prompt = `Estas capturas son de la app Salud de Huawei (en español) con UNA medición de la báscula Huawei AH100. Hoy es ${hoy()}.
+Lee los valores y responde solo con un objeto JSON con estas claves (número o null si no aparece; usa punto decimal):
+{"fecha":"aaaa-mm-dd","hora":"hh:mm","peso":kg,"grasa_pct":porcentaje de grasa corporal,"grasa_kg":kg de grasa,"agua_pct":agua corporal en %,"agua_kg":kg de agua,"musculo":masa muscular en kg,"mme":masa musculoesquelética en kg,"hueso":masa ósea en kg,"proteina_pct":proteínas en %,"proteina_kg":kg de proteínas,"visceral":nivel de grasa visceral,"basal":tasa metabólica basal en kcal,"pulso":frecuencia cardiaca en lpm}
+Si la fecha no trae año, usa el año de hoy. No inventes valores: si no se ven, pon null.`;
+  try {
+    const r = await smp.json(prompt, {images: fs});
+    const n = v => (v === null || v === undefined || v === '' || isNaN(+v)) ? null : +v;
+    const p = n(r.peso), pct = (a, kg) => n(a) ?? (p && n(kg) != null ? Math.round(n(kg) / p * 1000) / 10 : null);
+    bas = {fecha: /^\d{4}-\d{2}-\d{2}$/.test(r.fecha || '') ? r.fecha : hoy(), hora: /^\d{1,2}:\d{2}$/.test(r.hora || '') ? r.hora.padStart(5, '0') : hora(),
+           peso: p, grasa: pct(r.grasa_pct, r.grasa_kg), agua: pct(r.agua_pct, r.agua_kg), musculo: n(r.musculo), mme: n(r.mme), hueso: n(r.hueso),
+           proteina: pct(r.proteina_pct, r.proteina_kg), visceral: n(r.visceral), basal: n(r.basal), pulso: n(r.pulso), nota: 'Leído de foto'};
+    if (p == null) basMsg = 'No encontré el peso en la foto. Revisa los valores o escríbelos.';
+  } catch (e) {
+    basMsg = e?.code === 'not_granted' ? 'No se dio permiso para usar Claude. Puedes escribir los valores a mano.'
+      : e?.code === 'rate_limited' ? 'Llegaste al límite de uso por ahora. Intenta más tarde o escribe los valores.'
+      : e?.code === 'image_rejected' ? 'Esa imagen no sirve. Prueba con otra captura (JPG o PNG).'
+      : 'No se pudo leer la foto. Intenta otra vez o escribe los valores.';
+  } finally { basOcupado = false; render(); }
+}
+async function guardarPesaje(){
+  leerFormP();
+  if (bas.peso == null) { basMsg = 'Falta el peso.'; render(); return; }
+  const p = {...bas, tipo:'pesaje', id: bas.id || uid(), fuente:'Huawei Health', estado:'enviada', creada: Date.now(), actualizada: Date.now()};
+  pesajes.set(p.id, p); bas = null;
+  const ok = await subir(p);
+  dMsg = ok ? 'Pesaje guardado.' : 'No se pudo guardar el pesaje. Intenta de nuevo.';
+  view = 'diario'; render();
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-a=nuevoManual]')) { bas = {fecha: hoy(), hora: hora(), nota:''}; render(); } });
+
+// ---------- dashboard (el mismo del Excel, con los datos guardados en el celular)
+let dashMeta = null, dashFrame = null, dashCargando = false, plantilla = null;
+const TROZO = 600;
+function extraerDatos(html){
+  const i = html.indexOf('window.DATOS');
+  if (i < 0) throw new Error('no trae datos');
+  const a = html.indexOf('=', i) + 1, b = html.indexOf('\n', a);
+  const t = html.slice(a, b < 0 ? undefined : b).trim().replace(/;$/, '');
+  const d = JSON.parse(t);
+  if (!d || !d.tablas) throw new Error('el archivo no trae las tablas');
+  return d;
+}
+async function guardarDash(html){
+  const d = extraerDatos(html);
+  const meta = {generado: d.generado || '', config: d.config || {}, plan: d.plan || {}, ejercicios: d.ejercicios || {}, partes: {}};
+  const docs = [];
+  for (const [t, v] of Object.entries(d.tablas)) {
+    if (!v) { meta.partes[t] = null; continue; }
+    const f = v.f || [], n = Math.max(1, Math.ceil(f.length / TROZO));
+    meta.partes[t] = {c: v.c, n};
+    for (let k = 0; k < n; k++) docs.push(['dash/' + t + '~' + k, {f: f.slice(k * TROZO, (k + 1) * TROZO).map(r => ({r}))}]);
+  }
+  const antes = await db.collection('dash').get();
+  for (const [p, body] of docs) await db.doc(p).set(body);
+  const nuevos = new Set(docs.map(x => x[0].slice(5)));
+  for (const x of antes.docs) if (x.id !== 'meta' && !nuevos.has(x.id)) await db.doc('dash/' + x.id).delete();
+  await db.doc('dash/meta').set(meta);
+  dashMeta = meta; dashFrame = null;
+}
+async function armarDatos(){
+  const q = await db.collection('dash').get();
+  const m = new Map(q.docs.map(x => [x.id, x.data()]));
+  const meta = m.get('meta');
+  if (!meta) return null;
+  const tablas = {};
+  for (const [t, p] of Object.entries(meta.partes || {})) {
+    if (!p) { tablas[t] = null; continue; }
+    const f = [];
+    for (let k = 0; k < p.n; k++) for (const x of (m.get(t + '~' + k)?.f || [])) f.push(x.r);
+    tablas[t] = {c: p.c, f};
+  }
+  dashMeta = meta;
+  return {generado: meta.generado, config: meta.config, plan: meta.plan, ejercicios: meta.ejercicios, tablas};
+}
+function vProgreso(m){
+  if (dashFrame && m.contains(dashFrame)) return;
+  m.innerHTML = `<div id="dashTop" class="row small mut" style="justify-content:space-between;margin:-4px 0 8px"><span id="dashInfo">Cargando tu dashboard…</span><button class="link" data-a="irExcel">Actualizar datos</button></div><div id="dashBox"></div>`;
+  if (dashFrame) { $('#dashBox').append(dashFrame); $('#dashInfo').textContent = 'Datos del Excel al ' + dashMeta.generado; return; }
+  if (dashCargando) return;
+  dashCargando = true;
+  (async () => {
+    try {
+      if (!db) throw new Error('sin conexión');
+      const [d, p] = await Promise.all([armarDatos(), plantilla || fetch('dashboard.html').then(r => { if (!r.ok) throw new Error('falta la plantilla'); return r.text(); })]);
+      plantilla = p;
+      if (!d) { $('#dashInfo').textContent = 'Todavía no hay datos. Ve a la pestaña Datos y carga Dashboard Fitness.html.'; return; }
+      const f = document.createElement('iframe');
+      f.title = 'Dashboard de progreso';
+      f.style.cssText = 'width:100%;height:calc(100dvh - 190px);min-height:520px;border:0;border-radius:14px;background:#fff';
+      f.srcdoc = p.replace('/*__DATOS__*/null', JSON.stringify(d).replace(/</g, '\\u003c'));
+      dashFrame = f;
+      if (view === 'progreso') { $('#dashBox')?.append(f); $('#dashInfo').textContent = 'Datos del Excel al ' + d.generado; }
+    } catch (e) {
+      const el = $('#dashInfo'); if (el) el.textContent = 'No se pudo abrir el dashboard: ' + (e?.message || e);
+    } finally { dashCargando = false; }
+  })();
+}
+
+// ---------- acciones
+function leerEditor(){
+  if (!sel || !draft) return;
+  const e = draft.ejercicios[sel[0]], s = e?.series[sel[1]];
+  if (!s) return;
+  const p = $('#inPeso'), r = $('#inReps');
+  if (p) s.peso = num(p.value.replace(',', '.'));
+  if (r) s[e.modo === 'seg' ? 'seg' : 'reps'] = num(r.value.replace(',', '.'));
+}
+function siguiente(){
+  for (let i = sel ? sel[0] : 0; i < draft.ejercicios.length; i++) {
+    const j = draft.ejercicios[i].series.findIndex(x => !x.hecha);
+    if (j >= 0) return [i, j];
+  }
+  for (let i = 0; i < draft.ejercicios.length; i++) {
+    const j = draft.ejercicios[i].series.findIndex(x => !x.hecha);
+    if (j >= 0) return [i, j];
+  }
+  return null;
+}
+function verEditor(){ requestAnimationFrame(() => $('#ed')?.scrollIntoView({block:'center', behavior:'smooth'})); }
+
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-a],[data-v]');
+  if (!b) return;
+  if (b.parentElement?.id === 'nav') { msg = ''; basMsg = ''; dMsg = ''; forma = null; leerEditor(); view = b.dataset.v; render(); scrollTo(0,0); return; }
+  const a = b.dataset.a, i = +b.dataset.i, d = b.dataset;
+  const S = () => draft.ejercicios[sel[0]].series[sel[1]];
+  switch (a) {
+    case 'lugar': lugar = d.v; LS.set('gymreg.lugar', lugar); render(); break;
+    case 'empezar': empezar(d.v); verEditor(); break;
+    case 'continuar': { const s = sesiones.get(d.id); if (s) { draft = limpio(s); sel = siguiente(); paso = 'series'; guardar(); render(); } break; }
+    case 'sel': leerEditor(); sel = (sel && sel[0] === i && sel[1] === +d.j) ? null : [i, +d.j]; guardar(); render(); verEditor(); break;
+    case 'paso': {
+      const inp = d.k === 'peso' ? $('#inPeso') : $('#inReps');
+      const v = Math.max(0, (num(inp.value.replace(',', '.')) || 0) + +d.d);
+      inp.value = fmt(v); leerEditor(); guardar(); break;
+    }
+    case 'rir': leerEditor(); { const s = S(); s.rir = s.rir === +d.v ? null : +d.v; } guardar(); render(); break;
+    case 'tipo': leerEditor(); S().tipo = d.v; guardar(); render(); break;
+    case 'hecha': {
+      leerEditor();
+      const e = draft.ejercicios[sel[0]], s = S();
+      if ((e.modo === 'seg' ? s.seg : s.reps) == null) { $('#inReps').focus(); break; }
+      const era = s.hecha; s.hecha = true;
+      if (!era) {
+        const nx = e.series[sel[1] + 1];
+        if (nx && !nx.hecha && s.tipo !== 'Calentamiento') { if (nx.peso == null) nx.peso = s.peso; if (e.modo === 'seg' && nx.seg == null) nx.seg = s.seg; }
+        if (e.desc) timer = {fin: Date.now() + e.desc * 1000};
+        sel = siguiente();
+      }
+      guardar(); render(); verEditor(); break;
+    }
+    case 'deshacer': S().hecha = false; guardar(); render(); break;
+    case 'masSerie': { leerEditor(); const e = draft.ejercicios[i], u = e.series[e.series.length - 1]; e.series.push({...u, tipo:'Efectiva', rir:null, hecha:false}); sel = [i, e.series.length - 1]; guardar(); render(); verEditor(); break; }
+    case 'menosSerie': leerEditor(); draft.ejercicios[i].series.pop(); sel = siguiente(); guardar(); render(); break;
+    case 'modo': { leerEditor(); const e = draft.ejercicios[i]; e.modo = e.modo === 'seg' ? 'reps' : 'seg'; guardar(); render(); break; }
+    case 'quitarEj': preguntar('¿Quitar ' + draft.ejercicios[i].ej + ' de esta sesión?', 'Quitar', () => { draft.ejercicios.splice(i, 1); sel = siguiente(); guardar(); render(); }); break;
+    case 'agregarEj': {
+      leerEditor();
+      const v = $('#nuevoEj').value.trim();
+      if (!v) { $('#nuevoEj').focus(); break; }
+      draft.ejercicios.push(nuevoEjercicio(v, {series:3}));
+      sel = [draft.ejercicios.length - 1, 0]; guardar(); render(); verEditor(); break;
+    }
+    case 'cancelar': preguntar('¿Descartar la sesión? Se borra lo anotado.', 'Descartar', async () => { const id = draft.id; draft = null; LS.set('gymreg.draft', null); timer = null; delete pend[id]; LS.set('gymreg.pend', pend); sesiones.delete(id); render(); if (db) try { await db.doc('sesiones/' + id).delete(); } catch(e){} }); break;
+    case 'terminar': leerEditor(); if (!draft.fin) draft.fin = hora(); paso = 'fin'; guardar(); render(); scrollTo(0,0); break;
+    case 'volver': leerFin(); paso = 'series'; guardar(); render(); break;
+    case 'escala': leerFin(); draft[d.k] = draft[d.k] === +d.v ? null : +d.v; guardar(); render(); break;
+    case 'lugarS': leerFin(); draft.lugar = d.v; guardar(); render(); break;
+    case 'enviar': {
+      leerFin();
+      draft.estado = 'enviada'; draft.enviada = Date.now(); draft.actualizada = Date.now();
+      const s = draft; draft = null; LS.set('gymreg.draft', null); clearTimeout(tGuardar); timer = null;
+      sesiones.set(s.id, s);
+      b.disabled = true;
+      const ok = await subir(s);
+      msg = ok ? '¡Sesión guardada! 💪 Queda en la bandeja para pasarla al Excel cuando quieras.' : 'No se pudo guardar la sesión. Intenta de nuevo.';
+      paso = 'series'; view = 'entrenar'; render(); scrollTo(0,0); break;
+    }
+    case 'reabrir': {
+      if (draft) { msg = 'Primero termina o descarta la sesión que tienes abierta.'; render(); break; }
+      const s = sesiones.get(d.id) || pend[d.id]; if (!s) break;
+      draft = {...limpio(s), estado:'borrador'}; delete draft._pend; paso = 'fin'; view = 'entrenar'; sel = siguiente(); guardar(true); render(); scrollTo(0,0); break;
+    }
+    case 'borrar': preguntar('¿Borrar esta sesión? Se borra de este celular; si ya está en el Excel, allá no se borra.', 'Borrar', async () => { sesiones.delete(d.id); delete pend[d.id]; LS.set('gymreg.pend', pend); render(); if (db) try { await db.doc('sesiones/' + d.id).delete(); } catch(e){} }); break;
+    case 'descargar': descargar(false); break;
+    case 'descargarTodo': descargar(true); break;
+    case 'copiar': copiar(); break;
+    case 'cargarRut': cargarRutinas(); break;
+    case 'respaldar': respaldar(true); break;
+    case 'respaldarDesc': respaldar(false); break;
+    case 'leerFoto': leerFoto(); break;
+    case 'cTipo': leerCom(); com.comida = d.v; render(); break;
+    case 'cAdd': leerCom(); com.items.push({al: d.v, g: num(d.g) ?? 100}); render(); setTimeout(() => $('#cG' + (com.items.length - 1))?.focus(), 50); break;
+    case 'cQuitar': leerCom(); com.items.splice(i, 1); render(); break;
+    case 'cGuardar': guardarCom(); break;
+    case 'forma': if (d.v === 'comida') { forma = 'comida'; dMsg = ''; com = {fecha: hoy(), hora: hora(), comida: comidaPorHora(), items: [], nota: ''}; render(); scrollTo(0,0); } else if (d.v === 'bascula') { view = 'bascula'; bas = null; render(); scrollTo(0,0); } else abrirForma(d.v); break;
+    case 'irDiario': forma = null; dMsg = ''; view = 'diario'; render(); scrollTo(0,0); break;
+    case 'dChip': leerForma(); dVals[d.k] = String(dVals[d.k]) === d.v ? '' : d.v; { const e = document.querySelector(`#dForm input[data-k="${CSS.escape(d.k)}"]`); if (e) e.value = ''; } render(); break;
+    case 'guardarD': guardarForma(); break;
+    case 'borrarD': preguntar('¿Borrar este registro? Se borra de este celular; si ya está en el Excel, allá no se borra.', 'Borrar', async () => { diario.delete(d.id); delete pend[d.id]; LS.set('gymreg.pend', pend); render(); if (db) try { await db.doc('diario/' + d.id).delete(); } catch(e){} }); break;
+    case 'guardarP': guardarPesaje(); break;
+    case 'nuevoP': bas = null; render(); break;
+    case 'borrarP': preguntar('¿Borrar este pesaje? Se borra de este celular; si ya está en el Excel, allá no se borra.', 'Borrar', async () => { pesajes.delete(d.id); delete pend[d.id]; LS.set('gymreg.pend', pend); render(); if (db) try { await db.doc('pesajes/' + d.id).delete(); } catch(e){} }); break;
+    case 'irExcel': view = 'rutinas'; render(); scrollTo(0,0); break;
+    case 'sinTimer': timer = null; pie(); break;
+  }
+});
+function leerFin(){
+  if (!draft || paso !== 'fin') return;
+  const g = id => $(id)?.value;
+  if ($('#fFecha')) { draft.fecha = g('#fFecha') || draft.fecha; draft.inicio = g('#fIni') || ''; draft.fin = g('#fFin') || ''; draft.nota = g('#fNota') || ''; }
+}
+document.addEventListener('input', ev => {
+  const id = ev.target.id;
+  if (id === 'cBus') { buscarAlim(ev.target.value); return; }
+  if (/^cG\d+$/.test(id)) { leerCom(); totalesCom(); return; }
+  if (id === 'inPeso' || id === 'inReps') { leerEditor(); guardar(); const r = resumen(); if ($('#sT')) $('#sT').textContent = Math.round(r.ton); }
+  else if (['fFecha','fIni','fFin','fNota'].includes(id)) { leerFin(); guardar(); }
+});
+addEventListener('online', subirPendientes);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && draft) { leerEditor(); leerFin(); LS.set('gymreg.draft', draft); } });
+
+// ---------- arranque
+function arrancar(h){
+  if (h && h.draft !== undefined) { draft = h.draft; view = h.view || view; sel = h.sel ?? null; paso = h.paso || 'series'; }
+  if (draft && !sel && paso === 'series') sel = siguiente();
+  window.claude?.hot?.snapshot?.(() => { leerEditor(); leerFin(); return {draft, view, sel, paso}; });
+  render(); estado();
+  conectar();
+}
+async function conectar(){
+  const espera = setTimeout(() => { if (!confOk) { confOk = true; $('#sync').textContent = 'Sin conexión'; render(); } }, 10000);
+  dl = LOCAL.downloads; db = LOCAL.db; ast = LOCAL.assets; smp = null;
+  LOCAL.persistir().then(v => { persistente = v; if (view === 'rutinas') render(); });
+  if (!db) { clearTimeout(espera); confOk = true; estado(); render(); return; }
+  estado();
+  db.doc('conf/rutinas').onSnapshot(s => {
+    if (s.metadata.fromCache && !s.exists) return;
+    clearTimeout(espera); confOk = true;
+    conf = s.exists ? s.data() : null;
+    if (view !== 'entrenar' || !draft) render();
+  }, () => { clearTimeout(espera); confOk = true; render(); });
+  db.collection('sesiones').onSnapshot(q => {
+    const m = new Map();
+    for (const d of q.docs) m.set(d.id, d.data());
+    sesiones = m;
+    // si esta sesión ya se envió desde otro aparato, se cierra aquí
+    if (draft && !q.metadata.fromCache) { const s = m.get(draft.id); if (s && s.estado !== 'borrador' && !escribiendo[draft.id] && s.actualizada > (draft.actualizada || 0)) { draft = null; LS.set('gymreg.draft', null); } }
+    if (!(view === 'entrenar' && draft)) render();
+  }, () => {});
+  db.collection('diario').onSnapshot(q => {
+    diario = new Map(q.docs.map(d => [d.id, d.data()]));
+    if (view === 'bandeja' || (view === 'diario' && !forma)) render();
+  }, () => {});
+  db.collection('pesajes').onSnapshot(q => {
+    pesajes = new Map(q.docs.map(d => [d.id, d.data()]));
+    if (view === 'bandeja') render();
+  }, () => {});
+  if (view === 'bascula' || view === 'diario') render();
+  db.doc('dash/meta').get().then(x => { if (x.exists) { dashMeta = x.data(); if (view === 'rutinas') render(); } }).catch(() => {});
+  subirPendientes();
+}
+const H = window.claude?.hot;
+H?.ready ? H.ready(arrancar) : arrancar(H?.data ?? null);
+}
+</script>
+</body>
+</html>

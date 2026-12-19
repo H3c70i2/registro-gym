@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Fitness</title>
+<style>
+:root{
+  color-scheme:light;
+  --plane:#f6f6f4; --surface:#ffffff; --surface-2:#f2f2f0;
+  --ink:#191919; --ink-2:#666666; --ink-3:#8a8a8a;
+  --grid:#e7e7e7; --axis:#c2c2c2; --ring:rgba(11,11,11,.10);
+  --s1:#257de0; --s2:#f47230; --s3:#00b894;
+  --s1-wash:rgba(37,125,224,.10);
+  --band:#e9eef5;
+  --good:#0aac23; --warn:#fbb315; --serious:#f18a59; --crit:#dc3c3d;
+  --up:#006c10; --down:#b42318;
+  --q0:#f0f3f7; --q1:#cce3fd; --q2:#9dc8f7; --q3:#6aabf1; --q4:#338ced; --q5:#2370cd; --q6:#0f4a96;
+  --lv0:#eeeeec; --lv1:#cce3fd; --lv2:#9dc8f7; --lv3:#6aabf1; --lv4:#338ced; --lv5:#1b64be;
+  --accent:#1b64be;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme:dark;
+    --plane:#0b0b0b; --surface:#191919; --surface-2:#222222;
+    --ink:#efefef; --ink-2:#9c9c9c; --ink-3:#7a7a7a;
+    --grid:#303030; --axis:#474747; --ring:rgba(255,255,255,.10);
+    --s1:#338ced; --s2:#e76624; --s3:#00a888;
+    --s1-wash:rgba(51,140,237,.14);
+    --band:#25303d;
+    --up:#53c556; --down:#f07070;
+    --q0:#232323; --q1:#0e3d7e; --q2:#1757ac; --q3:#2370cd; --q4:#338ced; --q5:#6aabf1; --q6:#b6d5f8;
+    --lv0:#2a2a2a; --lv1:#0e3d7e; --lv2:#1757ac; --lv3:#2370cd; --lv4:#338ced; --lv5:#6aabf1;
+    --accent:#6aabf1;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --plane:#0b0b0b; --surface:#191919; --surface-2:#222222;
+  --ink:#efefef; --ink-2:#9c9c9c; --ink-3:#7a7a7a;
+  --grid:#303030; --axis:#474747; --ring:rgba(255,255,255,.10);
+  --s1:#338ced; --s2:#e76624; --s3:#00a888;
+  --s1-wash:rgba(51,140,237,.14);
+  --band:#25303d;
+  --up:#53c556; --down:#f07070;
+  --q0:#232323; --q1:#0e3d7e; --q2:#1757ac; --q3:#2370cd; --q4:#338ced; --q5:#6aabf1; --q6:#b6d5f8;
+  --lv0:#2a2a2a; --lv1:#0e3d7e; --lv2:#1757ac; --lv3:#2370cd; --lv4:#338ced; --lv5:#6aabf1;
+  --accent:#6aabf1;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--plane);color:var(--ink);
+  font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button,select{font:inherit;color:inherit}
+.wrap{max-width:1280px;margin:0 auto;padding:16px 20px 48px}
+header.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin-bottom:12px}
+header.top h1{font-size:20px;margin:0;font-weight:650;letter-spacing:-.01em}
+header.top .meta{color:var(--ink-2);font-size:13px}
+header.top .sp{flex:1}
+.iconbtn{background:none;border:1px solid var(--ring);border-radius:8px;padding:4px 10px;cursor:pointer;color:var(--ink-2)}
+.iconbtn:hover{background:var(--surface-2)}
+
+/* barra de filtros */
+.filters{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;
+  padding:10px 0;margin-bottom:14px;background:var(--plane);border-bottom:1px solid var(--grid)}
+.fgroup{display:flex;align-items:center;gap:6px}
+.fgroup .lab{color:var(--ink-2);font-size:12px}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:8px;padding:2px}
+.seg button{border:0;background:none;padding:4px 10px;border-radius:6px;cursor:pointer;color:var(--ink-2);font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--ring)}
+.weekbox{display:flex;align-items:center;gap:2px}
+.weekbox .wk{min-width:150px;text-align:center;font-weight:600;font-size:13px}
+.weekbox button{border:0;background:var(--surface-2);width:28px;height:28px;border-radius:7px;cursor:pointer}
+.weekbox button:disabled{opacity:.35;cursor:default}
+select.sel{background:var(--surface-2);border:0;border-radius:8px;padding:5px 8px;font-size:13px;max-width:180px}
+nav.jump{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+nav.jump a{color:var(--ink-2);text-decoration:none;font-size:12px;padding:3px 8px;border-radius:6px}
+nav.jump a:hover{background:var(--surface-2);color:var(--ink)}
+
+/* tarjetas */
+.grid{display:grid;gap:14px;grid-template-columns:repeat(12,minmax(0,1fr))}
+.xs-hide{}
+@media (max-width:560px){.xs-hide{display:none}.wrap{padding:12px 12px 40px}}
+.card{background:var(--surface);border-radius:12px;box-shadow:0 0 0 1px var(--ring);padding:14px 16px;min-width:0}
+.c12{grid-column:span 12}.c3{grid-column:span 3}.c8{grid-column:span 8}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}.c4{grid-column:span 4}
+@media (max-width:1000px){.c8,.c7,.c6,.c5,.c4{grid-column:span 12}.c3{grid-column:span 6}}
+@media (max-width:560px){.c3{grid-column:span 12}}
+.card h2{font-size:15px;margin:0;font-weight:650}
+.card .sub{color:var(--ink-2);font-size:12.5px;margin:2px 0 10px}
+.card .head{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.card .head .grow{flex:1;min-width:200px}
+section{scroll-margin-top:64px;margin-top:26px}
+section > .stitle{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-2);margin:0 0 8px;font-weight:600}
+
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+@media (max-width:1100px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:var(--surface);border-radius:12px;box-shadow:0 0 0 1px var(--ring);padding:12px 14px 10px;min-width:0}
+.tile .lab{color:var(--ink-2);font-size:12.5px}
+.tile .val{font-size:26px;font-weight:650;letter-spacing:-.02em;margin:2px 0 0;white-space:nowrap}
+.tile .val small{font-size:13px;font-weight:500;color:var(--ink-2);margin-left:3px}
+.tile .delta{font-size:12px;color:var(--ink-2);min-height:18px}
+.tile .delta b{font-weight:600}
+.up{color:var(--up)}.down{color:var(--down)}
+.tile svg{display:block;margin-top:4px}
+
+/* volumen */
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--ink-2);margin:0 0 8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.key-bar{width:14px;height:8px;border-radius:2px;background:var(--s1)}
+.key-band{width:14px;height:10px;border-radius:2px;background:var(--band)}
+.key-dash{width:0;height:12px;border-left:2px dashed var(--ink-2)}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--ink);white-space:nowrap}
+.st i{font-style:normal;font-size:11px;width:16px;height:16px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+.st.ok i{background:var(--good)} .st.lo i{background:var(--warn);color:#0b0b0b} .st.hi i{background:var(--serious);color:#0b0b0b} .st.na i{background:var(--axis);color:var(--ink)}
+.diag{font-size:13px;margin:10px 0 0;padding:10px 12px;border-radius:8px;background:var(--surface-2)}
+.diag p{margin:2px 0}
+
+/* listas */
+table.list{width:100%;border-collapse:collapse;font-size:13px}
+table.list th{font-weight:500;color:var(--ink-2);text-align:left;padding:6px 8px;border-bottom:1px solid var(--grid);font-size:12px;white-space:nowrap}
+table.list td{padding:6px 8px;border-bottom:1px solid var(--grid);vertical-align:middle}
+table.list td.num,table.list th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.list tr.pick{cursor:pointer}
+table.list tr.pick:hover td{background:var(--surface-2)}
+table.list tr.sel td{background:var(--s1-wash)}
+table.list tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--s1)}
+.scroll{max-height:440px;overflow:auto}
+.muted{color:var(--ink-2)}
+.small{font-size:12px}
+details.tv{margin-top:8px}
+details.tv summary{cursor:pointer;color:var(--ink-2);font-size:12px}
+details.tv .scroll{max-height:260px;margin-top:6px}
+.empty{color:var(--ink-2);font-size:13px;padding:20px 0;text-align:center}
+
+/* charts */
+.chart{position:relative;width:100%}
+.chart svg{display:block;overflow:visible}
+.chart text{fill:var(--ink-2);font-size:11px;font-variant-numeric:tabular-nums}
+.chart .gl{stroke:var(--grid);stroke-width:1}
+.chart .base{stroke:var(--axis);stroke-width:1}
+.chart .ref{stroke:var(--ink-2);stroke-width:1.5;stroke-dasharray:6 4}
+.chart .reflab{fill:var(--ink-2);font-size:11px}
+.chart .xh{stroke:var(--ink-3);stroke-width:1}
+.hit{cursor:default}
+.hit:hover,.hit:focus{opacity:.8;outline:none}
+#tt{position:fixed;z-index:50;pointer-events:none;background:var(--surface);color:var(--ink);border-radius:8px;
+  box-shadow:0 0 0 1px var(--ring),0 6px 24px rgba(0,0,0,.18);padding:8px 10px;font-size:12px;min-width:120px;display:none;max-width:260px}
+#tt .t{color:var(--ink-2);margin-bottom:4px}
+#tt .r{display:flex;align-items:center;gap:6px;margin:2px 0}
+#tt .r b{font-weight:650;font-variant-numeric:tabular-nums}
+#tt .r .k{width:12px;height:0;border-top:2px solid}
+#tt .r .n{color:var(--ink-2)}
+.noData{max-width:560px;margin:80px auto;text-align:center;color:var(--ink-2)}
+.noData h1{color:var(--ink);font-size:20px}
+@media print{.filters,.iconbtn,nav.jump{display:none}.card,.tile{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="tt" role="tooltip"></div>
+
+<script>
+/* Los datos los escribe la macro ExportarDashboard desde el Excel. */
+window.DATOS = /*__DATOS__*/null;
+</script>
+<script>
+(function(){
+"use strict";
+var D = window.DATOS;
+var app = document.getElementById('app');
+if(!D){
+  app.innerHTML = '<div class="noData"><h1>Todavía no hay datos</h1><p>Esta es la plantilla. En el Excel, usa el botón <b>Dashboard HTML</b> de la hoja Inicio (macro ExportarDashboard): crea <b>Dashboard Fitness.html</b> con tus datos en esta misma carpeta.</p></div>';
+  return;
+}
+
+/* ---------- utilidades ---------- */
+var NF1 = new Intl.NumberFormat('es-CL',{maximumFractionDigits:1});
+var NF0 = new Intl.NumberFormat('es-CL',{maximumFractionDigits:0});
+var NF2 = new Intl.NumberFormat('es-CL',{maximumFractionDigits:2});
+function f1(x){return x==null||isNaN(x)?'–':NF1.format(x)}
+function f0(x){return x==null||isNaN(x)?'–':NF0.format(x)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function num(v){if(v==null||v==='')return null;var n=typeof v==='number'?v:parseFloat(String(v).replace(',','.'));return isNaN(n)?null:n}
+function toDate(v){
+  if(v==null)return null;
+  if(typeof v==='number'){var d0=new Date(1899,11,30);d0.setDate(d0.getDate()+Math.floor(v));return d0}
+  var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(v); if(!m)return null;
+  return new Date(+m[1],+m[2]-1,+m[3]);
+}
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function addDays(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x}
+function monday(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());var w=(x.getDay()+6)%7;return addDays(x,-w)}
+var DM = new Intl.DateTimeFormat('es-CL',{day:'numeric',month:'short'});
+var DMY = new Intl.DateTimeFormat('es-CL',{day:'numeric',month:'short',year:'numeric'});
+var WD = new Intl.DateTimeFormat('es-CL',{weekday:'short',day:'numeric',month:'short'});
+function dm(d){return DM.format(d).replace('.','')}
+function wd(d){return WD.format(d).replace(/\./g,'')}
+function sum(a){var s=0;for(var i=0;i<a.length;i++)s+=a[i]||0;return s}
+function avg(a){a=a.filter(function(x){return x!=null&&!isNaN(x)});return a.length?sum(a)/a.length:null}
+function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
+function T(name){
+  var t=D.tablas&&D.tablas[name]; if(!t)return [];
+  return t.f.map(function(r){var o={};t.c.forEach(function(c,i){o[c]=r[i]});return o});
+}
+function cfg(k){return D.config?D.config[k]:null}
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+
+/* ---------- datos ---------- */
+var sesiones=T('tblSesiones').map(function(r){r._d=toDate(r['Fecha']);return r}).filter(function(r){return r._d});
+var series=T('tblSeries').map(function(r){r._d=toDate(r['Fecha']);return r}).filter(function(r){return r._d&&r['Ejercicio']});
+var vol=T('tblVolDatos').map(function(r){r._w=toDate(r['Semana']);return r}).filter(function(r){return r._w&&r['Grupo']});
+var limites=T('tblLimites');
+var estandares=T('tblEstandares');
+var bascula=T('tblBascula').map(function(r){r._d=toDate(r['Fecha']);return r}).filter(function(r){return r._d}).sort(function(a,b){return a._d-b._d});
+var sueno=T('tblSueno').map(function(r){r._d=toDate(r['Fecha']);return r}).filter(function(r){return r._d}).sort(function(a,b){return a._d-b._d});
+var comidas=T('tblComidas').map(function(r){r._d=toDate(r['Fecha']);return r}).filter(function(r){return r._d});
+var cardio=T('tblCardio').map(function(r){r._d=toDate(r['Fecha']);return r}).filter(function(r){return r._d});
+var EJ=D.ejercicios||{};
+var PLAN=D.plan||{};
+var gen=toDate(D.generado)||new Date();
+var hoy=new Date(gen.getFullYear(),gen.getMonth(),gen.getDate());
+var esCalent=function(r){return String(r['Tipo']||'').toLowerCase().indexOf('calent')===0};
+var cuenta=function(r){var c=r['Cuenta para volumen'];return c==null?!esCalent(r):String(c).toLowerCase().indexOf('s')===0};
+
+/* comidas por día */
+var diaCom={};
+comidas.forEach(function(r){var k=ymd(r._d);var o=diaCom[k]||(diaCom[k]={d:r._d,kcal:0,prot:0,carb:0,gras:0});
+  o.kcal+=num(r['Calorías (kcal)'])||0;o.prot+=num(r['Proteína (g)'])||0;o.carb+=num(r['Carbohidratos (g)'])||0;o.gras+=num(r['Grasa (g)'])||0});
+var dias=Object.keys(diaCom).sort().map(function(k){return diaCom[k]});
+
+/* semanas disponibles */
+var fechas=[].concat(series.map(function(r){return r._d}),sesiones.map(function(r){return r._d}),bascula.map(function(r){return r._d}),[hoy]);
+var minD=new Date(Math.min.apply(null,fechas)), maxD=new Date(Math.max.apply(null,fechas));
+var semanas=[]; for(var w=monday(minD); w<=maxD; w=addDays(w,7)) semanas.push(w);
+var semKey=function(d){return ymd(monday(d))};
+
+/* grupos y límites */
+var grupos=[]; var LIM={};
+limites.forEach(function(r){var g=r['Grupo muscular'];if(!g)return;grupos.push(g);
+  LIM[g]={con:String(r['Con límite']||'').toLowerCase().indexOf('s')===0,min:num(r['Series mín.']),max:num(r['Series máx.'])}});
+vol.forEach(function(r){if(grupos.indexOf(r['Grupo'])<0)grupos.push(r['Grupo'])});
+var volSem={}; /* semana -> grupo -> {p,d} */
+vol.forEach(function(r){var k=ymd(r._w);var s=volSem[k]||(volSem[k]={});var o=s[r['Grupo']]||(s[r['Grupo']]={p:0,d:0});
+  o.p+=num(r['Ponderada'])||0;o.d+=num(r['Directa'])||0});
+function estado(g,v){
+  var L=LIM[g]; if(!v) return {c:'na',i:'○',t:'Sin entrenar'};
+  if(!L||!L.con||L.min==null) return {c:'na',i:'–',t:'Sin límite'};
+  if(v<L.min) return {c:'lo',i:'▼',t:'Bajo el mínimo'};
+  if(L.max!=null&&v>L.max) return {c:'hi',i:'▲',t:'Sobre el máximo'};
+  return {c:'ok',i:'✓',t:'En rango'};
+}
+
+/* progreso por ejercicio: mejor valor por sesión */
+function medidaEj(rows){
+  var con1rm=rows.some(function(r){return num(r['1RM est. (kg)'])>0});
+  if(con1rm) return {k:'1RM est. (kg)',u:'kg',n:'1RM estimado'};
+  if(rows.some(function(r){return num(r['Peso (kg)'])>0})) return {k:'Peso (kg)',u:'kg',n:'Peso máx.'};
+  if(rows.some(function(r){return num(r['Reps'])>0})) return {k:'Reps',u:'reps',n:'Reps máx.'};
+  return {k:'Segundos',u:'s',n:'Segundos máx.'};
+}
+var EJS={};
+series.forEach(function(r){if(esCalent(r))return;var e=r['Ejercicio'];(EJS[e]||(EJS[e]=[])).push(r)});
+var ejercicios=Object.keys(EJS).map(function(e){
+  var rows=EJS[e], m=medidaEj(rows), ses={};
+  rows.forEach(function(r){var k=ymd(r._d)+'|'+(r['IDSesión']||'');var v=num(r[m.k]);var o=ses[k]||(ses[k]={d:r._d,v:null,peso:null,reps:null,series:0,ton:0});
+    o.series++;o.ton+=num(r['Tonelaje (kg)'])||0;
+    if(v!=null&&(o.v==null||v>o.v))o.v=v;
+    var p=num(r['Peso (kg)']);if(p!=null&&(o.peso==null||p>o.peso||(p===o.peso&&(num(r['Reps'])||0)>o.reps))){o.peso=p;o.reps=num(r['Reps'])}});
+  var pts=Object.keys(ses).map(function(k){return ses[k]}).filter(function(o){return o.v!=null}).sort(function(a,b){return a.d-b.d});
+  var info=EJ[e]||[];
+  var ini=pts.length?pts[0].v:null, act=pts.length?pts[pts.length-1].v:null;
+  var mejor=pts.reduce(function(m,o){return Math.max(m,o.v)},-Infinity);
+  var tend='Estable';
+  if(pts.length>=2){var prev=pts.slice(Math.max(0,pts.length-4),pts.length-1).map(function(o){return o.v});var pa=avg(prev);
+    if(pa){var ch=(act-pa)/pa;tend=ch>0.02?'Sube':ch<-0.02?'Baja':'Estable'}}
+  return {n:e,g:info[0]||'Sin grupo',eq:info[1]||'',m:m,pts:pts,ini:ini,act:act,mejor:mejor,cambio:ini?(act-ini)/ini:null,tend:tend,ult:pts.length?pts[pts.length-1].d:null};
+}).filter(function(x){return x.pts.length}).sort(function(a,b){return (b.ult-a.ult)||a.n.localeCompare(b.n)});
+
+/* ---------- estado de la vista ---------- */
+var ej0=ejercicios.filter(function(e){return e.m.k==='1RM est. (kg)'})[0]||ejercicios[0];
+var S={sem:ymd(monday(hoy)), rango:8, grupo:'', ej:ej0?ej0.n:null, vista:'p'};
+try{var guardado=JSON.parse(localStorage.getItem('dashFitness')||'{}');if(guardado.rango)S.rango=guardado.rango;if(guardado.vista)S.vista=guardado.vista;if(guardado.tema)document.documentElement.setAttribute('data-theme',guardado.tema)}catch(e){}
+function guardar(){try{localStorage.setItem('dashFitness',JSON.stringify({rango:S.rango,vista:S.vista,tema:document.documentElement.getAttribute('data-theme')}))}catch(e){}}
+function semIni(){return toDate(S.sem)}
+function desde(){ var m0=monday(minD); if(S.rango==='todo')return m0; var d=addDays(semIni(),-7*(S.rango-1)); return d<m0?m0:d }
+function hasta(){ return addDays(semIni(),6) }
+function enRango(d){return d>=desde()&&d<=hasta()}
+
+/* ---------- tooltip ---------- */
+var tt=document.getElementById('tt');
+function showTT(ev,title,rows){
+  var h='<div class="t">'+esc(title)+'</div>';
+  rows.forEach(function(r){h+='<div class="r">'+(r.c?'<span class="k" style="border-color:'+r.c+'"></span>':'')+'<b>'+esc(r.v)+'</b> <span class="n">'+esc(r.n||'')+'</span></div>'});
+  tt.innerHTML=h;tt.style.display='block';
+  var x=ev.clientX, y=ev.clientY;
+  if(x==null&&ev.target&&ev.target.getBoundingClientRect){var b=ev.target.getBoundingClientRect();x=b.left+b.width/2;y=b.top}
+  var w=tt.offsetWidth,hh=tt.offsetHeight;
+  var L=x+14; if(L+w>window.innerWidth-8)L=x-w-14; var Tp=y-hh-10; if(Tp<8)Tp=y+16;
+  tt.style.left=L+'px';tt.style.top=Tp+'px';
+}
+function hideTT(){tt.style.display='none'}
+document.addEventListener('scroll',hideTT,true);
+function bindTip(node,title,rows){
+  node.setAttribute('tabindex','0');node.classList.add('hit');
+  node.setAttribute('aria-label',title+': '+rows.map(function(r){return r.v+' '+(r.n||'')}).join(', '));
+  node.addEventListener('pointermove',function(ev){showTT(ev,title,rows)});
+  node.addEventListener('pointerleave',hideTT);
+  node.addEventListener('focus',function(ev){showTT(ev,title,rows)});
+  node.addEventListener('blur',hideTT);
+}
+
+/* ---------- svg ---------- */
+var NS='http://www.w3.org/2000/svg';
+function sv(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+function svgText(parent,x,y,txt,attrs){var t=sv('text',Object.assign({x:x,y:y},attrs||{}),parent);t.textContent=txt;return t}
+function niceTicks(lo,hi,n){
+  if(hi===lo){hi=lo+1}
+  var span=hi-lo, step=Math.pow(10,Math.floor(Math.log10(span/n))), err=n/span*step;
+  if(err<=.15)step*=10;else if(err<=.35)step*=5;else if(err<=.75)step*=2;
+  var a=Math.floor(lo/step)*step, b=Math.ceil(hi/step)*step, t=[];
+  for(var v=a; v<=b+step/2; v+=step)t.push(Math.round(v*1e6)/1e6);
+  return t;
+}
+function barPath(x,y,w,h,r){ /* columna: punta redondeada arriba, base recta */
+  if(h<=0)return '';r=Math.min(r,w/2,h);
+  return 'M'+x+','+(y+h)+'V'+(y+r)+'Q'+x+','+y+' '+(x+r)+','+y+'H'+(x+w-r)+'Q'+(x+w)+','+y+' '+(x+w)+','+(y+r)+'V'+(y+h)+'Z';
+}
+function hbarPath(x,y,w,h,r){ /* barra horizontal: punta redondeada a la derecha */
+  if(w<=0)return '';r=Math.min(r,h/2,w);
+  return 'M'+x+','+y+'H'+(x+w-r)+'Q'+(x+w)+','+y+' '+(x+w)+','+(y+r)+'V'+(y+h-r)+'Q'+(x+w)+','+(y+h)+' '+(x+w-r)+','+(y+h)+'H'+x+'Z';
+}
+
+/* gráfico de líneas en el tiempo, un solo eje y */
+function lineChart(box,o){
+  box.innerHTML='';
+  var W=box.clientWidth||600,H=o.h||200,m={l:40,r:o.rightPad||64,t:10,b:24};
+  var all=[];o.series.forEach(function(s){s.pts.forEach(function(p){all.push(p)})});
+  if(!all.length){box.innerHTML='<div class="empty">Sin datos en este rango</div>';return}
+  var x0=o.x0||new Date(Math.min.apply(null,all.map(function(p){return p.x}))), x1=o.x1||new Date(Math.max.apply(null,all.map(function(p){return p.x})));
+  if(+x0===+x1){x0=addDays(x0,-3);x1=addDays(x1,3)}
+  var ys=all.map(function(p){return p.y});(o.refs||[]).forEach(function(r){ys.push(r.y)});
+  var lo=Math.min.apply(null,ys),hi=Math.max.apply(null,ys);
+  if(o.zero)lo=Math.min(0,lo); else {var pad=(hi-lo)*.15||Math.abs(hi)*.05||1;lo-=pad;hi+=pad}
+  var ticks=niceTicks(lo,hi,4);lo=ticks[0];hi=ticks[ticks.length-1];
+  var X=function(d){return m.l+(d-x0)/(x1-x0)*(W-m.l-m.r)},Y=function(v){return m.t+(1-(v-lo)/(hi-lo))*(H-m.t-m.b)};
+  var s=sv('svg',{width:W,height:H,viewBox:'0 0 '+W+' '+H,role:'img','aria-label':o.label||''},box);
+  ticks.forEach(function(t){sv('line',{x1:m.l,x2:W-m.r,y1:Y(t),y2:Y(t),'class':t===lo?'base':'gl'},s);svgText(s,m.l-6,Y(t)+4,f1(t),{'text-anchor':'end'})});
+  /* ticks de x */
+  var nx=Math.max(2,Math.min(6,Math.floor((W-m.l-m.r)/90)));
+  for(var i=0;i<nx;i++){var d=new Date(+x0+(x1-x0)*i/(nx-1));svgText(s,X(d),H-6,dm(d),{'text-anchor':i===0?'start':i===nx-1?'end':'middle'})}
+  (o.refs||[]).forEach(function(r){sv('line',{x1:m.l,x2:W-m.r,y1:Y(r.y),y2:Y(r.y),'class':'ref'},s);svgText(s,W-m.r+6,Y(r.y)+4,r.label+' '+f1(r.y),{'class':'reflab'})});
+  o.series.forEach(function(se){
+    var p=se.pts.slice().sort(function(a,b){return a.x-b.x});
+    if(se.area&&p.length>1){sv('path',{d:'M'+X(p[0].x)+','+Y(lo)+p.map(function(q){return 'L'+X(q.x)+','+Y(q.y)}).join('')+'L'+X(p[p.length-1].x)+','+Y(lo)+'Z',fill:se.color,opacity:.10},s)}
+    if(p.length>1)sv('path',{d:p.map(function(q,i){return (i?'L':'M')+X(q.x)+','+Y(q.y)}).join(''),fill:'none',stroke:se.color,'stroke-width':se.dash?1.5:2,'stroke-dasharray':se.dash?'4 3':'', 'stroke-linejoin':'round','stroke-linecap':'round'},s);
+    if(se.dots!==false)p.forEach(function(q){sv('circle',{cx:X(q.x),cy:Y(q.y),r:se.dots==='small'?2.5:4,fill:se.color,stroke:'var(--surface)','stroke-width':2},s)});
+    var last=p[p.length-1];
+    if(se.endLabel!==false&&last)svgText(s,X(last.x)+8,Y(last.y)+4,(se.endLabel||'')+f1(last.y),{style:'fill:var(--ink);font-weight:600'});
+  });
+  /* cruz + tooltip */
+  var xs=[];all.forEach(function(p){if(!xs.some(function(q){return +q===+p.x}))xs.push(p.x)});xs.sort(function(a,b){return a-b});
+  var xh=sv('line',{y1:m.t,y2:H-m.b,'class':'xh',visibility:'hidden'},s);
+  var ov=sv('rect',{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b,fill:'transparent'},s);
+  ov.addEventListener('pointermove',function(ev){
+    var r=s.getBoundingClientRect(),px=ev.clientX-r.left,best=null,bd=1e9;
+    xs.forEach(function(d){var dd=Math.abs(X(d)-px);if(dd<bd){bd=dd;best=d}});
+    xh.setAttribute('x1',X(best));xh.setAttribute('x2',X(best));xh.setAttribute('visibility','visible');
+    var rows=[];o.series.forEach(function(se){var p=se.pts.filter(function(q){return +q.x===+best})[0];if(p)rows.push({c:se.color,v:f1(p.y)+' '+(o.unit||''),n:se.name+(p.note?' · '+p.note:'')})});
+    showTT(ev,wd(best),rows);
+  });
+  ov.addEventListener('pointerleave',function(){xh.setAttribute('visibility','hidden');hideTT()});
+}
+
+/* columnas por día con línea de meta */
+function colChart(box,o){
+  box.innerHTML='';
+  var W=box.clientWidth||600,H=o.h||180,m={l:40,r:70,t:10,b:24};
+  var x0=o.x0,x1=o.x1,n=Math.round((x1-x0)/864e5)+1;
+  var ys=o.pts.map(function(p){return p.y});if(o.ref!=null)ys.push(o.ref);
+  if(!o.pts.length){box.innerHTML='<div class="empty">Sin registros en este rango</div>';return}
+  var ticks=niceTicks(0,Math.max.apply(null,ys)*1.05,4),hi=ticks[ticks.length-1];
+  var bw=(W-m.l-m.r)/n,cw=Math.max(2,Math.min(24,bw-2));
+  var X=function(d){return m.l+Math.round((d-x0)/864e5)*bw+(bw-cw)/2},Y=function(v){return m.t+(1-v/hi)*(H-m.t-m.b)};
+  var s=sv('svg',{width:W,height:H,role:'img','aria-label':o.label||''},box);
+  ticks.forEach(function(t){sv('line',{x1:m.l,x2:W-m.r,y1:Y(t),y2:Y(t),'class':t===0?'base':'gl'},s);svgText(s,m.l-6,Y(t)+4,f0(t),{'text-anchor':'end'})});
+  var nx=Math.max(2,Math.min(6,Math.floor((W-m.l-m.r)/90)));
+  for(var i=0;i<nx;i++){var d=addDays(x0,Math.round((n-1)*i/(nx-1)));svgText(s,X(d)+cw/2,H-6,dm(d),{'text-anchor':i===0?'start':i===nx-1?'end':'middle'})}
+  o.pts.forEach(function(p){
+    var g=sv('g',{},s);
+    sv('rect',{x:X(p.x)-(bw-cw)/2,y:m.t,width:bw,height:H-m.t-m.b,fill:'transparent'},g);
+    sv('path',{d:barPath(X(p.x),Y(p.y),cw,Y(0)-Y(p.y),Math.min(4,cw/2)),fill:p.color||o.color},g);
+    bindTip(g,wd(p.x),[{c:p.color||o.color,v:f0(p.y)+' '+(o.unit||''),n:o.name}].concat(o.ref!=null?[{v:(p.y-o.ref>=0?'+':'')+f0(p.y-o.ref)+' '+(o.unit||''),n:'vs. meta'}]:[]));
+  });
+  if(o.ref!=null){sv('line',{x1:m.l,x2:W-m.r,y1:Y(o.ref),y2:Y(o.ref),'class':'ref'},s);svgText(s,W-m.r+6,Y(o.ref)+4,(o.refLabel||'Meta')+' '+f0(o.ref),{'class':'reflab'})}
+}
+
+function spark(vals,w,h,color){
+  var v=vals.map(function(x){return x==null?null:x}),ok=v.filter(function(x){return x!=null});
+  if(ok.length<2)return '<svg width="'+w+'" height="'+h+'"></svg>';
+  var lo=Math.min.apply(null,ok),hi=Math.max.apply(null,ok);if(hi===lo){hi+=1;lo-=1}
+  var X=function(i){return 3+i*(w-6)/(v.length-1)},Y=function(x){return 3+(1-(x-lo)/(hi-lo))*(h-6)};
+  var d='',pen=false;v.forEach(function(x,i){if(x==null){pen=false;return}d+=(pen?'L':'M')+X(i).toFixed(1)+','+Y(x).toFixed(1);pen=true});
+  var li=v.length-1;while(li>0&&v[li]==null)li--;
+  return '<svg width="'+w+'" height="'+h+'" aria-hidden="true"><path d="'+d+'" fill="none" stroke="var(--ink-3)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="'+X(li)+'" cy="'+Y(v[li])+'" r="3" fill="'+(color||'var(--s1)')+'"/></svg>';
+}
+
+function tableView(cols,rows){
+  var h='<details class="tv"><summary>Ver tabla de datos</summary><div class="scroll"><table class="list"><thead><tr>';
+  cols.forEach(function(c,i){h+='<th'+(i?' class="num"':'')+'>'+esc(c)+'</th>'});h+='</tr></thead><tbody>';
+  rows.forEach(function(r){h+='<tr>';r.forEach(function(v,i){h+='<td'+(i?' class="num"':'')+'>'+esc(v)+'</td>'});h+='</tr>'});
+  return h+'</tbody></table></div></details>';
+}
+
+/* ---------- armado de la página ---------- */
+var nombre=cfg('Nombre')||'';
+app.innerHTML=
+ '<header class="top"><h1>Registro Fitness'+(nombre?' · '+esc(nombre):'')+'</h1>'+
+ '<span class="meta">Datos exportados el '+esc(DMY.format(gen))+(String(D.generado).length>10?' a las '+esc(String(D.generado).slice(11)):'')+' · solo lectura</span><span class="sp"></span>'+
+ '<button class="iconbtn" id="tema" type="button" aria-label="Cambiar modo claro u oscuro">◐ Modo</button></header>'+
+ '<div class="filters" role="toolbar" aria-label="Filtros">'+
+   '<div class="fgroup"><span class="lab">Semana</span><div class="weekbox"><button id="wPrev" type="button" aria-label="Semana anterior">‹</button><span class="wk" id="wLab"></span><button id="wNext" type="button" aria-label="Semana siguiente">›</button></div></div>'+
+   '<div class="fgroup"><span class="lab">Tendencias</span><div class="seg" id="rango"><button data-v="4" type="button">4 sem</button><button data-v="8" type="button">8 sem</button><button data-v="12" type="button">12 sem</button><button data-v="todo" type="button">Todo</button></div></div>'+
+   '<div class="fgroup"><span class="lab">Grupo</span><select class="sel" id="grupo"><option value="">Todos</option></select></div>'+
+   '<nav class="jump"><a href="#s-sem">Semana</a><a href="#s-vol">Volumen</a><a href="#s-fza">Fuerza</a><a href="#s-cpo">Cuerpo</a><a href="#s-comp">Composición</a><a href="#s-rec">Recuperación</a><a href="#s-nut">Nutrición</a></nav>'+
+ '</div>'+
+ '<section id="s-sem"><h3 class="stitle">La semana</h3><div class="tiles" id="tiles"></div>'+
+   '<div class="grid" style="margin-top:14px"><div class="card c5"><h2>Constancia</h2><div class="sub" id="calSub"></div><div class="chart" id="cal"></div></div>'+
+   '<div class="card c7"><h2>Sesiones de la semana</h2><div class="sub" id="sesSub"></div><div id="sesList"></div></div>'+
+   '<div class="card c5"><h2>Constancia frente al plan</h2><div class="sub" id="planSub"></div><div class="chart" id="planChart"></div></div>'+
+   '<div class="card c7"><h2>Rutina planificada frente a la realizada</h2><div class="sub">Series hechas, reps promedio y peso máximo frente a lo que pide la rutina (hoja Rutinas), para cada sesión de la semana.</div><div id="planTab"></div></div></div></section>'+
+ '<section id="s-vol"><h3 class="stitle">Volumen</h3><div class="grid">'+
+   '<div class="card c7"><div class="head"><div class="grow"><h2>Series por grupo muscular</h2><div class="sub" id="volSub"></div></div>'+
+     '<div class="seg" id="vista"><button data-v="p" type="button">Ponderadas</button><button data-v="d" type="button">Directas</button></div></div>'+
+     '<div class="legend"><span><i class="key-bar"></i>Series de la semana</span><span><i class="key-band"></i>Tu rango mín.–máx.</span><span><i class="key-dash"></i>Planificado</span></div>'+
+     '<div class="chart" id="volBars"></div><div class="diag" id="volDiag"></div><div id="volTV"></div></div>'+
+   '<div class="card c5"><h2>Mapa muscular</h2><div class="sub">Estado de cada grupo en la semana elegida. Toca un músculo para ver sus series.</div>'+
+   '<div class="legend"><span><i class="key-band" style="background:#3b6cf0"></i>Bajo el mínimo</span><span><i class="key-band" style="background:#22c55e"></i>En rango</span><span><i class="key-band" style="background:#ef4444"></i>Sobre el máximo</span><span><i class="key-band" style="background:#94a3b8"></i>Entrenado, sin límite</span><span><i class="key-band" style="background:#8f4a45"></i>Sin entrenar</span></div>'+
+   '<div class="chart" id="mapa" style="display:flex;justify-content:center"></div></div>'+
+   '<div class="card c12"><h2>Semana a semana</h2><div class="sub">Series por grupo en el rango de tendencias. Color más intenso = más series; el borde marca la semana elegida.</div><div class="chart" id="heat"></div><div id="heatLeg" class="legend" style="margin-top:8px"></div></div>'+
+ '</div></section>'+
+ '<section id="s-fza"><h3 class="stitle">Fuerza</h3><div class="grid">'+
+   '<div class="card c5"><h2>Progreso por ejercicio</h2><div class="sub">Mejor marca de cada sesión. Toca un ejercicio para ver su gráfico.</div><div class="scroll" id="ejList"></div></div>'+
+   '<div class="card c7"><div class="head"><div class="grow"><h2 id="ejTit"></h2><div class="sub" id="ejSub"></div></div></div>'+
+     '<div class="legend" id="ejLeg"></div><div class="chart" id="ejChart"></div><div id="ejTV"></div></div>'+
+   '<div class="card c12"><h2>Tu nivel frente a los estándares</h2><div class="sub" id="stdSub">Tu 1RM estimado de los últimos 90 días contra el peso de referencia de cada nivel (hoja Estándares).</div><div id="std"></div></div>'+
+   '<div class="card c7"><h2>Récords</h2><div class="sub" id="recSub"></div><div id="recList"></div></div>'+
+   '<div class="card c5"><h2>Récords por semana</h2><div class="sub">Cuántas veces superaste una marca. La semana elegida va en azul fuerte.</div><div class="chart" id="recChart"></div></div>'+
+ '</div></section>'+
+ '<section id="s-cpo"><h3 class="stitle">Cuerpo</h3><div class="grid">'+
+   '<div class="card c4"><h2>Peso corporal</h2><div class="sub">kg · báscula</div><div class="chart" id="cPeso"></div></div>'+
+   '<div class="card c4"><h2>Grasa corporal</h2><div class="sub">% · bioimpedancia, mira la tendencia</div><div class="chart" id="cGrasa"></div></div>'+
+   '<div class="card c4"><h2>Músculo</h2><div class="sub">kg · báscula</div><div class="chart" id="cMusc"></div></div>'+
+ '</div></section>'+
+ '<section id="s-comp"><h3 class="stitle">Composición</h3><div class="grid">'+
+   '<div class="card c3"><h2>Masa grasa</h2><div class="sub">kg · peso × grasa %</div><div class="chart" id="kGrasa"></div></div>'+
+   '<div class="card c3"><h2>Masa magra</h2><div class="sub">kg · peso − masa grasa</div><div class="chart" id="kMagra"></div></div>'+
+   '<div class="card c3"><h2>Cintura</h2><div class="sub">cm · cinta métrica</div><div class="chart" id="kCint"></div></div>'+
+   '<div class="card c3"><h2>Suma de 4 pliegues</h2><div class="sub">mm · caliper</div><div class="chart" id="kPlieg"></div></div>'+
+   '<div class="card c12"><h2>Somatotipo</h2><div class="sub">Última medición de la hoja Antropometría</div><div id="soma"></div></div>'+
+ '</div></section>'+
+ '<section id="s-rec"><h3 class="stitle">Recuperación</h3><div class="grid">'+
+   '<div class="card c6"><h2>Sueño</h2><div class="sub" id="sSub">Horas por noche</div><div class="chart" id="cSueno"></div></div>'+
+   '<div class="card c6"><h2>Esfuerzo y fatiga por sesión</h2><div class="sub">Escala 1 a 10, hoja Sesiones</div><div class="legend"><span><i class="key-bar" style="height:2px"></i>Esfuerzo</span><span><i class="key-bar" style="height:2px;background:var(--s2)"></i>Fatiga</span><span><i class="key-bar" style="height:2px;background:var(--s3)"></i>Energía</span></div><div class="chart" id="cRPE"></div></div>'+
+ '<div class="card c12"><h2>Recuperación frente a rendimiento</h2><div class="sub" id="rrSub"></div><div class="grid"><div class="c6"><div class="chart" id="rrSueno"></div></div><div class="c6"><div class="chart" id="rrEnergia"></div></div></div></div>'+
+   '</div></section>'+
+ '<section id="s-nut"><h3 class="stitle">Nutrición</h3><div class="grid">'+
+   '<div class="card c6"><h2>Calorías por día</h2><div class="sub" id="nSub1"></div><div class="chart" id="cKcal"></div></div>'+
+   '<div class="card c6"><h2>Proteína por día</h2><div class="sub" id="nSub2"></div><div class="chart" id="cProt"></div></div>'+
+ '</div></section>';
+
+/* filtros */
+var selG=document.getElementById('grupo');
+grupos.forEach(function(g){var op=document.createElement('option');op.value=g;op.textContent=g;selG.appendChild(op)});
+selG.addEventListener('change',function(){S.grupo=selG.value;var vis=ejVisibles();if(vis.length&&!vis.some(function(e){return e.n===S.ej}))S.ej=vis[0].n;render()});
+document.getElementById('wPrev').addEventListener('click',function(){S.sem=ymd(addDays(semIni(),-7));render()});
+document.getElementById('wNext').addEventListener('click',function(){S.sem=ymd(addDays(semIni(),7));render()});
+function segBind(id,key){var b=document.getElementById(id);b.addEventListener('click',function(ev){var t=ev.target.closest('button');if(!t)return;var v=t.getAttribute('data-v');S[key]=isNaN(+v)?v:+v;guardar();render()})}
+segBind('rango','rango');segBind('vista','vista');
+document.getElementById('tema').addEventListener('click',function(){
+  var cur=document.documentElement.getAttribute('data-theme');
+  var dark=cur?cur==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.setAttribute('data-theme',dark?'light':'dark');guardar();render();
+});
+function segSync(id,val){document.querySelectorAll('#'+id+' button').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-v')==String(val)))})}
+
+/* ---------- secciones ---------- */
+function semanaDe(k){var a=toDate(k);return {a:a,b:addDays(a,6)}}
+function enSem(d,k){var s=semanaDe(k);return d>=s.a&&d<=s.b}
+function kpis(k){
+  var ses=sesiones.filter(function(r){return enSem(r._d,k)});
+  var ser=series.filter(function(r){return enSem(r._d,k)});
+  var ef=ser.filter(cuenta).length;
+  var ton=sum(ser.filter(function(r){return !esCalent(r)}).map(function(r){return num(r['Tonelaje (kg)'])}));
+  var pes=avg(bascula.filter(function(r){return enSem(r._d,k)}).map(function(r){return num(r['Peso (kg)'])}));
+  var sue=avg(sueno.filter(function(r){return enSem(r._d,k)}).map(function(r){return num(r['Horas'])}));
+  var dd=dias.filter(function(o){return enSem(o.d,k)});
+  return {ses:ses.length,ef:ef,ton:ton,peso:pes,sueno:sue,prot:dd.length?avg(dd.map(function(o){return o.prot})):null,kcal:dd.length?avg(dd.map(function(o){return o.kcal})):null,ndias:dd.length};
+}
+function renderTiles(){
+  var k=S.sem, kp=ymd(addDays(semIni(),-7)), a=kpis(k), b=kpis(kp);
+  var hist=[];for(var i=7;i>=0;i--)hist.push(kpis(ymd(addDays(semIni(),-7*i))));
+  var metaP=num(cfg('Meta de proteína (g)')), metaK=num(cfg('Meta de calorías (kcal)')), metaS=num(cfg('Horas de sueño objetivo'));
+  function delta(cur,prev,unit,goodUp,abs){
+    if(cur==null||prev==null||(!abs&&!prev))return '<span>sin semana anterior para comparar</span>';
+    var d=abs?cur-prev:(cur-prev)/prev; if(Math.abs(d)<1e-9)return '<span>igual que la semana anterior</span>';
+    var cls=goodUp==null?'':((d>0)===goodUp?'up':'down');
+    var txt=abs?((d>0?'+':'−')+f1(Math.abs(d))+' '+unit):((d>0?'+':'−')+f0(Math.abs(d)*100)+' %');
+    return '<b class="'+cls+'">'+(d>0?'▲ ':'▼ ')+txt+'</b> vs. semana anterior';
+  }
+  function tile(lab,val,unit,dl,key){
+    return '<div class="tile"><div class="lab">'+lab+'</div><div class="val">'+val+(unit?'<small>'+unit+'</small>':'')+'</div><div class="delta">'+dl+'</div>'+spark(hist.map(function(h){return h[key]}),140,26)+'</div>';
+  }
+  var h='';
+  h+=tile('Sesiones',f0(a.ses),'',delta(a.ses,b.ses,'',true,true),'ses');
+  h+=tile('Series efectivas',f0(a.ef),'',delta(a.ef,b.ef,'',null),'ef');
+  h+=tile('Tonelaje',a.ton>=10000?f1(a.ton/1000):f0(a.ton),a.ton>=10000?'t':'kg',delta(a.ton,b.ton,'',null),'ton');
+  h+=tile('Peso corporal',f1(a.peso),'kg',delta(a.peso,b.peso,'kg',null,true),'peso');
+  h+=tile('Sueño promedio',f1(a.sueno),'h',a.sueno!=null&&metaS?('<b class="'+(a.sueno>=metaS?'up':'down')+'">'+(a.sueno>=metaS?'✓ cumple':'▼ '+f1(metaS-a.sueno)+' h bajo')+'</b> tu meta de '+f0(metaS)+' h'):delta(a.sueno,b.sueno,'h',true,true),'sueno');
+  h+=tile('Proteína por día',f0(a.prot),'g',a.prot!=null&&metaP?('<b class="'+(a.prot>=metaP*0.9?'up':'down')+'">'+(a.prot>=metaP?'+':'−')+f0(Math.abs(a.prot-metaP))+' g</b> vs. meta de '+f0(metaP)+' g'):'<span>sin comidas registradas</span>','prot');
+  document.getElementById('tiles').innerHTML=h;
+}
+
+function renderCal(){
+  var box=document.getElementById('cal');box.innerHTML='';
+  var nW=Math.round((semIni()-desde())/6048e5)+1;
+  var fin=addDays(semIni(),6), ini=addDays(semIni(),-7*(nW-1));
+  var porDia={};series.forEach(function(r){if(r._d<ini||r._d>fin||!cuenta(r))return;var k=ymd(r._d);(porDia[k]=porDia[k]||{n:0,ej:{}}).n++;porDia[k].ej[r['Ejercicio']]=1});
+  var rut={};sesiones.forEach(function(r){rut[ymd(r._d)]=(rut[ymd(r._d)]?rut[ymd(r._d)]+' + ':'')+(r['Rutina']||'Sesión')});
+  var mx=Math.max.apply(null,[1].concat(Object.keys(porDia).map(function(k){return porDia[k].n})));
+  var W=box.clientWidth||800, lab=34, gap=4, cell=Math.max(10,Math.min(34,Math.floor((W-lab-4)/nW)-gap));
+  var H=7*(cell+gap)+22, s=sv('svg',{width:W,height:H,role:'img','aria-label':'Calendario de entrenamiento'},box);
+  ['L','M','X','J','V','S','D'].forEach(function(d,i){if(i%2===0)svgText(s,lab-8,i*(cell+gap)+cell-2,d,{'text-anchor':'end'})});
+  var dias=0,total=0;
+  for(var w=0;w<nW;w++){
+    var mon=addDays(ini,7*w);
+    if(w%Math.max(1,Math.ceil(52/(cell+gap)))===0)svgText(s,lab+w*(cell+gap),H-4,dm(mon),{});
+    for(var d=0;d<7;d++){
+      var day=addDays(mon,d),k=ymd(day),o=porDia[k];
+      var lvl=o?1+Math.min(3,Math.floor(o.n/mx*3.999)):0;
+      var r=sv('rect',{x:lab+w*(cell+gap),y:d*(cell+gap),width:cell,height:cell,rx:3,fill:day>hoy?'transparent':'var(--'+(['q0','q2','q3','q4','q5'])[lvl]+')',stroke:k>=S.sem&&k<=ymd(fin)?'var(--ink)':'none','stroke-width':k>=S.sem&&k<=ymd(fin)?1:0},s);
+      if(day<=hoy){
+        if(o){dias++;total+=o.n}
+        bindTip(r,wd(day),o?[{v:f0(o.n)+' series',n:rut[k]||''},{v:Object.keys(o.ej).length+' ejercicios',n:''}]:[{v:'Descanso',n:''}]);
+      }
+    }
+  }
+  document.getElementById('calSub').textContent=dias+' días entrenados en las últimas '+nW+' semanas ('+f1(dias/nW)+' por semana). Color más intenso = más series efectivas ese día.';
+}
+
+function renderSes(){
+  var a=semIni(),b=addDays(a,6), box=document.getElementById('sesList');
+  var ses=sesiones.filter(function(r){return r._d>=a&&r._d<=b}).sort(function(x,y){return x._d-y._d});
+  document.getElementById('sesSub').textContent=ses.length?ses.length+' sesiones del '+dm(a)+' al '+dm(b)+'. Series efectivas y tonelaje sin calentamientos.':'';
+  if(!ses.length){box.innerHTML='<div class="empty">No hay sesiones registradas esta semana.</div>';return}
+  var h='<table class="list"><thead><tr><th>Día</th><th>Rutina</th><th class="num">Duración</th><th class="num">Series</th><th class="num">Tonelaje</th><th class="num xs-hide">Esfuerzo</th><th class="num xs-hide">Fatiga</th></tr></thead><tbody>';
+  ses.forEach(function(r){
+    var sr=series.filter(function(x){return String(x['IDSesión'])===String(r['IDSesión'])});
+    var ef=sr.filter(cuenta).length, ton=sum(sr.filter(function(x){return !esCalent(x)}).map(function(x){return num(x['Tonelaje (kg)'])}));
+    var nej={};sr.forEach(function(x){nej[x['Ejercicio']]=1});
+    h+='<tr><td style="white-space:nowrap">'+esc(wd(r._d))+'</td><td><div style="font-weight:550">'+esc(r['Rutina']||'–')+'</div><div class="muted small">'+esc((r['Lugar']||'')+(r['Lugar']?' · ':'')+Object.keys(nej).length+' ejercicios')+'</div></td>'+
+      '<td class="num">'+f0(num(r['Duración (min)']))+' min</td><td class="num">'+f0(ef)+'</td><td class="num">'+f0(ton)+' kg</td><td class="num xs-hide">'+f0(num(r['Esfuerzo (1-10)']))+'/10</td><td class="num xs-hide">'+f0(num(r['Fatiga (1-10)']))+'/10</td></tr>';
+  });
+  box.innerHTML='<div class="scroll" style="max-height:300px;overflow-x:auto">'+h+'</tbody></table></div>';
+}
+
+function renderVol(){
+  var k=S.sem, data=volSem[k]||{}, key=S.vista;
+  var lista=grupos.filter(function(g){return !S.grupo||g===S.grupo});
+  var box=document.getElementById('volBars');box.innerHTML='';
+  var W=box.clientWidth||600, narrow=W<460, rowH=26, labW=Math.min(120,W*.28), stW=narrow?22:118, H=lista.length*rowH+22;
+  var mx=0;lista.forEach(function(g){var v=(data[g]||{})[key]||0;var L=LIM[g]||{};mx=Math.max(mx,v,L.con&&L.max?L.max:0,num(PLAN[g])||0)});
+  var ticks=niceTicks(0,Math.max(mx,1),5),hi=ticks[ticks.length-1];
+  var x0=labW+8,x1=W-stW-8, X=function(v){return x0+v/hi*(x1-x0)};
+  var s=sv('svg',{width:W,height:H,role:'img','aria-label':'Series por grupo muscular'},box);
+  ticks.forEach(function(t){sv('line',{x1:X(t),x2:X(t),y1:0,y2:H-20,'class':t===0?'base':'gl'},s);svgText(s,X(t),H-6,f0(t),{'text-anchor':'middle'})});
+  var bajos=[],altos=[],sin=[],tv=[];
+  lista.forEach(function(g,i){
+    var y=i*rowH, o=data[g]||{p:0,d:0}, v=o[key]||0, L=LIM[g]||{}, pl=num(PLAN[g]), st=estado(g,v);
+    var grp=sv('g',{},s);
+    sv('rect',{x:0,y:y,width:W,height:rowH,fill:'transparent'},grp);
+    svgText(grp,labW,y+rowH/2+4,g,{'text-anchor':'end',style:'fill:var(--ink);font-size:12px'});
+    if(L.con&&L.min!=null&&L.max!=null)sv('rect',{x:X(L.min),y:y+4,width:Math.max(0,X(L.max)-X(L.min)),height:rowH-8,rx:3,fill:'var(--band)'},grp);
+    if(v>0)sv('path',{d:hbarPath(X(0),y+rowH/2-6,X(v)-X(0),12,4),fill:'var(--s1)'},grp);
+    if(pl)sv('line',{x1:X(pl),x2:X(pl),y1:y+3,y2:y+rowH-3,stroke:'var(--ink-2)','stroke-width':2,'stroke-dasharray':'3 2'},grp);
+    if(v>0)svgText(grp,X(v)+5,y+rowH/2+4,f1(v),{style:'fill:var(--ink);font-size:11px'});
+    var fo=sv('foreignObject',{x:x1+10,y:y+3,width:stW,height:rowH-4},grp);
+    var dv=document.createElement('div');dv.className='st '+st.c;dv.innerHTML='<i aria-hidden="true">'+st.i+'</i>';if(!narrow)dv.appendChild(document.createTextNode(st.t));fo.appendChild(dv);
+    bindTip(grp,g,[{c:'var(--s1)',v:f1(v)+' series',n:key==='p'?'ponderadas':'directas'},{v:f1(o[key==='p'?'d':'p']||0)+' series',n:key==='p'?'directas':'ponderadas'},
+      {v:L.con&&L.min!=null?f0(L.min)+'–'+f0(L.max):'sin límite',n:'rango'},{v:pl!=null?f1(pl):'–',n:'planificado'},{v:st.t,n:''}]);
+    if(st.c==='lo')bajos.push(g+' ('+f1(v)+' de '+f0(L.min)+')');if(st.c==='hi')altos.push(g+' ('+f1(v)+' de '+f0(L.max)+')');if(st.t==='Sin entrenar'&&L.con)sin.push(g);
+    tv.push([g,f1(o.p),f1(o.d),pl!=null?f1(pl):'–',L.con?f0(L.min)+'–'+f0(L.max):'–',st.t]);
+  });
+  var sm=semanaDe(k), enCurso=hoy>=sm.a&&hoy<=sm.b;
+  document.getElementById('volSub').textContent='Del '+dm(sm.a)+' al '+dm(sm.b)+(enCurso?' · semana en curso: puede quedar bajo el mínimo hasta que termine':'')+'. Ponderadas: cada serie suma según cuánto participa el músculo.';
+  var dg='';
+  if(altos.length)dg+='<p><span class="st hi"><i>▲</i></span> <b>Sobre el máximo:</b> '+esc(altos.join(', '))+'.</p>';
+  if(bajos.length)dg+='<p><span class="st lo"><i>▼</i></span> <b>Bajo el mínimo:</b> '+esc(bajos.join(', '))+'.</p>';
+  if(sin.length)dg+='<p><span class="st na"><i>○</i></span> <b>Sin entrenar:</b> '+esc(sin.join(', '))+'.</p>';
+  if(!dg)dg='<p><span class="st ok"><i>✓</i></span> Todos los grupos con límite están dentro de tu rango.</p>';
+  document.getElementById('volDiag').innerHTML=dg;
+  document.getElementById('volTV').innerHTML=tableView(['Grupo','Ponderadas','Directas','Planificado','Rango','Estado'],tv);
+}
+
+function renderHeat(){
+  var box=document.getElementById('heat');box.innerHTML='';
+  var nW=Math.round((semIni()-desde())/6048e5)+1;
+  var ws=[];for(var i=nW-1;i>=0;i--)ws.push(ymd(addDays(semIni(),-7*i)));
+  var lista=grupos.filter(function(g){return !S.grupo||g===S.grupo});
+  var key=S.vista, mx=1;ws.forEach(function(w){lista.forEach(function(g){mx=Math.max(mx,((volSem[w]||{})[g]||{})[key]||0)})});
+  var W=box.clientWidth||400, labW=Math.min(104,W*.32), rowH=22, gap=2;
+  var cw=Math.max(8,(W-labW-8)/ws.length-gap), H=lista.length*(rowH+gap)+22;
+  var s=sv('svg',{width:W,height:H,role:'img','aria-label':'Mapa de series por semana'},box);
+  var steps=['q1','q2','q3','q4','q5','q6'];
+  lista.forEach(function(g,r){
+    svgText(s,labW,r*(rowH+gap)+rowH/2+4,g,{'text-anchor':'end',style:'fill:var(--ink);font-size:12px'});
+    ws.forEach(function(w,c){
+      var v=((volSem[w]||{})[g]||{})[key]||0, st=estado(g,v);
+      var fill=v?'var(--'+steps[Math.min(5,Math.floor(v/mx*5.999))]+')':'var(--q0)';
+      var x=labW+8+c*(cw+gap), y=r*(rowH+gap);
+      var re=sv('rect',{x:x,y:y,width:cw,height:rowH,rx:3,fill:fill,stroke:w===S.sem?'var(--ink)':'none','stroke-width':w===S.sem?1.5:0},s);
+      bindTip(re,g+' · semana del '+dm(toDate(w)),[{v:f1(v)+' series',n:key==='p'?'ponderadas':'directas'},{v:st.t,n:''}]);
+    });
+  });
+  var every=Math.ceil(ws.length/(Math.floor((W-labW)/60)||1));
+  ws.forEach(function(w,c){if(c%every===0||c===ws.length-1)svgText(s,labW+8+c*(cw+gap)+cw/2,H-6,dm(toDate(w)),{'text-anchor':'middle'})});
+  var lg='<span>0</span>';steps.forEach(function(st){lg+='<i style="display:inline-block;width:16px;height:10px;border-radius:2px;background:var(--'+st+')"></i>'});lg+='<span>'+f0(mx)+' series</span>';
+  document.getElementById('heatLeg').innerHTML='<span style="gap:2px">'+lg+'</span>';
+}
+
+function ejVisibles(){return ejercicios.filter(function(e){return !S.grupo||e.g===S.grupo})}
+function renderEjList(){
+  var vis=ejVisibles(), box=document.getElementById('ejList');
+  if(!vis.length){box.innerHTML='<div class="empty">No hay ejercicios registrados para este grupo.</div>';return}
+  var h='<table class="list"><thead><tr><th>Ejercicio</th><th>Evolución</th><th class="num">Actual</th><th class="num">Cambio</th></tr></thead><tbody>';
+  vis.forEach(function(e,i){
+    var c=e.cambio, cls=c==null?'':c>0.005?'up':c<-0.005?'down':'';
+    h+='<tr class="pick'+(e.n===S.ej?' sel':'')+'" data-i="'+i+'" tabindex="0"><td><div style="font-weight:550">'+esc(e.n)+'</div><div class="muted small">'+esc(e.g)+(e.eq?' · '+esc(e.eq):'')+' · '+e.pts.length+' sesiones</div></td>'+
+      '<td>'+spark(e.pts.map(function(p){return p.v}),84,24)+'</td><td class="num">'+f1(e.act)+' <span class="muted small">'+e.m.u+'</span></td>'+
+      '<td class="num"><span class="'+cls+'">'+(c==null?'–':(c>0?'▲ +':c<0?'▼ −':'')+f0(Math.abs(c)*100)+' %')+'</span></td></tr>';
+  });
+  box.innerHTML=h+'</tbody></table>';
+  box.querySelectorAll('tr.pick').forEach(function(tr){
+    var pick=function(){S.ej=vis[+tr.getAttribute('data-i')].n;renderEjList();renderEjChart()};
+    tr.addEventListener('click',pick);tr.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();pick()}});
+  });
+}
+function renderEjChart(){
+  var e=ejercicios.filter(function(x){return x.n===S.ej})[0];
+  var box=document.getElementById('ejChart');
+  if(!e){document.getElementById('ejTit').textContent='Progreso';box.innerHTML='<div class="empty">Sin ejercicios registrados.</div>';document.getElementById('ejLeg').innerHTML='';return}
+  document.getElementById('ejTit').textContent=e.n;
+  var ser=[{name:e.m.n,color:'var(--s1)',pts:e.pts.map(function(p){return {x:p.d,y:p.v,note:p.peso!=null?f1(p.peso)+' kg × '+f0(p.reps):''}}),area:true}];
+  var leg='<span><i class="key-bar" style="height:2px"></i>'+esc(e.m.n)+'</span>';
+  if(e.m.k==='1RM est. (kg)'){ser.push({name:'Serie más pesada',color:'var(--s2)',pts:e.pts.filter(function(p){return p.peso!=null}).map(function(p){return {x:p.d,y:p.peso,note:f0(p.reps)+' reps'}})});leg+='<span><i class="key-bar" style="height:2px;background:var(--s2)"></i>Serie más pesada (peso levantado)</span>'}
+  var std=estandares.filter(function(r){return r['Ejercicio']===e.n})[0], refs=[];
+  if(std&&num(std['Siguiente nivel (kg)']))refs.push({y:num(std['Siguiente nivel (kg)']),label:'Próx. nivel'});
+  document.getElementById('ejLeg').innerHTML=leg+(refs.length?'<span><i class="key-dash"></i>Siguiente nivel de Estándares</span>':'');
+  var tend={Sube:'▲ sube',Baja:'▼ baja',Estable:'= estable'}[e.tend];
+  document.getElementById('ejSub').textContent=e.g+' · '+e.pts.length+' sesiones desde el '+dm(e.pts[0].d)+' · mejor marca '+f1(e.mejor)+' '+e.m.u+' · última sesión '+tend+' frente al promedio de las 3 anteriores';
+  lineChart(box,{series:ser,unit:e.m.u,h:240,refs:refs,label:'Progreso de '+e.n});
+  document.getElementById('ejTV').innerHTML=tableView(['Fecha',e.m.n+' ('+e.m.u+')','Peso máx. (kg)','Reps'],e.pts.map(function(p){return [dm(p.d),f1(p.v),f1(p.peso),f0(p.reps)]}));
+}
+
+function renderStd(){
+  var box=document.getElementById('std'), niveles=['Novato','Principiante','Intermedio','Avanzado','Competitivo'];
+  var pesoAct=num(cfg('Peso actual (kg)'));
+  var rows=estandares.filter(function(r){return num(r['Novato'])!=null&&(!S.grupo||((EJ[r['Ejercicio']]||[])[0]===S.grupo))});
+  if(!rows.length){box.innerHTML='<div class="empty">'+(S.grupo?'Ningún ejercicio de este grupo tiene niveles definidos.':'Ningún ejercicio tiene niveles definidos en la hoja Estándares.')+'</div>';return}
+  box.innerHTML='';
+  var leg=el('div','legend');leg.innerHTML='<span><i style="display:inline-block;width:3px;height:12px;background:var(--ink)"></i>Tu 1RM</span>'+
+    niveles.map(function(n,i){return '<span><i class="key-band" style="background:var(--lv'+(i+1)+')"></i>'+n+'</span>'}).join('');
+  box.appendChild(leg);
+  var W=box.clientWidth||900, labW=Math.min(220,W*.3), rowH=44, H=rows.length*rowH+4;
+  var s=sv('svg',{width:W,height:H,role:'img','aria-label':'Estándares de fuerza'},box);
+  rows.forEach(function(r,i){
+    var mult=/veces|×|peso c/i.test(String(r['Medida']||''))&&pesoAct?pesoAct:1;
+    var lv=niveles.map(function(n){return (num(r[n])||0)*mult}), yo=num(r['Tu 1RM (90 días)'])||0;
+    var hi=Math.max(lv[4]*1.12,yo*1.05), x0=labW+10, x1=W-120, X=function(v){return x0+Math.min(v,hi)/hi*(x1-x0)};
+    var y=i*rowH+8, g=sv('g',{},s);
+    svgText(g,labW,y+14,r['Ejercicio'],{'text-anchor':'end',style:'fill:var(--ink);font-size:12px'});
+    svgText(g,labW,y+28,r['Tu nivel']||'',{'text-anchor':'end'});
+    sv('rect',{x:x0,y:y+6,width:X(lv[0])-x0,height:18,fill:'var(--lv0)',rx:3},g);
+    for(var j=0;j<5;j++){var a=lv[j],b=j<4?lv[j+1]:hi;sv('rect',{x:X(a)+1,y:y+6,width:Math.max(0,X(b)-X(a)-2),height:18,fill:'var(--lv'+(j+1)+')',rx:3},g)}
+    if(yo>0){sv('rect',{x:X(yo)-1.5,y:y+1,width:3,height:28,fill:'var(--ink)',rx:1.5},g);sv('circle',{cx:X(yo),cy:y+1,r:4,fill:'var(--ink)',stroke:'var(--surface)','stroke-width':2},g)}
+    var falta=num(r['Te faltan (kg)']);
+    svgText(g,x1+10,y+14,yo>0?f1(yo)+' kg':'sin 1RM',{style:'fill:var(--ink);font-weight:600;font-size:12px'});
+    svgText(g,x1+10,y+28,falta!=null&&falta>0?'faltan '+f1(falta)+' kg':'',{});
+    var tip=[{v:yo>0?f1(yo)+' kg':'sin registro',n:'tu 1RM (90 días)'}];niveles.forEach(function(n,j){tip.push({v:f1(lv[j])+' kg',n:n})});
+    if(falta!=null)tip.push({v:f1(falta)+' kg',n:'para '+(r['Siguiente nivel (kg)']?'el siguiente nivel':'')});
+    bindTip(g,r['Ejercicio'],tip);
+  });
+  var fuente=rows.map(function(r){return r['Fuente']}).filter(Boolean)[0];
+  document.getElementById('stdSub').textContent='Tu 1RM estimado de los últimos 90 días contra el peso de referencia de cada nivel (hoja Estándares).'+(fuente?' Fuente: '+fuente+'.':'');
+}
+
+function serieT(rows,col){return rows.filter(function(r){return enRango(r._d)&&num(r[col])!=null}).map(function(r){return {x:r._d,y:num(r[col])}})}
+function renderCuerpo(){
+  var opt={h:170,x0:desde(),x1:hasta(),rightPad:48};
+  lineChart(document.getElementById('cPeso'),Object.assign({series:[{name:'Peso',color:'var(--s1)',pts:serieT(bascula,'Peso (kg)'),dots:'small'}],unit:'kg'},opt));
+  lineChart(document.getElementById('cGrasa'),Object.assign({series:[{name:'Grasa',color:'var(--s1)',pts:serieT(bascula,'Grasa (%)'),dots:'small'}],unit:'%'},opt));
+  lineChart(document.getElementById('cMusc'),Object.assign({series:[{name:'Músculo',color:'var(--s1)',pts:serieT(bascula,'Músculo (kg)'),dots:'small'}],unit:'kg'},opt));
+}
+function renderRec(){
+  var meta=num(cfg('Horas de sueño objetivo'));
+  var pts=serieT(sueno,'Horas');
+  document.getElementById('sSub').textContent='Horas por noche'+(pts.length?' · promedio '+f1(avg(pts.map(function(p){return p.y})))+' h en el rango':'');
+  colChart(document.getElementById('cSueno'),{pts:pts,x0:desde(),x1:hasta(),ref:meta,refLabel:'Meta',unit:'h',name:'de sueño',color:'var(--s1)',h:180});
+  var ses=sesiones.filter(function(r){return enRango(r._d)});
+  function sp(col){return ses.filter(function(r){return num(r[col])!=null}).map(function(r){return {x:r._d,y:num(r[col]),note:r['Rutina']||''}})}
+  lineChart(document.getElementById('cRPE'),{series:[{name:'Esfuerzo',color:'var(--s1)',pts:sp('Esfuerzo (1-10)')},{name:'Fatiga',color:'var(--s2)',pts:sp('Fatiga (1-10)')},{name:'Energía',color:'var(--s3)',pts:sp('Energía (1-10)')}],
+    unit:'/10',h:180,x0:desde(),x1:hasta(),endLabel:false,label:'Esfuerzo, fatiga y energía'});
+}
+function renderNut(){
+  var dd=dias.filter(function(o){return enRango(o.d)});
+  var mk=num(cfg('Meta de calorías (kcal)')),mp=num(cfg('Meta de proteína (g)'));
+  var ak=avg(dd.map(function(o){return o.kcal})),ap=avg(dd.map(function(o){return o.prot}));
+  document.getElementById('nSub1').textContent=dd.length?dd.length+' días con comidas registradas · promedio '+f0(ak)+' kcal'+(mk?' (meta '+f0(mk)+')':''):'Sin comidas registradas en el rango';
+  document.getElementById('nSub2').textContent=dd.length?'Promedio '+f0(ap)+' g'+(mp?' (meta '+f0(mp)+' g)':''):'';
+  colChart(document.getElementById('cKcal'),{pts:dd.map(function(o){return {x:o.d,y:o.kcal}}),x0:desde(),x1:hasta(),ref:mk,unit:'kcal',name:'consumidas',color:'var(--s1)'});
+  colChart(document.getElementById('cProt'),{pts:dd.map(function(o){return {x:o.d,y:o.prot}}),x0:desde(),x1:hasta(),ref:mp,unit:'g',name:'de proteína',color:'var(--s1)'});
+}
+
+/* ---------- mapa muscular (lámina anatómica propia, con los mismos músculos del Excel) ---------- */
+var CUERPO="<defs><radialGradient id=\"mSh\" cx=\"40%\" cy=\"35%\" r=\"75%\"><stop offset=\"0\" stop-color=\"#fff\" stop-opacity=\".25\"/><stop offset=\".6\" stop-color=\"#fff\" stop-opacity=\"0\"/><stop offset=\"1\" stop-color=\"#000\" stop-opacity=\".35\"/></radialGradient><radialGradient id=\"hd\" cx=\"45%\" cy=\"35%\" r=\"60%\"><stop offset=\"0\" stop-color=\"#fff\" stop-opacity=\".18\"/><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"/></radialGradient><pattern id=\"mFib\" width=\"7\" height=\"7\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(70)\"><path d=\"M0 0v7\" stroke=\"#000\" stroke-opacity=\".18\" stroke-width=\"1.6\"/></pattern><filter id=\"mDs\"><feDropShadow dx=\"0\" dy=\"6\" stdDeviation=\"8\" flood-color=\"#000\" flood-opacity=\".5\"/></filter></defs><g filter=\"url(#mDs)\"><g fill=\"#4a3b3d\"><ellipse cx=\"279\" cy=\"86\" rx=\"40\" ry=\"50\" transform=\"rotate(0 279 86)\"/><polygon points=\"249,120 239,200 319,200 309,120\"/><circle cx=\"279\" cy=\"120\" r=\"30\"/><circle cx=\"279\" cy=\"200\" r=\"40\"/><polygon points=\"279,188 204,196 154,222 175,300 189,420 183,500 167,560 219,575 279,545 279,545 339,575 391,560 375,500 369,420 383,300 404,222 354,196 279,188\"/><circle cx=\"165\" cy=\"240\" r=\"48\"/><polygon points=\"119,248 104,367 152,377 185,262\"/><circle cx=\"152\" cy=\"255\" r=\"34\"/><circle cx=\"128\" cy=\"372\" r=\"25\"/><polygon points=\"97,375 93,475 127,481 155,385\"/><circle cx=\"126\" cy=\"380\" r=\"29\"/><circle cx=\"110\" cy=\"478\" r=\"17\"/><ellipse cx=\"102\" cy=\"525\" rx=\"20\" ry=\"44\" transform=\"rotate(-8 102 525)\"/><polygon points=\"85,539 83,577 93,579 99,541\"/><circle cx=\"92\" cy=\"540\" r=\"7\"/><circle cx=\"88\" cy=\"578\" r=\"5\"/><polygon points=\"95,539 93,593 103,593 109,541\"/><circle cx=\"102\" cy=\"540\" r=\"7\"/><circle cx=\"98\" cy=\"593\" r=\"5\"/><polygon points=\"107,539 105,590 115,590 121,541\"/><circle cx=\"114\" cy=\"540\" r=\"7\"/><circle cx=\"110\" cy=\"590\" r=\"5\"/><polygon points=\"117,539 115,577 125,579 131,541\"/><circle cx=\"124\" cy=\"540\" r=\"7\"/><circle cx=\"120\" cy=\"578\" r=\"5\"/><polygon points=\"118,537 126,561 138,559 134,533\"/><circle cx=\"126\" cy=\"535\" r=\"8\"/><circle cx=\"132\" cy=\"560\" r=\"6\"/><polygon points=\"153,556 171,713 239,717 277,564\"/><circle cx=\"215\" cy=\"560\" r=\"62\"/><circle cx=\"205\" cy=\"715\" r=\"34\"/><circle cx=\"203\" cy=\"738\" r=\"31\"/><polygon points=\"164,763 175,937 209,939 236,767\"/><circle cx=\"200\" cy=\"765\" r=\"36\"/><circle cx=\"192\" cy=\"938\" r=\"17\"/><polygon points=\"176,925 151,994 189,1006 208,935\"/><circle cx=\"192\" cy=\"930\" r=\"17\"/><circle cx=\"170\" cy=\"1000\" r=\"20\"/><ellipse cx=\"150\" cy=\"992\" rx=\"48\" ry=\"24\" transform=\"rotate(-6 150 992)\"/><circle cx=\"393\" cy=\"240\" r=\"48\"/><polygon points=\"373,262 406,377 454,367 439,248\"/><circle cx=\"406\" cy=\"255\" r=\"34\"/><circle cx=\"430\" cy=\"372\" r=\"25\"/><polygon points=\"403,385 431,481 465,475 461,375\"/><circle cx=\"432\" cy=\"380\" r=\"29\"/><circle cx=\"448\" cy=\"478\" r=\"17\"/><ellipse cx=\"456\" cy=\"525\" rx=\"20\" ry=\"44\" transform=\"rotate(8 456 525)\"/><polygon points=\"459,541 465,579 475,577 473,539\"/><circle cx=\"466\" cy=\"540\" r=\"7\"/><circle cx=\"470\" cy=\"578\" r=\"5\"/><polygon points=\"449,541 455,593 465,593 463,539\"/><circle cx=\"456\" cy=\"540\" r=\"7\"/><circle cx=\"460\" cy=\"593\" r=\"5\"/><polygon points=\"437,541 443,590 453,590 451,539\"/><circle cx=\"444\" cy=\"540\" r=\"7\"/><circle cx=\"448\" cy=\"590\" r=\"5\"/><polygon points=\"427,541 433,579 443,577 441,539\"/><circle cx=\"434\" cy=\"540\" r=\"7\"/><circle cx=\"438\" cy=\"578\" r=\"5\"/><polygon points=\"424,533 420,559 432,561 440,537\"/><circle cx=\"432\" cy=\"535\" r=\"8\"/><circle cx=\"426\" cy=\"560\" r=\"6\"/><polygon points=\"281,564 319,717 387,713 405,556\"/><circle cx=\"343\" cy=\"560\" r=\"62\"/><circle cx=\"353\" cy=\"715\" r=\"34\"/><circle cx=\"355\" cy=\"738\" r=\"31\"/><polygon points=\"322,767 349,939 383,937 394,763\"/><circle cx=\"358\" cy=\"765\" r=\"36\"/><circle cx=\"366\" cy=\"938\" r=\"17\"/><polygon points=\"350,935 369,1006 407,994 382,925\"/><circle cx=\"366\" cy=\"930\" r=\"17\"/><circle cx=\"388\" cy=\"1000\" r=\"20\"/><ellipse cx=\"408\" cy=\"992\" rx=\"48\" ry=\"24\" transform=\"rotate(6 408 992)\"/><ellipse cx=\"907\" cy=\"86\" rx=\"40\" ry=\"50\" transform=\"rotate(0 907 86)\"/><polygon points=\"877,120 867,200 947,200 937,120\"/><circle cx=\"907\" cy=\"120\" r=\"30\"/><circle cx=\"907\" cy=\"200\" r=\"40\"/><polygon points=\"907,188 832,196 782,222 803,300 817,420 811,500 795,560 847,575 907,545 907,545 967,575 1019,560 1003,500 997,420 1011,300 1032,222 982,196 907,188\"/><circle cx=\"793\" cy=\"240\" r=\"48\"/><polygon points=\"747,248 732,367 780,377 813,262\"/><circle cx=\"780\" cy=\"255\" r=\"34\"/><circle cx=\"756\" cy=\"372\" r=\"25\"/><polygon points=\"725,375 721,475 755,481 783,385\"/><circle cx=\"754\" cy=\"380\" r=\"29\"/><circle cx=\"738\" cy=\"478\" r=\"17\"/><ellipse cx=\"730\" cy=\"525\" rx=\"20\" ry=\"44\" transform=\"rotate(-8 730 525)\"/><polygon points=\"713,539 711,577 721,579 727,541\"/><circle cx=\"720\" cy=\"540\" r=\"7\"/><circle cx=\"716\" cy=\"578\" r=\"5\"/><polygon points=\"723,539 721,593 731,593 737,541\"/><circle cx=\"730\" cy=\"540\" r=\"7\"/><circle cx=\"726\" cy=\"593\" r=\"5\"/><polygon points=\"735,539 733,590 743,590 749,541\"/><circle cx=\"742\" cy=\"540\" r=\"7\"/><circle cx=\"738\" cy=\"590\" r=\"5\"/><polygon points=\"745,539 743,577 753,579 759,541\"/><circle cx=\"752\" cy=\"540\" r=\"7\"/><circle cx=\"748\" cy=\"578\" r=\"5\"/><polygon points=\"746,537 754,561 766,559 762,533\"/><circle cx=\"754\" cy=\"535\" r=\"8\"/><circle cx=\"760\" cy=\"560\" r=\"6\"/><polygon points=\"781,556 799,713 867,717 905,564\"/><circle cx=\"843\" cy=\"560\" r=\"62\"/><circle cx=\"833\" cy=\"715\" r=\"34\"/><circle cx=\"831\" cy=\"738\" r=\"31\"/><polygon points=\"792,763 803,937 837,939 864,767\"/><circle cx=\"828\" cy=\"765\" r=\"36\"/><circle cx=\"820\" cy=\"938\" r=\"17\"/><polygon points=\"804,925 779,994 817,1006 836,935\"/><circle cx=\"820\" cy=\"930\" r=\"17\"/><circle cx=\"798\" cy=\"1000\" r=\"20\"/><ellipse cx=\"788\" cy=\"992\" rx=\"48\" ry=\"24\" transform=\"rotate(-6 788 992)\"/><circle cx=\"1021\" cy=\"240\" r=\"48\"/><polygon points=\"1001,262 1034,377 1082,367 1067,248\"/><circle cx=\"1034\" cy=\"255\" r=\"34\"/><circle cx=\"1058\" cy=\"372\" r=\"25\"/><polygon points=\"1031,385 1059,481 1093,475 1089,375\"/><circle cx=\"1060\" cy=\"380\" r=\"29\"/><circle cx=\"1076\" cy=\"478\" r=\"17\"/><ellipse cx=\"1084\" cy=\"525\" rx=\"20\" ry=\"44\" transform=\"rotate(8 1084 525)\"/><polygon points=\"1087,541 1093,579 1103,577 1101,539\"/><circle cx=\"1094\" cy=\"540\" r=\"7\"/><circle cx=\"1098\" cy=\"578\" r=\"5\"/><polygon points=\"1077,541 1083,593 1093,593 1091,539\"/><circle cx=\"1084\" cy=\"540\" r=\"7\"/><circle cx=\"1088\" cy=\"593\" r=\"5\"/><polygon points=\"1065,541 1071,590 1081,590 1079,539\"/><circle cx=\"1072\" cy=\"540\" r=\"7\"/><circle cx=\"1076\" cy=\"590\" r=\"5\"/><polygon points=\"1055,541 1061,579 1071,577 1069,539\"/><circle cx=\"1062\" cy=\"540\" r=\"7\"/><circle cx=\"1066\" cy=\"578\" r=\"5\"/><polygon points=\"1052,533 1048,559 1060,561 1068,537\"/><circle cx=\"1060\" cy=\"535\" r=\"8\"/><circle cx=\"1054\" cy=\"560\" r=\"6\"/><polygon points=\"909,564 947,717 1015,713 1033,556\"/><circle cx=\"971\" cy=\"560\" r=\"62\"/><circle cx=\"981\" cy=\"715\" r=\"34\"/><circle cx=\"983\" cy=\"738\" r=\"31\"/><polygon points=\"950,767 977,939 1011,937 1022,763\"/><circle cx=\"986\" cy=\"765\" r=\"36\"/><circle cx=\"994\" cy=\"938\" r=\"17\"/><polygon points=\"978,935 997,1006 1035,994 1010,925\"/><circle cx=\"994\" cy=\"930\" r=\"17\"/><circle cx=\"1016\" cy=\"1000\" r=\"20\"/><ellipse cx=\"1026\" cy=\"992\" rx=\"48\" ry=\"24\" transform=\"rotate(6 1026 992)\"/></g><ellipse cx=\"279\" cy=\"76\" rx=\"34\" ry=\"40\" fill=\"url(#hd)\"/><ellipse cx=\"907\" cy=\"76\" rx=\"34\" ry=\"40\" fill=\"url(#hd)\"/><ellipse cx=\"203\" cy=\"738\" rx=\"17\" ry=\"21\" fill=\"#6d5a5a\" opacity=\".8\"/><path d=\"M140 380q-14 6 -28 0\" stroke=\"#2a2022\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\" opacity=\".7\"/><ellipse cx=\"355\" cy=\"738\" rx=\"17\" ry=\"21\" fill=\"#6d5a5a\" opacity=\".8\"/><path d=\"M418 380q14 6 28 0\" stroke=\"#2a2022\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\" opacity=\".7\"/><ellipse cx=\"831\" cy=\"738\" rx=\"17\" ry=\"21\" fill=\"#6d5a5a\" opacity=\".8\"/><path d=\"M768 380q-14 6 -28 0\" stroke=\"#2a2022\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\" opacity=\".7\"/><ellipse cx=\"983\" cy=\"738\" rx=\"17\" ry=\"21\" fill=\"#6d5a5a\" opacity=\".8\"/><path d=\"M1046 380q14 6 28 0\" stroke=\"#2a2022\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\" opacity=\".7\"/><path d=\"M279 200v320\" stroke=\"#2a2022\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\" opacity=\".7\"/><path d=\"M907 140v380\" stroke=\"#2a2022\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\" opacity=\".7\"/></g>";
+var MUSC=[["Pecho", "Pectoral superior (Frente)", "M229.6,198.3C237.8,194.3 254.6,195.9 260.4,196.9C266.2,197.9 268.6,200.7 270.2,205.3C271.8,209.9 275.2,225.6 271.6,229.1C268.0,232.6 253.3,228.7 245.0,229.8C236.7,230.9 222.7,233.5 213.5,236.8C204.3,240.1 182.1,254.6 180.6,252.9C179.1,251.2 196.0,232.7 203.0,224.9C210.0,217.1 221.4,202.3 229.6,198.3Z"], ["Pecho", "Pectoral superior (Frente)", "M355.6,224.9C362.6,232.7 379.5,251.2 378.0,252.9C376.5,254.6 354.3,240.1 345.1,236.8C335.9,233.5 321.9,230.9 313.6,229.8C305.3,228.7 290.6,232.6 287.0,229.1C283.4,225.6 286.8,209.9 288.4,205.3C290.0,200.7 292.4,197.9 298.2,196.9C304.0,195.9 320.8,194.3 329.0,198.3C337.2,202.3 348.6,217.1 355.6,224.9Z"], ["Pecho", "Pecho medio e inferior (Frente)", "M180.6,255.7C184.3,252.1 204.3,242.2 213.5,238.9C222.7,235.6 236.7,233.6 245.0,232.6C253.3,231.6 267.5,228.6 271.6,231.9C275.7,235.2 274.1,249.3 273.7,255.7C273.3,262.1 271.2,272.1 268.8,276.8C266.4,281.4 261.8,285.9 256.9,288.0C252.0,290.1 240.7,291.5 234.5,291.5C228.3,291.5 218.8,290.3 213.5,288.0C208.2,285.7 201.1,278.8 197.4,275.4C193.7,271.9 190.0,266.9 187.6,264.1C185.2,261.3 176.9,259.3 180.6,255.7Z"], ["Pecho", "Pecho medio e inferior (Frente)", "M371.0,264.1C368.6,266.9 364.9,271.9 361.2,275.4C357.5,278.8 350.4,285.7 345.1,288.0C339.8,290.3 330.3,291.5 324.1,291.5C317.9,291.5 306.6,290.1 301.7,288.0C296.8,285.9 292.2,281.4 289.8,276.8C287.4,272.1 285.3,262.1 284.9,255.7C284.5,249.3 282.9,235.2 287.0,231.9C291.1,228.6 305.3,231.6 313.6,232.6C321.9,233.6 335.9,235.6 345.1,238.9C354.3,242.2 374.3,252.1 378.0,255.7C381.7,259.3 373.4,261.3 371.0,264.1Z"], ["Deltoides anterior", "Deltoides anterior (Frente)", "M203.0,198.3C208.9,197.2 228.3,190.0 224.7,197.6C221.1,205.2 187.1,241.7 177.8,251.5C168.5,261.3 164.6,262.9 159.6,266.2C154.6,269.5 144.3,277.2 142.8,274.7C141.3,272.1 146.0,256.2 149.1,248.7C152.2,241.2 159.6,228.3 164.5,222.1C169.4,215.9 177.9,208.7 183.4,205.3C188.9,201.9 197.1,199.4 203.0,198.3Z"], ["Deltoides anterior", "Deltoides anterior (Frente)", "M375.2,205.3C380.7,208.7 389.2,215.9 394.1,222.1C399.0,228.3 406.4,241.2 409.5,248.7C412.6,256.2 417.3,272.1 415.8,274.7C414.3,277.2 404.0,269.5 399.0,266.2C394.0,262.9 390.1,261.3 380.8,251.5C371.5,241.7 337.5,205.2 333.9,197.6C330.3,190.0 349.7,197.2 355.6,198.3C361.5,199.4 369.7,201.9 375.2,205.3Z"], ["Deltoides lateral", "Deltoides lateral (Frente)", "M197.4,198.3C198.0,199.5 184.3,201.2 179.2,204.6C174.1,208.0 166.4,215.9 161.7,222.1C157.0,228.3 149.5,240.1 146.3,248.0C143.1,255.9 141.2,271.9 139.3,277.5C137.4,283.0 135.0,287.0 133.0,286.6C131.0,286.2 126.8,279.1 125.3,274.7C123.8,270.2 122.4,262.4 122.5,255.7C122.6,249.0 123.9,234.3 126.0,227.7C128.1,221.1 132.7,213.6 137.2,209.5C141.7,205.4 152.1,200.9 157.5,199.0C162.9,197.1 169.3,196.3 175.0,196.2C180.7,196.1 196.8,197.1 197.4,198.3Z"], ["Deltoides lateral", "Deltoides lateral (Frente)", "M383.6,196.2C389.3,196.3 395.7,197.1 401.1,199.0C406.5,200.9 416.9,205.4 421.4,209.5C425.9,213.6 430.5,221.1 432.6,227.7C434.7,234.3 436.0,249.0 436.1,255.7C436.2,262.4 434.8,270.2 433.3,274.7C431.8,279.1 427.6,286.2 425.6,286.6C423.6,287.0 421.2,283.0 419.3,277.5C417.4,271.9 415.5,255.9 412.3,248.0C409.1,240.1 401.6,228.3 396.9,222.1C392.2,215.9 384.5,208.0 379.4,204.6C374.3,201.2 360.6,199.5 361.2,198.3C361.8,197.1 377.9,196.1 383.6,196.2Z"], ["Bíceps", "Cabeza corta del bíceps (Frente)", "M170.1,266.9C173.8,266.2 176.1,266.5 177.1,270.4C178.1,274.4 178.3,287.4 177.1,294.3C175.9,301.2 171.9,312.2 168.7,318.8C165.5,325.4 159.3,334.3 154.7,340.5C150.1,346.7 141.2,357.3 136.5,362.2C131.8,367.1 124.0,376.5 121.8,374.8C119.6,373.1 120.2,358.3 121.1,350.3C122.0,342.3 125.8,327.6 128.1,318.8C130.4,310.0 133.9,294.9 137.2,288.7C140.5,282.5 146.5,278.5 151.2,275.4C155.9,272.2 166.4,267.6 170.1,266.9Z"], ["Bíceps", "Cabeza corta del bíceps (Frente)", "M407.4,275.4C412.1,278.5 418.1,282.5 421.4,288.7C424.7,294.9 428.2,310.0 430.5,318.8C432.8,327.6 436.6,342.3 437.5,350.3C438.4,358.3 439.0,373.1 436.8,374.8C434.6,376.5 426.8,367.1 422.1,362.2C417.4,357.3 408.5,346.7 403.9,340.5C399.3,334.3 393.1,325.4 389.9,318.8C386.7,312.2 382.7,301.2 381.5,294.3C380.3,287.4 380.5,274.4 381.5,270.4C382.5,266.5 384.8,266.2 388.5,266.9C392.2,267.6 402.7,272.2 407.4,275.4Z"], ["Bíceps", "Cabeza larga del bíceps (Frente)", "M134.4,290.1C134.5,296.2 127.6,312.7 125.3,322.3C123.0,331.9 119.7,349.7 118.3,357.3C116.9,364.9 116.5,377.5 115.5,375.5C114.5,373.5 112.2,351.9 111.3,343.3C110.4,334.7 108.6,322.6 109.2,315.3C109.8,308.0 113.3,297.3 115.5,292.2C117.7,287.1 121.9,279.9 124.6,279.6C127.3,279.3 134.3,284.0 134.4,290.1Z"], ["Bíceps", "Cabeza larga del bíceps (Frente)", "M434.0,279.6C436.7,279.9 440.9,287.1 443.1,292.2C445.3,297.3 448.8,308.0 449.4,315.3C450.0,322.6 448.2,334.7 447.3,343.3C446.4,351.9 444.1,373.5 443.1,375.5C442.1,377.5 441.7,364.9 440.3,357.3C438.9,349.7 435.6,331.9 433.3,322.3C431.0,312.7 424.1,296.2 424.2,290.1C424.3,284.0 431.3,279.3 434.0,279.6Z"], ["Antebrazos", "Extensores (Frente)", "M107.1,323.7C110.1,323.9 111.5,336.9 112.7,344.7C113.9,352.5 115.4,370.0 115.5,378.3C115.6,386.7 114.9,394.9 113.4,402.9C111.9,410.9 107.7,424.9 105.0,434.4C102.3,443.9 96.7,462.9 94.5,469.4C92.3,475.9 91.9,478.9 89.6,479.9C87.3,480.9 80.7,479.9 78.4,476.4C76.1,472.9 74.2,464.4 73.5,455.4C72.8,446.4 72.5,424.9 73.5,413.4C74.5,401.9 77.9,384.9 80.5,374.8C83.1,364.8 87.9,350.6 91.7,343.3C95.5,336.0 104.1,323.5 107.1,323.7Z"], ["Antebrazos", "Extensores (Frente)", "M466.9,343.3C470.7,350.6 475.5,364.8 478.1,374.8C480.7,384.9 484.1,401.9 485.1,413.4C486.1,424.9 485.8,446.4 485.1,455.4C484.4,464.4 482.5,472.9 480.2,476.4C477.9,479.9 471.3,480.9 469.0,479.9C466.7,478.9 466.3,475.9 464.1,469.4C461.9,462.9 456.3,443.9 453.6,434.4C450.9,424.9 446.7,410.9 445.2,402.9C443.7,394.9 443.0,386.7 443.1,378.3C443.2,370.0 444.7,352.5 445.9,344.7C447.1,336.9 448.5,323.9 451.5,323.7C454.5,323.5 463.1,336.0 466.9,343.3Z"], ["Antebrazos", "Flexores (Frente)", "M146.3,355.2C148.0,355.4 147.0,371.0 145.6,378.3C144.2,385.7 140.2,398.4 136.5,406.4C132.8,414.4 124.5,426.4 119.7,434.4C114.9,442.4 106.7,456.2 102.9,462.4C99.1,468.6 92.7,481.1 93.1,477.8C93.5,474.5 102.3,449.7 105.7,439.3C109.1,428.9 114.9,412.7 116.9,405.0C118.9,397.3 117.3,389.4 119.7,385.4C122.1,381.3 129.9,381.2 133.7,376.9C137.5,372.6 144.6,355.0 146.3,355.2Z"], ["Antebrazos", "Flexores (Frente)", "M424.9,376.9C428.7,381.2 436.5,381.3 438.9,385.4C441.3,389.4 439.7,397.3 441.7,405.0C443.7,412.7 449.5,428.9 452.9,439.3C456.3,449.7 465.1,474.5 465.5,477.8C465.9,481.1 459.5,468.6 455.7,462.4C451.9,456.2 443.7,442.4 438.9,434.4C434.1,426.4 425.8,414.4 422.1,406.4C418.4,398.4 414.4,385.7 413.0,378.3C411.6,371.0 410.6,355.4 412.3,355.2C414.0,355.0 421.1,372.6 424.9,376.9Z"], ["Abdominales", "Superior 1 (Frente)", "M231.7,296.4C236.8,292.5 260.4,286.4 266.0,285.2C271.6,284.0 270.0,285.7 270.9,288.0C271.8,290.3 273.0,298.2 272.3,301.3C271.6,304.4 271.5,307.3 266.0,309.7C260.5,312.1 238.9,317.7 233.8,318.1C228.7,318.5 230.6,315.6 230.3,312.5C230.0,309.4 226.6,300.3 231.7,296.4Z"], ["Abdominales", "Superior 1 (Frente)", "M328.3,312.5C328.0,315.6 329.9,318.5 324.8,318.1C319.7,317.7 298.1,312.1 292.6,309.7C287.1,307.3 287.0,304.4 286.3,301.3C285.6,298.2 286.8,290.3 287.7,288.0C288.6,285.7 287.0,284.0 292.6,285.2C298.2,286.4 321.8,292.5 326.9,296.4C332.0,300.3 328.6,309.4 328.3,312.5Z"], ["Abdominales", "Superior 2 (Frente)", "M231.0,326.5C236.1,322.4 262.7,313.5 268.8,312.5C274.9,311.5 273.0,317.1 273.7,319.5C274.4,321.9 275.0,327.1 273.7,329.3C272.4,331.5 270.4,333.2 264.6,334.9C258.8,336.6 237.9,342.4 233.1,341.2C228.3,340.0 225.9,330.6 231.0,326.5Z"], ["Abdominales", "Superior 2 (Frente)", "M325.5,341.2C320.7,342.4 299.8,336.6 294.0,334.9C288.2,333.2 286.2,331.5 284.9,329.3C283.6,327.1 284.2,321.9 284.9,319.5C285.6,317.1 283.7,311.5 289.8,312.5C295.9,313.5 322.5,322.4 327.6,326.5C332.7,330.6 330.3,340.0 325.5,341.2Z"], ["Abdominales", "Medio 1 (Frente)", "M231.0,351.0C236.1,346.8 261.4,342.7 267.4,342.6C273.4,342.5 272.2,347.5 273.0,350.3C273.8,353.1 274.2,359.6 273.0,362.2C271.8,364.8 270.5,367.1 264.6,368.5C258.7,369.9 236.5,374.5 231.7,372.0C226.9,369.5 225.9,355.2 231.0,351.0Z"], ["Abdominales", "Medio 1 (Frente)", "M326.9,372.0C322.1,374.5 299.9,369.9 294.0,368.5C288.1,367.1 286.8,364.8 285.6,362.2C284.4,359.6 284.8,353.1 285.6,350.3C286.4,347.5 285.2,342.5 291.2,342.6C297.2,342.7 322.5,346.8 327.6,351.0C332.7,355.2 331.7,369.5 326.9,372.0Z"], ["Abdominales", "Medio 2 (Frente)", "M231.7,385.4C237.7,381.8 267.7,380.2 273.7,383.3C279.7,386.3 279.7,402.9 273.7,406.4C267.7,409.9 237.7,410.8 231.7,407.8C225.7,404.8 225.7,388.9 231.7,385.4Z"], ["Abdominales", "Medio 2 (Frente)", "M326.9,407.8C320.9,410.8 290.9,409.9 284.9,406.4C278.9,402.9 278.9,386.3 284.9,383.3C290.9,380.2 320.9,381.8 326.9,385.4C332.9,388.9 332.9,404.8 326.9,407.8Z"], ["Abdominales", "Inferior (Frente)", "M233.1,416.2C239.0,413.6 268.9,403.3 275.1,416.2C281.3,429.1 278.6,494.6 276.5,506.6C274.4,518.6 264.6,503.4 260.4,500.3C256.2,497.2 250.3,490.8 247.1,484.8C243.9,478.8 239.9,465.4 238.0,458.2C236.1,451.0 234.5,440.4 233.8,434.4C233.1,428.4 227.2,418.8 233.1,416.2Z"], ["Abdominales", "Inferior (Frente)", "M324.8,434.4C324.1,440.4 322.5,451.0 320.6,458.2C318.7,465.4 314.7,478.8 311.5,484.8C308.3,490.8 302.4,497.2 298.2,500.3C294.0,503.4 284.2,518.6 282.1,506.6C280.0,494.6 277.3,429.1 283.5,416.2C289.7,403.3 319.6,413.6 325.5,416.2C331.4,418.8 325.5,428.4 324.8,434.4Z"], ["Oblicuos", "Oblicuo superior (Frente)", "M200.9,284.5C205.0,283.1 220.3,293.1 224.0,298.5C227.7,303.9 226.3,306.9 226.8,322.3C227.3,337.7 229.9,395.6 227.5,406.4C225.1,417.2 213.9,401.4 210.0,398.0C206.1,394.6 202.1,390.4 200.2,382.6C198.3,374.7 197.4,353.9 196.7,343.3C196.0,332.7 194.7,316.7 195.3,308.3C195.9,299.9 196.8,285.9 200.9,284.5Z"], ["Oblicuos", "Oblicuo superior (Frente)", "M363.3,308.3C363.9,316.7 362.6,332.7 361.9,343.3C361.2,353.9 360.3,374.7 358.4,382.6C356.5,390.4 352.5,394.6 348.6,398.0C344.7,401.4 333.5,417.2 331.1,406.4C328.7,395.6 331.3,337.7 331.8,322.3C332.3,306.9 330.9,303.9 334.6,298.5C338.3,293.1 353.6,283.1 357.7,284.5C361.8,285.9 362.7,299.9 363.3,308.3Z"], ["Oblicuos", "Oblicuo inferior (Frente)", "M203.7,388.9C207.1,389.1 221.1,402.7 224.7,409.2C228.3,415.7 227.9,427.5 228.9,434.4C229.9,441.3 233.3,455.7 231.7,457.5C230.1,459.3 221.5,451.1 217.7,447.0C213.9,442.9 207.5,434.4 205.1,428.8C202.7,423.2 201.1,413.5 200.9,407.8C200.7,402.1 200.3,388.7 203.7,388.9Z"], ["Oblicuos", "Oblicuo inferior (Frente)", "M357.7,407.8C357.5,413.5 355.9,423.2 353.5,428.8C351.1,434.4 344.7,442.9 340.9,447.0C337.1,451.1 328.5,459.3 326.9,457.5C325.3,455.7 328.7,441.3 329.7,434.4C330.7,427.5 330.3,415.7 333.9,409.2C337.5,402.7 351.5,389.1 354.9,388.9C358.3,388.7 357.9,402.1 357.7,407.8Z"], ["Dorsales", "Dorsal (frente) (Frente)", "M180.6,273.3C182.7,269.4 193.0,276.7 194.6,281.7C196.2,286.7 191.9,299.0 191.8,308.3C191.7,317.6 193.1,337.3 193.9,346.8C194.7,356.3 198.5,375.3 197.4,374.8C196.3,374.3 188.7,352.8 186.2,343.3C183.7,333.8 180.7,318.3 179.9,308.3C179.1,298.3 178.5,277.1 180.6,273.3Z"], ["Dorsales", "Dorsal (frente) (Frente)", "M378.7,308.3C377.9,318.3 374.9,333.8 372.4,343.3C369.9,352.8 362.3,374.3 361.2,374.8C360.1,375.3 363.9,356.3 364.7,346.8C365.5,337.3 366.9,317.6 366.8,308.3C366.7,299.0 362.4,286.7 364.0,281.7C365.6,276.7 375.9,269.4 378.0,273.3C380.1,277.1 379.5,298.3 378.7,308.3Z"], ["Trapecios", "Trapecio (frente) (Frente)", "M242.9,158.3C244.3,160.8 241.0,175.9 239.4,180.8C237.8,185.7 238.3,191.1 231.7,192.7C225.1,194.3 196.3,194.3 193.2,192.0C190.1,189.7 204.8,180.7 210.0,176.6C215.2,172.5 224.9,165.9 229.6,163.2C234.3,160.6 241.5,155.8 242.9,158.3Z"], ["Trapecios", "Trapecio (frente) (Frente)", "M329.0,163.2C333.7,165.9 343.4,172.5 348.6,176.6C353.8,180.7 368.5,189.7 365.4,192.0C362.3,194.3 333.5,194.3 326.9,192.7C320.3,191.1 320.8,185.7 319.2,180.8C317.6,175.9 314.3,160.8 315.7,158.3C317.1,155.8 324.3,160.6 329.0,163.2Z"], ["Cuello", "Cuello (Frente)", "M245.7,145.0C248.0,143.8 255.8,160.7 259.7,168.2C263.6,175.6 273.9,193.3 273.0,196.9C272.1,200.5 257.6,196.3 253.4,193.4C249.2,190.5 244.7,183.5 243.6,176.6C242.5,169.7 243.4,146.2 245.7,145.0Z"], ["Cuello", "Cuello (Frente)", "M315.0,176.6C313.9,183.5 309.4,190.5 305.2,193.4C301.0,196.3 286.5,200.5 285.6,196.9C284.7,193.3 295.0,175.6 298.9,168.2C302.8,160.7 310.6,143.8 312.9,145.0C315.2,146.2 316.1,169.7 315.0,176.6Z"], ["Cuádriceps", "Recto femoral (Frente)", "M193.2,546.5C197.9,542.3 207.7,544.6 211.4,548.6C215.1,552.6 218.1,565.8 219.1,574.5C220.1,583.2 219.8,600.0 218.4,609.6C217.0,619.1 212.7,632.5 209.3,641.1C205.9,649.7 198.4,669.3 194.6,669.8C190.8,670.3 185.2,653.2 182.7,644.6C180.2,636.0 177.7,619.1 177.1,609.6C176.5,600.0 176.2,587.0 178.5,578.0C180.8,569.0 188.5,550.7 193.2,546.5Z"], ["Cuádriceps", "Recto femoral (Frente)", "M380.1,578.0C382.4,587.0 382.1,600.0 381.5,609.6C380.9,619.1 378.4,636.0 375.9,644.6C373.4,653.2 367.8,670.3 364.0,669.8C360.2,669.3 352.7,649.7 349.3,641.1C345.9,632.5 341.6,619.1 340.2,609.6C338.8,600.0 338.5,583.2 339.5,574.5C340.5,565.8 343.5,552.6 347.2,548.6C350.9,544.6 360.7,542.3 365.4,546.5C370.1,550.7 377.8,569.0 380.1,578.0Z"], ["Cuádriceps", "Vasto externo (Frente)", "M175.0,554.9C175.8,557.1 174.3,572.7 174.3,581.5C174.3,590.3 174.2,607.1 175.0,616.6C175.8,626.1 177.9,640.2 179.9,648.1C181.9,656.0 188.5,667.0 189.0,671.9C189.5,676.8 185.6,680.8 183.4,682.4C181.2,684.0 175.9,685.5 173.6,683.1C171.3,680.7 168.7,674.1 167.3,665.6C165.9,657.1 164.2,634.6 163.8,623.6C163.4,612.6 163.8,596.7 164.5,588.5C165.2,580.3 167.2,570.9 168.7,566.1C170.2,561.3 174.2,552.7 175.0,554.9Z"], ["Cuádriceps", "Vasto externo (Frente)", "M389.9,566.1C391.4,570.9 393.4,580.3 394.1,588.5C394.8,596.7 395.2,612.6 394.8,623.6C394.4,634.6 392.7,657.1 391.3,665.6C389.9,674.1 387.3,680.7 385.0,683.1C382.7,685.5 377.4,684.0 375.2,682.4C373.0,680.8 369.1,676.8 369.6,671.9C370.1,667.0 376.7,656.0 378.7,648.1C380.7,640.2 382.8,626.1 383.6,616.6C384.4,607.1 384.3,590.3 384.3,581.5C384.3,572.7 382.8,557.1 383.6,554.9C384.4,552.7 388.4,561.3 389.9,566.1Z"], ["Cuádriceps", "Vasto interno (Frente)", "M219.1,615.2C221.5,612.7 223.0,629.9 224.0,637.6C225.0,645.3 226.3,661.1 226.1,669.1C225.9,677.1 224.4,687.4 222.6,693.6C220.8,699.8 216.3,711.4 213.5,712.6C210.7,713.8 205.4,706.2 203.0,702.0C200.6,697.8 196.1,689.8 196.7,683.1C197.3,676.4 204.0,664.8 207.2,655.1C210.4,645.4 216.7,617.7 219.1,615.2Z"], ["Cuádriceps", "Vasto interno (Frente)", "M351.4,655.1C354.6,664.8 361.3,676.4 361.9,683.1C362.5,689.8 358.0,697.8 355.6,702.0C353.2,706.2 347.9,713.8 345.1,712.6C342.3,711.4 337.8,699.8 336.0,693.6C334.2,687.4 332.7,677.1 332.5,669.1C332.3,661.1 333.6,645.3 334.6,637.6C335.6,629.9 337.1,612.7 339.5,615.2C341.9,617.7 348.2,645.4 351.4,655.1Z"], ["Aductores", "Aductor (Frente)", "M264.6,531.1C266.5,532.8 267.7,545.3 267.4,553.5C267.1,561.7 265.1,578.5 262.5,588.5C259.9,598.5 252.7,613.8 249.2,623.6C245.7,633.4 240.5,651.0 238.0,657.2C235.5,663.4 232.6,669.8 231.7,667.0C230.8,664.2 230.5,646.8 231.7,637.6C232.9,628.4 237.9,612.6 240.1,602.6C242.3,592.5 245.1,576.2 247.1,567.5C249.1,558.8 251.6,546.8 254.1,541.6C256.6,536.4 262.7,529.4 264.6,531.1Z"], ["Aductores", "Aductor (Frente)", "M304.5,541.6C307.0,546.8 309.5,558.8 311.5,567.5C313.5,576.2 316.3,592.5 318.5,602.6C320.7,612.6 325.7,628.4 326.9,637.6C328.1,646.8 327.8,664.2 326.9,667.0C326.0,669.8 323.1,663.4 320.6,657.2C318.1,651.0 312.9,633.4 309.4,623.6C305.9,613.8 298.7,598.5 296.1,588.5C293.5,578.5 291.5,561.7 291.2,553.5C290.9,545.3 292.1,532.8 294.0,531.1C295.9,529.4 302.0,536.4 304.5,541.6Z"], ["Tibial", "Tibial (Frente)", "M163.8,763.7C165.8,765.6 167.5,774.7 168.7,784.7C169.9,794.7 171.7,817.7 172.2,833.8C172.7,849.8 173.0,882.6 172.2,896.8C171.4,911.0 168.5,928.0 166.6,933.3C164.7,938.5 161.2,940.5 158.9,933.3C156.6,926.0 152.5,898.0 150.5,882.8C148.5,867.6 145.4,839.8 144.9,826.8C144.4,813.7 145.6,799.6 147.0,791.7C148.4,783.8 152.3,775.4 154.7,771.4C157.1,767.4 161.8,761.8 163.8,763.7Z"], ["Tibial", "Tibial (Frente)", "M403.9,771.4C406.3,775.4 410.2,783.8 411.6,791.7C413.0,799.6 414.2,813.7 413.7,826.8C413.2,839.8 410.1,867.6 408.1,882.8C406.1,898.0 402.0,926.0 399.7,933.3C397.4,940.5 393.9,938.5 392.0,933.3C390.1,928.0 387.2,911.0 386.4,896.8C385.6,882.6 385.9,849.8 386.4,833.8C386.9,817.7 388.7,794.7 389.9,784.7C391.1,774.7 392.8,765.6 394.8,763.7C396.8,761.8 401.5,767.4 403.9,771.4Z"], ["Pantorrillas", "Gemelo (frente) (Frente)", "M218.4,751.1C220.5,751.1 223.5,774.9 224.7,784.7C225.9,794.5 227.4,811.2 226.8,819.8C226.2,828.3 223.1,838.3 220.5,844.3C217.9,850.3 211.1,856.3 208.6,861.8C206.1,867.3 205.0,873.6 203.0,882.8C201.0,892.0 196.2,927.2 194.6,926.2C193.0,925.2 191.4,890.0 191.8,875.8C192.2,861.6 194.8,839.8 197.4,826.8C200.0,813.7 207.0,795.5 210.0,784.7C213.0,773.9 216.3,751.1 218.4,751.1Z"], ["Pantorrillas", "Gemelo (frente) (Frente)", "M348.6,784.7C351.6,795.5 358.6,813.7 361.2,826.8C363.8,839.8 366.4,861.6 366.8,875.8C367.2,890.0 365.6,925.2 364.0,926.2C362.4,927.2 357.6,892.0 355.6,882.8C353.6,873.6 352.5,867.3 350.0,861.8C347.5,856.3 340.7,850.3 338.1,844.3C335.5,838.3 332.4,828.3 331.8,819.8C331.2,811.2 332.7,794.5 333.9,784.7C335.1,774.9 338.1,751.1 340.2,751.1C342.3,751.1 345.6,773.9 348.6,784.7Z"], ["Pies", "Pie (Frente)", "M155.4,958.5C162.3,955.0 176.2,958.7 182.0,959.9C187.8,961.1 193.9,961.1 196.0,966.9C198.1,972.7 199.5,994.7 196.7,1000.5C193.9,1006.3 181.5,1004.9 176.4,1007.5C171.3,1010.1 170.0,1017.4 161.0,1018.7C152.0,1020.0 120.1,1018.4 113.4,1016.6C106.7,1014.8 111.2,1010.7 114.1,1006.1C117.0,1001.5 127.8,991.2 133.7,984.4C139.6,977.6 148.5,962.0 155.4,958.5Z"], ["Pies", "Pie (Frente)", "M424.9,984.4C430.8,991.2 441.6,1001.5 444.5,1006.1C447.4,1010.7 451.9,1014.8 445.2,1016.6C438.5,1018.4 406.6,1020.0 397.6,1018.7C388.6,1017.4 387.3,1010.1 382.2,1007.5C377.1,1004.9 364.7,1006.3 361.9,1000.5C359.1,994.7 360.5,972.7 362.6,966.9C364.7,961.1 370.8,961.1 376.6,959.9C382.4,958.7 396.3,955.0 403.2,958.5C410.1,962.0 419.0,977.6 424.9,984.4Z"], ["Cuello", "Cuello (Espalda)", "M878.5,111.4C883.3,109.1 899.8,109.3 903.0,111.4C906.2,113.5 902.4,121.5 900.9,126.1C899.4,130.7 896.2,139.5 892.5,143.6C888.8,147.7 880.2,152.4 875.0,154.8C869.8,157.2 857.3,161.4 856.1,160.4C854.9,159.4 864.7,152.5 866.6,147.8C868.5,143.1 867.7,132.7 869.4,127.5C871.1,122.3 873.7,113.7 878.5,111.4Z"], ["Cuello", "Cuello (Espalda)", "M945.0,127.5C946.7,132.7 945.9,143.1 947.8,147.8C949.7,152.5 959.5,159.4 958.3,160.4C957.1,161.4 944.6,157.2 939.4,154.8C934.2,152.4 925.6,147.7 921.9,143.6C918.2,139.5 915.0,130.7 913.5,126.1C912.0,121.5 908.2,113.5 911.4,111.4C914.6,109.3 931.1,109.1 935.9,111.4C940.7,113.7 943.3,122.3 945.0,127.5Z"], ["Trapecios", "Trapecio superior (Espalda)", "M873.6,161.8C881.5,158.2 888.3,152.9 892.5,149.2C896.7,145.5 901.2,132.2 903.0,135.9C904.8,139.6 904.8,165.6 905.1,175.2C905.4,184.8 911.6,198.7 905.1,203.2C898.6,207.7 867.9,207.3 859.6,206.7C851.3,206.1 851.6,201.0 847.0,199.0C842.4,197.0 833.0,193.8 827.4,192.7C821.8,191.6 806.4,193.9 807.8,191.3C809.2,188.7 827.8,178.7 837.2,174.5C846.6,170.3 865.7,165.5 873.6,161.8Z"], ["Trapecios", "Trapecio superior (Espalda)", "M977.2,174.5C986.6,178.7 1005.2,188.7 1006.6,191.3C1008.0,193.9 992.6,191.6 987.0,192.7C981.4,193.8 972.0,197.0 967.4,199.0C962.8,201.0 963.1,206.1 954.8,206.7C946.5,207.3 915.8,207.7 909.3,203.2C902.8,198.7 909.0,184.8 909.3,175.2C909.6,165.6 909.6,139.6 911.4,135.9C913.2,132.2 917.7,145.5 921.9,149.2C926.1,152.9 932.9,158.2 940.8,161.8C948.7,165.5 967.8,170.3 977.2,174.5Z"], ["Trapecios", "Trapecio medio e inferior (Espalda)", "M858.9,210.9C865.3,207.1 898.5,197.6 905.1,206.0C911.7,214.4 905.1,252.3 905.1,269.7C905.1,287.2 906.5,318.5 905.1,327.9C903.7,337.3 899.0,337.9 895.3,335.6C891.6,333.3 883.9,318.2 879.2,311.8C874.5,305.4 866.2,295.2 862.4,290.8C858.6,286.4 853.1,286.3 852.6,281.0C852.1,275.7 857.8,260.5 858.9,253.6C860.0,246.7 860.3,238.7 860.3,232.6C860.3,226.5 852.5,214.7 858.9,210.9Z"], ["Trapecios", "Trapecio medio e inferior (Espalda)", "M954.1,232.6C954.1,238.7 954.4,246.7 955.5,253.6C956.6,260.5 962.3,275.7 961.8,281.0C961.3,286.3 955.8,286.4 952.0,290.8C948.2,295.2 939.9,305.4 935.2,311.8C930.5,318.2 922.8,333.3 919.1,335.6C915.4,337.9 910.7,337.3 909.3,327.9C907.9,318.5 909.3,287.2 909.3,269.7C909.3,252.3 902.7,214.4 909.3,206.0C915.9,197.6 949.1,207.1 955.5,210.9C961.9,214.7 954.1,226.5 954.1,232.6Z"], ["Deltoides posterior", "Deltoides posterior (Espalda)", "M794.5,196.9C802.1,196.4 807.3,199.4 813.4,201.1C819.5,202.8 836.4,206.0 837.2,208.8C838.0,211.6 824.6,216.7 819.0,220.7C813.4,224.7 803.8,232.3 798.0,236.8C792.2,241.3 784.2,248.2 778.4,252.2C772.6,256.2 762.8,261.6 757.4,264.8C752.0,268.0 743.1,277.0 740.6,274.7C738.1,272.3 739.2,256.4 739.9,248.7C740.6,241.0 742.6,227.0 745.5,220.7C748.4,214.4 753.2,208.0 760.2,204.6C767.2,201.2 786.9,197.4 794.5,196.9Z"], ["Deltoides posterior", "Deltoides posterior (Espalda)", "M1054.2,204.6C1061.2,208.0 1066.0,214.4 1068.9,220.7C1071.8,227.0 1073.8,241.0 1074.5,248.7C1075.2,256.4 1076.3,272.3 1073.8,274.7C1071.3,277.0 1062.4,268.0 1057.0,264.8C1051.6,261.6 1041.8,256.2 1036.0,252.2C1030.2,248.2 1022.2,241.3 1016.4,236.8C1010.6,232.3 1001.0,224.7 995.4,220.7C989.8,216.7 976.4,211.6 977.2,208.8C978.0,206.0 994.9,202.8 1001.0,201.1C1007.1,199.4 1012.3,196.4 1019.9,196.9C1027.5,197.4 1047.2,201.2 1054.2,204.6Z"], ["Hombros (general)", "Rotadores (Espalda)", "M837.9,212.3C840.4,214.0 839.7,226.2 840.0,234.7C840.3,243.2 841.7,267.2 840.0,271.8C838.3,276.5 832.8,271.4 828.1,266.9C823.4,262.4 807.9,246.6 807.1,240.3C806.3,234.0 818.1,226.8 822.5,222.8C826.9,218.8 835.4,210.6 837.9,212.3Z"], ["Hombros (general)", "Rotadores (Espalda)", "M991.9,222.8C996.3,226.8 1008.1,234.0 1007.3,240.3C1006.5,246.6 991.0,262.4 986.3,266.9C981.6,271.4 976.1,276.5 974.4,271.8C972.7,267.2 974.1,243.2 974.4,234.7C974.7,226.2 974.0,214.0 976.5,212.3C979.0,210.6 987.5,218.8 991.9,222.8Z"], ["Tríceps", "Cabeza larga del tríceps (Espalda)", "M774.9,256.4C779.3,255.9 790.5,265.7 793.8,271.1C797.1,276.6 798.1,288.1 798.0,294.3C797.9,300.5 795.7,310.8 793.1,314.6C790.5,318.4 783.1,319.0 779.8,320.9C776.5,322.8 772.3,329.2 770.0,327.9C767.7,326.6 765.4,316.6 763.7,311.8C762.0,307.0 758.2,299.6 758.1,294.3C758.0,289.0 760.6,280.1 763.0,274.7C765.4,269.2 770.5,256.9 774.9,256.4Z"], ["Tríceps", "Cabeza larga del tríceps (Espalda)", "M1051.4,274.7C1053.8,280.1 1056.4,289.0 1056.3,294.3C1056.2,299.6 1052.4,307.0 1050.7,311.8C1049.0,316.6 1046.7,326.6 1044.4,327.9C1042.1,329.2 1037.9,322.8 1034.6,320.9C1031.3,319.0 1023.9,318.4 1021.3,314.6C1018.7,310.8 1016.5,300.5 1016.4,294.3C1016.3,288.1 1017.3,276.6 1020.6,271.1C1023.9,265.7 1035.1,255.9 1039.5,256.4C1043.9,256.9 1049.0,269.2 1051.4,274.7Z"], ["Tríceps", "Cabeza lateral del tríceps (Espalda)", "M758.1,267.6C759.7,271.4 757.4,294.7 756.0,301.3C754.6,307.9 750.9,308.9 748.3,313.9C745.7,318.9 740.6,331.1 737.8,336.3C735.0,341.5 730.4,350.3 728.7,350.3C727.0,350.3 725.6,342.3 725.9,336.3C726.2,330.3 729.5,315.3 730.8,308.3C732.1,301.3 733.0,292.1 735.0,287.3C737.0,282.5 741.5,277.5 744.8,274.7C748.1,271.8 756.5,263.8 758.1,267.6Z"], ["Tríceps", "Cabeza lateral del tríceps (Espalda)", "M1069.6,274.7C1072.9,277.5 1077.4,282.5 1079.4,287.3C1081.4,292.1 1082.3,301.3 1083.6,308.3C1084.9,315.3 1088.2,330.3 1088.5,336.3C1088.8,342.3 1087.4,350.3 1085.7,350.3C1084.0,350.3 1079.4,341.5 1076.6,336.3C1073.8,331.1 1068.7,318.9 1066.1,313.9C1063.5,308.9 1059.8,307.9 1058.4,301.3C1057.0,294.7 1054.7,271.4 1056.3,267.6C1057.9,263.8 1066.3,271.8 1069.6,274.7Z"], ["Tríceps", "Cabeza medial del tríceps (Espalda)", "M795.2,317.4C797.2,318.2 788.6,331.3 784.7,336.3C780.8,341.3 771.7,349.3 767.9,352.4C764.1,355.5 758.7,359.7 758.1,358.0C757.5,356.3 761.9,344.4 763.7,340.5C765.5,336.6 766.2,334.0 770.7,330.7C775.2,327.4 793.2,316.6 795.2,317.4Z"], ["Tríceps", "Cabeza medial del tríceps (Espalda)", "M1043.7,330.7C1048.2,334.0 1048.9,336.6 1050.7,340.5C1052.5,344.4 1056.9,356.3 1056.3,358.0C1055.7,359.7 1050.3,355.5 1046.5,352.4C1042.7,349.3 1033.6,341.3 1029.7,336.3C1025.8,331.3 1017.2,318.2 1019.2,317.4C1021.2,316.6 1039.2,327.4 1043.7,330.7Z"], ["Antebrazos", "Extensores (espalda) (Espalda)", "M723.8,348.2C726.2,349.5 727.7,362.5 725.9,367.1C724.1,371.7 715.1,376.3 711.2,380.4C707.3,384.6 701.3,391.2 698.6,395.9C695.9,400.6 693.8,406.9 692.3,413.4C690.8,419.9 688.9,440.2 688.1,441.4C687.3,442.6 686.4,428.3 686.7,421.8C687.0,415.3 688.7,402.6 690.2,395.9C691.7,389.2 694.5,380.2 697.2,374.8C699.9,369.4 705.3,361.8 709.1,358.0C712.9,354.2 721.4,346.9 723.8,348.2Z"], ["Antebrazos", "Extensores (espalda) (Espalda)", "M1105.3,358.0C1109.1,361.8 1114.5,369.4 1117.2,374.8C1119.9,380.2 1122.7,389.2 1124.2,395.9C1125.7,402.6 1127.4,415.3 1127.7,421.8C1128.0,428.3 1127.1,442.6 1126.3,441.4C1125.5,440.2 1123.6,419.9 1122.1,413.4C1120.6,406.9 1118.5,400.6 1115.8,395.9C1113.1,391.2 1107.1,384.6 1103.2,380.4C1099.3,376.3 1090.3,371.7 1088.5,367.1C1086.7,362.5 1088.2,349.5 1090.6,348.2C1093.0,346.9 1101.5,354.2 1105.3,358.0Z"], ["Antebrazos", "Flexores (espalda) (Espalda)", "M714.0,385.4C717.9,385.6 722.2,413.6 726.6,414.8C731.0,416.0 739.7,398.0 744.8,393.8C749.9,389.6 759.7,383.6 762.3,385.4C764.9,387.2 764.3,399.9 763.0,406.4C761.7,412.9 757.6,423.4 753.2,430.9C748.8,438.4 737.7,451.6 732.2,458.9C726.7,466.2 719.2,476.1 714.7,482.0C710.2,487.9 704.3,498.6 700.7,500.3C697.1,502.0 691.0,500.9 689.5,494.0C688.0,487.0 688.8,463.4 690.2,451.9C691.6,440.4 695.9,422.9 699.3,413.4C702.7,403.9 710.1,385.2 714.0,385.4Z"], ["Antebrazos", "Flexores (espalda) (Espalda)", "M1115.1,413.4C1118.5,422.9 1122.8,440.4 1124.2,451.9C1125.6,463.4 1126.4,487.0 1124.9,494.0C1123.4,500.9 1117.3,502.0 1113.7,500.3C1110.1,498.6 1104.2,487.9 1099.7,482.0C1095.2,476.1 1087.7,466.2 1082.2,458.9C1076.7,451.6 1065.6,438.4 1061.2,430.9C1056.8,423.4 1052.7,412.9 1051.4,406.4C1050.1,399.9 1049.5,387.2 1052.1,385.4C1054.7,383.6 1064.5,389.6 1069.6,393.8C1074.7,398.0 1083.4,416.0 1087.8,414.8C1092.2,413.6 1096.5,385.6 1100.4,385.4C1104.3,385.2 1111.7,403.9 1115.1,413.4Z"], ["Dorsales", "Dorsal ancho (Espalda)", "M782.6,253.6C782.9,248.5 795.3,240.3 801.5,241.0C807.7,241.7 819.0,252.3 826.0,258.5C833.0,264.7 843.4,276.8 850.5,284.5C857.6,292.2 869.6,304.6 875.7,312.5C881.8,320.4 891.1,332.4 893.2,339.8C895.3,347.2 893.0,357.3 890.4,364.3C887.8,371.3 877.7,382.9 875.0,388.9C872.3,394.9 871.7,400.5 871.5,406.4C871.3,412.3 875.5,428.1 873.6,430.2C871.7,432.3 862.7,425.5 858.2,421.1C853.7,416.7 846.6,406.5 842.1,399.4C837.6,392.3 830.9,379.8 826.7,371.3C822.5,362.8 816.5,349.3 812.7,339.8C808.9,330.3 802.0,313.8 800.1,304.8C798.2,295.8 801.9,284.1 799.4,276.8C796.9,269.4 782.3,258.7 782.6,253.6Z"], ["Dorsales", "Dorsal ancho (Espalda)", "M1015.0,276.8C1012.5,284.1 1016.2,295.8 1014.3,304.8C1012.4,313.8 1005.5,330.3 1001.7,339.8C997.9,349.3 991.9,362.8 987.7,371.3C983.5,379.8 976.8,392.3 972.3,399.4C967.8,406.5 960.7,416.7 956.2,421.1C951.7,425.5 942.7,432.3 940.8,430.2C938.9,428.1 943.1,412.3 942.9,406.4C942.7,400.5 942.1,394.9 939.4,388.9C936.7,382.9 926.6,371.3 924.0,364.3C921.4,357.3 919.1,347.2 921.2,339.8C923.3,332.4 932.6,320.4 938.7,312.5C944.8,304.6 956.8,292.2 963.9,284.5C971.0,276.8 981.4,264.7 988.4,258.5C995.4,252.3 1006.7,241.7 1012.9,241.0C1019.1,240.3 1031.5,248.5 1031.8,253.6C1032.1,258.7 1017.5,269.4 1015.0,276.8Z"], ["Zona lumbar", "Zona lumbar (Espalda)", "M896.0,344.7C897.6,340.2 903.1,317.9 904.4,337.7C905.7,357.5 906.8,464.6 905.1,483.4C903.4,502.3 896.4,475.4 892.5,469.4C888.6,463.4 880.4,449.9 877.8,441.4C875.2,432.9 874.3,416.8 874.3,409.9C874.3,403.0 875.1,398.9 877.8,393.1C880.5,387.3 890.6,376.1 893.2,369.2C895.8,362.3 894.4,349.2 896.0,344.7Z"], ["Zona lumbar", "Zona lumbar (Espalda)", "M921.2,369.2C923.8,376.1 933.9,387.3 936.6,393.1C939.3,398.9 940.1,403.0 940.1,409.9C940.1,416.8 939.2,432.9 936.6,441.4C934.0,449.9 925.8,463.4 921.9,469.4C918.0,475.4 911.0,502.3 909.3,483.4C907.6,464.6 908.7,357.5 910.0,337.7C911.3,317.9 916.8,340.2 918.4,344.7C920.0,349.2 918.6,362.3 921.2,369.2Z"], ["Oblicuos", "Oblicuo (espalda) (Espalda)", "M830.2,388.2C832.7,389.3 839.3,401.1 842.1,405.0C844.9,408.9 850.6,413.6 849.8,415.5C849.0,417.4 840.3,416.2 836.5,418.3C832.7,420.4 825.5,430.9 823.2,430.2C820.9,429.5 820.2,418.1 820.4,413.4C820.6,408.7 823.2,400.9 824.6,397.3C826.0,393.7 827.7,387.1 830.2,388.2Z"], ["Oblicuos", "Oblicuo (espalda) (Espalda)", "M989.8,397.3C991.2,400.9 993.8,408.7 994.0,413.4C994.2,418.1 993.5,429.5 991.2,430.2C988.9,430.9 981.7,420.4 977.9,418.3C974.1,416.2 965.4,417.4 964.6,415.5C963.8,413.6 969.5,408.9 972.3,405.0C975.1,401.1 981.7,389.3 984.2,388.2C986.7,387.1 988.4,393.7 989.8,397.3Z"], ["Glúteos", "Glúteo (Espalda)", "M828.8,436.5C833.7,431.4 850.2,431.5 856.8,433.7C863.4,435.9 869.9,446.0 875.0,451.9C880.1,457.8 889.0,468.7 892.5,475.0C896.0,481.3 898.7,489.8 899.5,496.1C900.3,502.3 899.6,512.8 898.1,518.5C896.6,524.2 892.8,531.5 889.0,536.0C885.2,540.5 876.9,547.2 871.5,550.0C866.1,552.8 857.0,555.1 851.2,555.6C845.4,556.1 835.2,555.3 830.9,553.5C826.6,551.7 822.6,549.0 821.1,543.0C819.6,537.0 820.2,522.0 820.4,511.5C820.6,501.0 821.3,480.1 822.5,469.4C823.7,458.7 823.9,441.6 828.8,436.5Z"], ["Glúteos", "Glúteo (Espalda)", "M991.9,469.4C993.1,480.1 993.8,501.0 994.0,511.5C994.2,522.0 994.8,537.0 993.3,543.0C991.8,549.0 987.8,551.7 983.5,553.5C979.2,555.3 969.0,556.1 963.2,555.6C957.4,555.1 948.3,552.8 942.9,550.0C937.5,547.2 929.2,540.5 925.4,536.0C921.6,531.5 917.8,524.2 916.3,518.5C914.8,512.8 914.1,502.3 914.9,496.1C915.7,489.8 918.4,481.3 921.9,475.0C925.4,468.7 934.3,457.8 939.4,451.9C944.5,446.0 951.0,435.9 957.6,433.7C964.2,431.5 980.7,431.4 985.6,436.5C990.5,441.6 990.7,458.7 991.9,469.4Z"], ["Isquiotibiales", "Isquiotibial lateral (Espalda)", "M819.7,580.1C822.8,572.8 831.5,567.5 835.8,565.4C840.1,563.3 846.9,562.1 849.8,565.4C852.7,568.7 855.1,580.2 856.1,588.5C857.1,596.8 857.3,613.6 856.8,623.6C856.3,633.6 854.4,650.2 852.6,658.6C850.8,667.0 847.9,679.0 844.2,682.4C840.5,685.8 830.4,686.8 826.7,682.4C823.0,678.0 820.1,661.0 818.3,651.6C816.5,642.2 813.9,626.8 814.1,616.6C814.3,606.4 816.6,587.4 819.7,580.1Z"], ["Isquiotibiales", "Isquiotibial lateral (Espalda)", "M1000.3,616.6C1000.5,626.8 997.9,642.2 996.1,651.6C994.3,661.0 991.4,678.0 987.7,682.4C984.0,686.8 973.9,685.8 970.2,682.4C966.5,679.0 963.6,667.0 961.8,658.6C960.0,650.2 958.1,633.6 957.6,623.6C957.1,613.6 957.3,596.8 958.3,588.5C959.3,580.2 961.7,568.7 964.6,565.4C967.5,562.1 974.3,563.3 978.6,565.4C982.9,567.5 991.6,572.8 994.7,580.1C997.8,587.4 1000.1,606.4 1000.3,616.6Z"], ["Isquiotibiales", "Isquiotibial medial (Espalda)", "M893.9,546.5C895.9,549.3 896.2,566.5 896.0,574.5C895.8,582.5 894.9,593.5 892.5,602.6C890.1,611.6 882.6,628.6 879.2,637.6C875.8,646.6 871.2,656.6 868.7,665.6C866.2,674.6 864.0,693.3 861.7,700.6C859.4,707.9 855.4,715.0 852.6,716.8C849.8,718.6 843.0,718.1 842.1,713.3C841.2,708.4 843.4,691.9 846.3,683.1C849.2,674.3 858.3,661.1 862.4,651.6C866.5,642.1 872.7,626.6 875.0,616.6C877.3,606.6 877.5,590.3 878.5,581.5C879.5,572.7 879.8,559.9 882.0,554.9C884.2,549.9 891.9,543.7 893.9,546.5Z"], ["Isquiotibiales", "Isquiotibial medial (Espalda)", "M932.4,554.9C934.6,559.9 934.9,572.7 935.9,581.5C936.9,590.3 937.1,606.6 939.4,616.6C941.7,626.6 947.9,642.1 952.0,651.6C956.1,661.1 965.2,674.3 968.1,683.1C971.0,691.9 973.2,708.4 972.3,713.3C971.4,718.1 964.6,718.6 961.8,716.8C959.0,715.0 955.0,707.9 952.7,700.6C950.4,693.3 948.2,674.6 945.7,665.6C943.2,656.6 938.6,646.6 935.2,637.6C931.8,628.6 924.3,611.6 921.9,602.6C919.5,593.5 918.6,582.5 918.4,574.5C918.2,566.5 918.5,549.3 920.5,546.5C922.5,543.7 930.2,549.9 932.4,554.9Z"], ["Isquiotibiales", "Semimembranoso (Espalda)", "M861.7,580.1C864.0,572.9 873.1,557.9 875.0,559.1C876.9,560.3 875.6,580.3 875.0,588.5C874.4,596.7 872.9,608.6 870.8,616.6C868.7,624.6 862.0,645.6 860.3,644.6C858.6,643.6 858.7,618.8 858.9,609.6C859.1,600.3 859.4,587.3 861.7,580.1Z"], ["Isquiotibiales", "Semimembranoso (Espalda)", "M955.5,609.6C955.7,618.8 955.8,643.6 954.1,644.6C952.4,645.6 945.7,624.6 943.6,616.6C941.5,608.6 940.0,596.7 939.4,588.5C938.8,580.3 937.5,560.3 939.4,559.1C941.3,557.9 950.4,572.9 952.7,580.1C955.0,587.3 955.3,600.3 955.5,609.6Z"], ["Isquiotibiales", "Isquiotibial (inferior) (Espalda)", "M819.7,669.1C821.8,671.6 827.8,687.1 828.1,693.6C828.4,700.1 825.4,708.9 821.8,714.7C818.2,720.4 805.2,735.6 802.9,733.6C800.6,731.6 804.2,708.8 805.7,700.6C807.2,692.4 811.4,680.6 813.4,676.1C815.4,671.6 817.6,666.6 819.7,669.1Z"], ["Isquiotibiales", "Isquiotibial (inferior) (Espalda)", "M1001.0,676.1C1003.0,680.6 1007.2,692.4 1008.7,700.6C1010.2,708.8 1013.8,731.6 1011.5,733.6C1009.2,735.6 996.2,720.4 992.6,714.7C989.0,708.9 986.0,700.1 986.3,693.6C986.6,687.1 992.6,671.6 994.7,669.1C996.8,666.6 999.0,671.6 1001.0,676.1Z"], ["Cuádriceps", "Vasto externo (espalda) (Espalda)", "M804.3,559.1C807.0,559.9 809.0,572.3 809.9,581.5C810.8,590.7 810.8,611.6 810.6,623.6C810.4,635.6 809.6,654.6 808.5,665.6C807.4,676.6 804.5,691.8 802.9,700.6C801.3,709.4 798.6,728.3 797.3,727.3C796.0,726.3 795.4,704.4 793.8,693.6C792.2,682.8 787.5,663.6 786.1,651.6C784.7,639.6 783.3,620.4 784.0,609.6C784.7,598.7 788.1,583.1 791.0,575.9C793.9,568.7 801.6,558.3 804.3,559.1Z"], ["Cuádriceps", "Vasto externo (espalda) (Espalda)", "M1023.4,575.9C1026.3,583.1 1029.7,598.7 1030.4,609.6C1031.1,620.4 1029.7,639.6 1028.3,651.6C1026.9,663.6 1022.2,682.8 1020.6,693.6C1019.0,704.4 1018.4,726.3 1017.1,727.3C1015.8,728.3 1013.1,709.4 1011.5,700.6C1009.9,691.8 1007.0,676.6 1005.9,665.6C1004.8,654.6 1004.0,635.6 1003.8,623.6C1003.6,611.6 1003.6,590.7 1004.5,581.5C1005.4,572.3 1007.4,559.9 1010.1,559.1C1012.8,558.3 1020.5,568.7 1023.4,575.9Z"], ["Pantorrillas", "Gemelo lateral (Espalda)", "M808.5,751.1C811.3,754.8 815.1,770.1 817.6,777.7C820.1,785.3 827.7,793.9 826.0,804.3C824.3,814.7 810.7,846.4 805.7,850.6C800.7,854.8 794.8,839.2 791.0,833.8C787.2,828.4 781.0,818.7 779.1,812.7C777.2,806.7 776.5,798.1 777.7,791.7C778.9,785.3 784.6,773.6 787.5,767.9C790.4,762.2 795.0,754.2 798.0,751.8C801.0,749.4 805.7,747.4 808.5,751.1Z"], ["Pantorrillas", "Gemelo lateral (Espalda)", "M1016.4,751.8C1019.4,754.2 1024.0,762.2 1026.9,767.9C1029.8,773.6 1035.5,785.3 1036.7,791.7C1037.9,798.1 1037.2,806.7 1035.3,812.7C1033.4,818.7 1027.2,828.4 1023.4,833.8C1019.6,839.2 1013.7,854.8 1008.7,850.6C1003.7,846.4 990.1,814.7 988.4,804.3C986.7,793.9 994.3,785.3 996.8,777.7C999.3,770.1 1003.1,754.8 1005.9,751.1C1008.7,747.4 1013.4,749.4 1016.4,751.8Z"], ["Pantorrillas", "Gemelo medial (Espalda)", "M842.1,765.1C844.7,760.3 848.0,767.3 849.8,772.1C851.6,776.9 854.1,790.9 854.7,798.7C855.3,806.5 855.6,819.3 854.0,826.8C852.4,834.3 847.0,845.8 843.5,851.3C840.0,856.8 834.0,863.5 829.5,865.3C825.0,867.1 815.2,865.4 812.0,863.9C808.8,862.4 805.9,860.1 807.1,854.8C808.3,849.5 816.9,833.8 820.4,826.8C823.9,819.8 828.5,814.5 831.6,805.7C834.7,796.9 839.5,769.9 842.1,765.1Z"], ["Pantorrillas", "Gemelo medial (Espalda)", "M982.8,805.7C985.9,814.5 990.5,819.8 994.0,826.8C997.5,833.8 1006.1,849.5 1007.3,854.8C1008.5,860.1 1005.6,862.4 1002.4,863.9C999.2,865.4 989.4,867.1 984.9,865.3C980.4,863.5 974.4,856.8 970.9,851.3C967.4,845.8 962.0,834.3 960.4,826.8C958.8,819.3 959.1,806.5 959.7,798.7C960.3,790.9 962.8,776.9 964.6,772.1C966.4,767.3 969.7,760.3 972.3,765.1C974.9,769.9 979.7,796.9 982.8,805.7Z"], ["Pantorrillas", "Sóleo (Espalda)", "M777.7,821.2C778.9,819.1 785.7,833.4 789.6,838.7C793.5,844.0 802.4,850.0 805.0,858.3C807.6,866.6 807.2,883.5 807.8,896.8C808.4,910.1 810.4,949.5 809.2,951.5C808.0,953.5 801.7,922.6 799.4,910.8C797.1,899.0 795.7,877.1 793.1,868.8C790.5,860.5 783.4,859.5 781.2,852.7C779.0,845.9 776.5,823.2 777.7,821.2Z"], ["Pantorrillas", "Sóleo (Espalda)", "M1033.2,852.7C1031.0,859.5 1023.9,860.5 1021.3,868.8C1018.7,877.1 1017.3,899.0 1015.0,910.8C1012.7,922.6 1006.4,953.5 1005.2,951.5C1004.0,949.5 1006.0,910.1 1006.6,896.8C1007.2,883.5 1006.8,866.6 1009.4,858.3C1012.0,850.0 1020.9,844.0 1024.8,838.7C1028.7,833.4 1035.5,819.1 1036.7,821.2C1037.9,823.2 1035.4,845.9 1033.2,852.7Z"], ["Pies", "Pie (espalda) (Espalda)", "M763.7,975.3C769.3,974.9 771.9,977.3 778.4,978.8C784.9,980.3 804.5,982.5 809.2,985.8C813.9,989.1 816.9,998.0 811.3,1001.9C805.7,1005.8 782.7,1011.7 770.0,1013.1C757.3,1014.5 729.4,1013.7 722.4,1011.7C715.4,1009.7 718.6,1003.4 721.0,999.1C723.4,994.8 733.1,985.0 739.2,981.6C745.3,978.2 758.1,975.7 763.7,975.3Z"], ["Pies", "Pie (espalda) (Espalda)", "M1075.2,981.6C1081.3,985.0 1091.0,994.8 1093.4,999.1C1095.8,1003.4 1099.0,1009.7 1092.0,1011.7C1085.0,1013.7 1057.1,1014.5 1044.4,1013.1C1031.7,1011.7 1008.7,1005.8 1003.1,1001.9C997.5,998.0 1000.5,989.1 1005.2,985.8C1009.9,982.5 1029.5,980.3 1036.0,978.8C1042.5,977.3 1045.1,974.9 1050.7,975.3C1056.3,975.7 1069.1,978.2 1075.2,981.6Z"]];
+var MAPCOL={ok:'#22c55e',lo:'#3b6cf0',hi:'#ef4444'};
+function grupoMapa(n){ /* el Excel separa los deltoides; el dashboard los junta en Hombros si no vienen por separado */
+  if(LIM[n]||grupos.indexOf(n)>=0) return n;
+  if(/^Deltoides|^Hombros/.test(n)) return 'Hombros';
+  return n;
+}
+function renderMapa(){
+  var box=document.getElementById('mapa');box.innerHTML='';
+  var data=volSem[S.sem]||{}, key=S.vista;
+  var W=Math.min(box.clientWidth||400,620), s=sv('svg',{width:W,height:W*1036/1190,viewBox:'0 0 1190 1036',role:'img','aria-label':'Mapa muscular de la semana'},box);
+  s.style.background='#0f172a';s.style.borderRadius='12px';
+  s.innerHTML=CUERPO;
+  MUSC.forEach(function(m){
+    var gr=grupoMapa(m[0]), val=(data[gr]||{})[key]||0, st=estado(gr,val);
+    var fill=MAPCOL[st.c]||(val?'#94a3b8':'#8f4a45');
+    if(S.grupo&&S.grupo!==gr)fill='#8f4a45';
+    var g=sv('g',{},s); g.style.cursor='pointer';
+    sv('path',{d:m[2],fill:fill,stroke:'#1e1416','stroke-width':2.5},g);
+    sv('path',{d:m[2],fill:'url(#mFib)'},g);
+    sv('path',{d:m[2],fill:'url(#mSh)'},g);
+    var L=LIM[gr]||{};
+    bindTip(g,gr+(m[1]?' · '+m[1]:''),[{v:f1(val)+' series',n:key==='p'?'ponderadas':'directas'},{v:L.con?f0(L.min)+'–'+f0(L.max):'sin límite',n:'rango'},{v:st.t,n:''}]);
+  });
+}
+
+/* ---------- récords ---------- */
+var records=[];
+ejercicios.forEach(function(e){
+  var best=null,bestP=null;
+  e.pts.forEach(function(p,i){
+    if(i>0&&best!=null&&p.v>best+1e-9)records.push({d:p.d,ej:e.n,tipo:e.m.n,u:e.m.u,v:p.v,ant:best});
+    if(i>0&&e.m.k==='1RM est. (kg)'&&p.peso!=null&&bestP!=null&&p.peso>bestP+1e-9)records.push({d:p.d,ej:e.n,tipo:'Peso máx.',u:'kg',v:p.peso,ant:bestP,reps:p.reps});
+    if(best==null||p.v>best)best=p.v; if(p.peso!=null&&(bestP==null||p.peso>bestP))bestP=p.peso;
+  });
+});
+records.sort(function(a,b){return b.d-a.d||a.ej.localeCompare(b.ej)});
+function renderRec2(){
+  var lst=records.filter(function(r){return enRango(r.d)&&(!S.grupo||(EJ[r.ej]||[])[0]===S.grupo)});
+  var a=semIni(),b=addDays(a,6), sem=lst.filter(function(r){return r.d>=a&&r.d<=b}).length;
+  document.getElementById('recSub').textContent=lst.length?lst.length+' récords en el rango · '+sem+' esta semana. Récord = superas tu mejor marca anterior del ejercicio (sin contar la primera sesión).':'Sin récords en el rango.';
+  var box=document.getElementById('recList');
+  if(!lst.length){box.innerHTML='<div class="empty">Todavía no hay récords en este rango.</div>'}
+  else{
+    var h='<table class="list"><thead><tr><th>Fecha</th><th>Ejercicio</th><th class="num">Nuevo</th><th class="num">Anterior</th><th class="num">Mejora</th></tr></thead><tbody>';
+    lst.slice(0,40).forEach(function(r){h+='<tr><td style="white-space:nowrap">'+esc(dm(r.d))+'</td><td><div style="font-weight:550">'+esc(r.ej)+'</div><div class="muted small">'+esc(r.tipo+(r.reps!=null?' · '+f0(r.reps)+' reps':''))+'</div></td><td class="num"><b>'+f1(r.v)+'</b> <span class="muted small">'+esc(r.u)+'</span></td><td class="num muted">'+f1(r.ant)+'</td><td class="num"><span class="up">▲ +'+f1((r.v/r.ant-1)*100)+' %</span></td></tr>'});
+    box.innerHTML='<div class="scroll" style="max-height:330px">'+h+'</tbody></table></div>';
+  }
+  var nW=Math.round((semIni()-desde())/6048e5)+1, pts=[];
+  for(var i=0;i<nW;i++){var w0=addDays(desde(),7*i),w1=addDays(w0,6);pts.push({x:w0,y:lst.filter(function(r){return r.d>=w0&&r.d<=w1}).length})}
+  weekCols(document.getElementById('recChart'),pts,'récords');
+}
+/* columnas por semana */
+function weekCols(box,pts,unit,ref,refLabel){
+  box.innerHTML='';
+  var W=box.clientWidth||500,H=190,m={l:34,r:ref!=null?70:10,t:12,b:24};
+  var ys=pts.map(function(p){return p.y});if(ref!=null)ys.push(ref);
+  var ticks=niceTicks(0,Math.max(1,Math.max.apply(null,ys)),4),hi=ticks[ticks.length-1];
+  var bw=(W-m.l-m.r)/pts.length,cw=Math.max(4,Math.min(24,bw-4));
+  var Y=function(v){return m.t+(1-v/hi)*(H-m.t-m.b)};
+  var s=sv('svg',{width:W,height:H,role:'img'},box);
+  ticks.forEach(function(t){sv('line',{x1:m.l,x2:W-m.r,y1:Y(t),y2:Y(t),'class':t===0?'base':'gl'},s);svgText(s,m.l-6,Y(t)+4,f0(t),{'text-anchor':'end'})});
+  var every=Math.ceil(pts.length/Math.max(1,Math.floor((W-m.l-m.r)/56)));
+  pts.forEach(function(p,i){
+    var x=m.l+i*bw+(bw-cw)/2,g=sv('g',{},s);
+    sv('rect',{x:m.l+i*bw,y:m.t,width:bw,height:H-m.t-m.b,fill:'transparent'},g);
+    if(p.y>0){sv('path',{d:barPath(x,Y(p.y),cw,Y(0)-Y(p.y),4),fill:ymd(p.x)===S.sem?'var(--s1)':'var(--q3)'},g);svgText(g,x+cw/2,Y(p.y)-4,f0(p.y),{'text-anchor':'middle',style:'fill:var(--ink)'})}
+    if(i%every===0||i===pts.length-1)svgText(s,x+cw/2,H-6,dm(p.x),{'text-anchor':'middle'});
+    bindTip(g,'Semana del '+dm(p.x),[{c:'var(--s1)',v:f0(p.y)+' '+unit,n:''}].concat(ref!=null?[{v:f0(ref),n:refLabel}]:[]));
+  });
+  if(ref!=null){sv('line',{x1:m.l,x2:W-m.r,y1:Y(ref),y2:Y(ref),'class':'ref'},s);svgText(s,W-m.r+6,Y(ref)+4,refLabel+' '+f0(ref),{'class':'reflab'})}
+}
+
+/* ---------- plan vs realizado ---------- */
+var rutinas={};T('tblRutinas').forEach(function(r){if(!r['Rutina'])return;(rutinas[r['Rutina']]=rutinas[r['Rutina']]||[]).push(r)});
+var frec=T('tblFrecuencia'), sesPlan=sum(frec.map(function(r){return num(r['Veces por semana'])||0}));
+if(!sesPlan)sesPlan=Object.keys(rutinas).length;
+function renderPlan(){
+  var a=semIni(),b=addDays(a,6);
+  var nW=Math.round((semIni()-desde())/6048e5)+1, pts=[];
+  for(var i=0;i<nW;i++){var w0=addDays(desde(),7*i),w1=addDays(w0,6);pts.push({x:w0,y:sesiones.filter(function(r){return r._d>=w0&&r._d<=w1}).length})}
+  weekCols(document.getElementById('planChart'),pts,'sesiones',sesPlan||null,'Plan');
+  var ses=sesiones.filter(function(r){return r._d>=a&&r._d<=b}).sort(function(x,y){return x._d-y._d});
+  var box=document.getElementById('planTab'), h='', faltan={};
+  ses.forEach(function(r){
+    var pl=rutinas[r['Rutina']];
+    if(!pl){faltan[r['Rutina']||'(sin nombre)']=1;return}
+    var sr=series.filter(function(x){return String(x['IDSesión'])===String(r['IDSesión'])&&!esCalent(x)});
+    h+='<tr><td colspan="6" style="background:var(--surface-2);font-weight:600">'+esc(wd(r._d)+' · '+r['Rutina'])+'</td></tr>';
+    pl.slice().sort(function(x,y){return (num(x['Orden'])||0)-(num(y['Orden'])||0)}).forEach(function(p){
+      var hs=sr.filter(function(x){return x['Ejercicio']===p['Ejercicio']});
+      var ps=num(p['Series'])||0, rmin=num(p['Reps mín.']), rmax=num(p['Reps máx.']), carga=num(p['Carga (kg)']);
+      var reps=avg(hs.map(function(x){return num(x['Reps'])})), pmax=hs.reduce(function(m,x){var v=num(x['Peso (kg)']);return v!=null&&v>m?v:m},-1);
+      var st=!hs.length?{c:'lo',i:'✕',t:'No se hizo'}:hs.length<ps?{c:'lo',i:'▼',t:'Menos series'}:{c:'ok',i:'✓',t:'Cumplido'};
+      h+='<tr><td>'+esc(p['Ejercicio'])+'</td><td class="num">'+f0(hs.length)+' / '+f0(ps)+'</td><td class="num">'+(reps!=null?f1(reps):'–')+' <span class="muted small">('+f0(rmin)+'–'+f0(rmax)+')</span></td><td class="num">'+(pmax>=0?f1(pmax):'–')+' <span class="muted small">('+f1(carga)+')</span></td><td><span class="st '+st.c+'"><i aria-hidden="true">'+st.i+'</i>'+st.t+'</span></td></tr>';
+    });
+    var extra={};sr.forEach(function(x){if(!pl.some(function(p){return p['Ejercicio']===x['Ejercicio']}))extra[x['Ejercicio']]=(extra[x['Ejercicio']]||0)+1});
+    Object.keys(extra).forEach(function(e){h+='<tr><td>'+esc(e)+'</td><td class="num">'+extra[e]+' / –</td><td class="num">–</td><td class="num">–</td><td><span class="st na"><i aria-hidden="true">+</i>Fuera del plan</span></td></tr>'});
+  });
+  var nota=Object.keys(faltan);
+  var msg=nota.length?'<p class="muted small" style="margin:8px 0 0">'+esc((nota.length===1?'La rutina «':'Las rutinas «')+nota.join('», «')+(nota.length===1?'» no está':'» no están')+' en la hoja Rutinas, así que no hay plan con qué comparar'+(nota.length===1?'la':'las')+'. Guárdala'+(nota.length===1?'':'s')+' en Armar rutina o usa el mismo nombre al cargar la sesión.')+'</p>':'';
+  box.innerHTML=(h?'<div class="scroll" style="max-height:360px;overflow-x:auto"><table class="list"><thead><tr><th>Ejercicio</th><th class="num">Series</th><th class="num">Reps (plan)</th><th class="num">Peso máx. (plan)</th><th>Estado</th></tr></thead><tbody>'+h+'</tbody></table></div>':(ses.length?'':'<div class="empty">No hay sesiones esta semana.</div>'))+msg;
+  document.getElementById('planSub').textContent='Sesiones por semana frente a tus rutinas × veces por semana ('+f0(sesPlan)+'). La semana elegida va en azul fuerte.';
+}
+
+/* ---------- recuperación frente a rendimiento ---------- */
+function rendSesiones(){
+  var out=[];
+  sesiones.forEach(function(r){
+    var ch=[];
+    ejercicios.forEach(function(e){
+      var i=e.pts.findIndex(function(p){return ymd(p.d)===ymd(r._d)});
+      if(i>0&&e.pts[i-1].v)ch.push(e.pts[i].v/e.pts[i-1].v-1);
+    });
+    if(!ch.length)return;
+    var sl=sueno.filter(function(x){return ymd(x._d)===ymd(r._d)})[0];
+    out.push({d:r._d,perf:avg(ch)*100,n:ch.length,sueno:sl?num(sl['Horas']):null,energia:num(r['Energía (1-10)']),fatiga:num(r['Fatiga (1-10)']),rut:r['Rutina']||''});
+  });
+  return out;
+}
+function scatter(box,pts,xl,xu){
+  box.innerHTML='';
+  if(pts.length<2){box.innerHTML='<div class="empty">Faltan datos: se necesitan al menos 2 sesiones con este registro.</div>';return}
+  var W=box.clientWidth||400,H=210,m={l:44,r:14,t:12,b:34};
+  var xs=pts.map(function(p){return p.x}),ys=pts.map(function(p){return p.y}).concat([0]);
+  var tx=niceTicks(Math.min.apply(null,xs)-.3,Math.max.apply(null,xs)+.3,4),ty=niceTicks(Math.min.apply(null,ys),Math.max.apply(null,ys),4);
+  var X=function(v){return m.l+(v-tx[0])/(tx[tx.length-1]-tx[0])*(W-m.l-m.r)},Y=function(v){return m.t+(1-(v-ty[0])/(ty[ty.length-1]-ty[0]))*(H-m.t-m.b)};
+  var s=sv('svg',{width:W,height:H,role:'img'},box);
+  ty.forEach(function(t){sv('line',{x1:m.l,x2:W-m.r,y1:Y(t),y2:Y(t),'class':t===0?'base':'gl'},s);svgText(s,m.l-6,Y(t)+4,(t>0?'+':'')+f1(t)+' %',{'text-anchor':'end'})});
+  tx.forEach(function(t){svgText(s,X(t),H-18,f1(t),{'text-anchor':'middle'})});
+  svgText(s,(m.l+W-m.r)/2,H-3,xl,{'text-anchor':'middle'});
+  pts.forEach(function(p){
+    var g=sv('g',{},s);sv('circle',{cx:X(p.x),cy:Y(p.y),r:12,fill:'transparent'},g);
+    sv('circle',{cx:X(p.x),cy:Y(p.y),r:5,fill:'var(--s1)',stroke:'var(--surface)','stroke-width':2},g);
+    bindTip(g,wd(p.d)+(p.rut?' · '+p.rut:''),[{c:'var(--s1)',v:(p.y>=0?'+':'')+f1(p.y)+' %',n:'rendimiento vs. sesión anterior'},{v:f1(p.x)+' '+xu,n:xl.toLowerCase()}]);
+  });
+}
+function renderRR(){
+  var R=rendSesiones().filter(function(r){return enRango(r.d)});
+  scatter(document.getElementById('rrSueno'),R.filter(function(r){return r.sueno!=null}).map(function(r){return {x:r.sueno,y:r.perf,d:r.d,rut:r.rut}}),'Horas de sueño la noche anterior','h');
+  scatter(document.getElementById('rrEnergia'),R.filter(function(r){return r.energia!=null}).map(function(r){return {x:r.energia,y:r.perf,d:r.d,rut:r.rut}}),'Energía al empezar (1-10)','/10');
+  var meta=num(cfg('Horas de sueño objetivo'))||8, corte=meta-1;
+  var bien=R.filter(function(r){return r.sueno!=null&&r.sueno>=corte}),mal=R.filter(function(r){return r.sueno!=null&&r.sueno<corte});
+  var t='Rendimiento = cambio promedio de tus marcas frente a la sesión anterior de cada ejercicio. ';
+  if(bien.length&&mal.length)t+='Durmiendo '+f1(corte)+' h o más: '+(avg(bien.map(function(r){return r.perf}))>=0?'+':'')+f1(avg(bien.map(function(r){return r.perf})))+' % ('+bien.length+' sesiones). Con menos: '+(avg(mal.map(function(r){return r.perf}))>=0?'+':'')+f1(avg(mal.map(function(r){return r.perf})))+' % ('+mal.length+' sesiones).';
+  else if(R.length)t+='Aún no hay sesiones con y sin '+f1(corte)+' h de sueño para comparar.';
+  t+=' Con pocas sesiones, tómalo como pista, no como conclusión.';
+  document.getElementById('rrSub').textContent=t;
+}
+
+/* ---------- composición ---------- */
+var antro=T('tblAntropometria').map(function(r){r._d=toDate(r['Fecha']);return r}).filter(function(r){return r._d}).sort(function(a,b){return a._d-b._d});
+function renderComp(){
+  var opt={h:160,x0:desde(),x1:hasta(),rightPad:48};
+  var bs=bascula.filter(function(r){return enRango(r._d)&&num(r['Peso (kg)'])!=null&&num(r['Grasa (%)'])!=null});
+  lineChart(document.getElementById('kGrasa'),Object.assign({series:[{name:'Masa grasa',color:'var(--s1)',pts:bs.map(function(r){return {x:r._d,y:num(r['Peso (kg)'])*num(r['Grasa (%)'])/100}}),dots:'small'}],unit:'kg'},opt));
+  lineChart(document.getElementById('kMagra'),Object.assign({series:[{name:'Masa magra',color:'var(--s1)',pts:bs.map(function(r){return {x:r._d,y:num(r['Peso (kg)'])*(1-num(r['Grasa (%)'])/100)}}),dots:'small'}],unit:'kg'},opt));
+  var an=antro.filter(function(r){return enRango(r._d)});
+  lineChart(document.getElementById('kCint'),Object.assign({series:[{name:'Cintura',color:'var(--s1)',pts:an.filter(function(r){return num(r['Per. cintura'])!=null}).map(function(r){return {x:r._d,y:num(r['Per. cintura'])}})}],unit:'cm'},opt));
+  var pl=['Pl. tríceps *','Pl. subescapular *','Pl. supraespinal *','Pl. pantorrilla *'];
+  lineChart(document.getElementById('kPlieg'),Object.assign({series:[{name:'Suma 4 pliegues',color:'var(--s1)',pts:an.filter(function(r){return pl.every(function(c){return num(r[c])!=null})}).map(function(r){return {x:r._d,y:sum(pl.map(function(c){return num(r[c])}))}})}],unit:'mm'},opt));
+  var box=document.getElementById('soma'), u=antro.filter(function(r){return num(r['Mesomorfia'])!=null});
+  if(!u.length){box.innerHTML='<div class="empty">Sin mediciones con somatotipo.</div>';return}
+  var a=u[u.length-1], p=u.length>1?u[u.length-2]:null;
+  var comp=[['Endomorfia','grasa relativa'],['Mesomorfia','músculo y hueso'],['Ectomorfia','linealidad']];
+  var h='<div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">';
+  comp.forEach(function(c){var v=num(a[c[0]]),d=p?v-num(p[c[0]]):null;
+    h+='<div class="tile" style="box-shadow:none;background:var(--surface-2)"><div class="lab">'+c[0]+'</div><div class="val">'+f1(v)+'</div><div class="delta">'+(d!=null?'<b>'+(d>=0?'▲ +':'▼ −')+f1(Math.abs(d))+'</b> desde el '+dm(p._d):c[1])+'</div></div>'});
+  var dom=comp.map(function(c){return [c[0],num(a[c[0]])]}).sort(function(x,y){return y[1]-x[1]});
+  box.innerHTML=h+'</div><p class="muted small" style="margin:10px 0 0">Medición del '+esc(dm(a._d))+'. Predomina la '+esc(dom[0][0].toLowerCase())+' ('+f1(dom[0][1])+'), seguida de la '+esc(dom[1][0].toLowerCase())+'. La somatocarta completa sigue en el Excel.</p>';
+}
+
+function render(){
+  var a=semIni(),b=addDays(a,6);
+  document.getElementById('wLab').textContent=dm(a)+' – '+dm(b)+(hoy>=a&&hoy<=b?' (actual)':'');
+  document.getElementById('wPrev').disabled=a<=semanas[0];
+  document.getElementById('wNext').disabled=b>=hoy;
+  segSync('rango',S.rango);segSync('vista',S.vista);
+  hideTT();
+  renderTiles();renderCal();renderSes();renderPlan();renderMapa();renderRec2();renderRR();renderComp();renderVol();renderHeat();renderEjList();renderEjChart();renderStd();renderCuerpo();renderRec();renderNut();
+}
+render();
+var rt;window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(render,150)});
+if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
+})();
+</script>
+</body>
+</html>
