@@ -73,6 +73,10 @@ textarea.t{min-height:80px}
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:9}
 .dlg .card{width:100%;max-width:520px;margin:0;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
 .note{border-left:4px solid var(--red);padding:4px 10px;margin:10px 0;font-size:14px}
+
+.subnav{position:sticky;top:0;z-index:4;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;background:var(--bg);margin:-16px -16px 12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.subnav::-webkit-scrollbar{display:none}
+.subnav .chip{flex:none;font-size:15px}
 pre{white-space:pre-wrap;font-size:12px;max-height:180px;overflow:auto;background:var(--card);padding:8px;border-radius:8px}
 @media(prefers-reduced-motion:no-preference){.btn,.chip{transition:transform .08s}.btn:active,.chip:active{transform:scale(.97)}}
 </style>
@@ -848,26 +852,41 @@ async function armarDatos(){
   dashMeta = meta;
   return {generado: meta.generado, config: meta.config, plan: meta.plan, ejercicios: meta.ejercicios, tablas};
 }
+const SECCIONES = [['s-sem','Semana'],['s-vol','Volumen'],['s-fza','Fuerza'],['s-cpo','Cuerpo'],['s-comp','Composición'],['s-rec','Recuperación'],['s-nut','Nutrición']];
+let seccion = LS.get('gymreg.seccion') || 's-sem';
+function barraSecciones(){
+  return `<div class="subnav" id="subnav" role="navigation" aria-label="Secciones del progreso">${SECCIONES.map(([id, t]) => `<button class="chip" data-a="seccion" data-v="${id}" aria-pressed="${id === seccion}">${t}</button>`).join('')}</div>`;
+}
+function irSeccion(id){
+  seccion = id; LS.set('gymreg.seccion', id);
+  document.querySelectorAll('#subnav .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === id));
+  document.querySelector(`#subnav [data-v="${id}"]`)?.scrollIntoView({inline:'center', block:'nearest', behavior:'smooth'});
+  dashFrame?.contentWindow?.postMessage({dashSeccion: id}, '*');
+  scrollTo(0, 0);
+}
+addEventListener('message', ev => {
+  if (dashFrame && ev.source === dashFrame.contentWindow && ev.data?.dashAlto) dashFrame.style.height = ev.data.dashAlto + 'px';
+});
 function vProgreso(m){
   if (dashFrame && m.contains(dashFrame)) return;
-  m.innerHTML = `<div id="dashTop" class="row small mut" style="justify-content:space-between;margin:-4px 0 8px"><span id="dashInfo">Cargando tu dashboard…</span><button class="link" data-a="irExcel">Actualizar datos</button></div><div id="dashBox"></div>`;
+  m.innerHTML = barraSecciones() + `<div id="dashBox"></div><div id="dashTop" class="row small mut" style="justify-content:space-between;margin:12px 0 0"><span id="dashInfo">Cargando tu progreso…</span><button class="link" data-a="irExcel">Actualizar datos</button></div>`;
   if (dashFrame) { $('#dashBox').append(dashFrame); $('#dashInfo').textContent = 'Datos del Excel al ' + dashMeta.generado; return; }
   if (dashCargando) return;
   dashCargando = true;
   (async () => {
     try {
-      if (!db) throw new Error('sin conexión');
       const [d, p] = await Promise.all([armarDatos(), plantilla || fetch('dashboard.html').then(r => { if (!r.ok) throw new Error('falta la plantilla'); return r.text(); })]);
       plantilla = p;
       if (!d) { $('#dashInfo').textContent = 'Todavía no hay datos. Ve a la pestaña Datos y carga Dashboard Fitness.html.'; return; }
       const f = document.createElement('iframe');
-      f.title = 'Dashboard de progreso';
-      f.style.cssText = 'width:100%;height:calc(100dvh - 190px);min-height:520px;border:0;border-radius:14px;background:#fff';
-      f.srcdoc = p.replace('/*__DATOS__*/null', JSON.stringify(d).replace(/</g, '\\u003c'));
+      f.title = 'Progreso';
+      f.setAttribute('scrolling', 'no');
+      f.style.cssText = 'display:block;width:100%;height:70vh;border:0;background:transparent';
+      f.srcdoc = p.replace('/*__DATOS__*/null', JSON.stringify(d).replace(/</g, '\\u003c')).replace('/*__EMBED__*/false', JSON.stringify({seccion}));
       dashFrame = f;
       if (view === 'progreso') { $('#dashBox')?.append(f); $('#dashInfo').textContent = 'Datos del Excel al ' + d.generado; }
     } catch (e) {
-      const el = $('#dashInfo'); if (el) el.textContent = 'No se pudo abrir el dashboard: ' + (e?.message || e);
+      const el = $('#dashInfo'); if (el) el.textContent = 'No se pudo abrir el progreso: ' + (e?.message || e);
     } finally { dashCargando = false; }
   })();
 }
@@ -977,6 +996,7 @@ document.addEventListener('click', async ev => {
     case 'guardarP': guardarPesaje(); break;
     case 'nuevoP': bas = null; render(); break;
     case 'borrarP': preguntar('¿Borrar este pesaje? Se borra de este celular; si ya está en el Excel, allá no se borra.', 'Borrar', async () => { pesajes.delete(d.id); delete pend[d.id]; LS.set('gymreg.pend', pend); render(); if (db) try { await db.doc('pesajes/' + d.id).delete(); } catch(e){} }); break;
+    case 'seccion': irSeccion(d.v); break;
     case 'irExcel': view = 'rutinas'; render(); scrollTo(0,0); break;
     case 'sinTimer': timer = null; pie(); break;
   }

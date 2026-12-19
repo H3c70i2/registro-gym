@@ -91,6 +91,38 @@ nav.jump a:hover{background:var(--surface-2);color:var(--ink)}
 section{scroll-margin-top:64px;margin-top:26px}
 section > .stitle{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-2);margin:0 0 8px;font-weight:600}
 
+
+/* ---- dentro de la app del celular: una sección a la vez ---- */
+html.embed{--plane:#ffffff}
+@media (prefers-color-scheme: dark){html.embed:where(:not([data-theme="light"])){--plane:#121214;--surface:#1d1d21;--surface-2:#26262b}}
+html.embed,html.embed body{background:var(--plane);overflow:hidden}
+.embed body{font-size:15px}
+.embed .wrap{padding:4px 0 24px;max-width:none}
+.embed header.top,.embed nav.jump,.embed section>.stitle{display:none}
+.embed section{display:none;margin-top:0}
+.embed section.on{display:block}
+.embed .filters{position:static;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:0 0 14px;margin-bottom:14px}
+.embed .fgroup{justify-content:space-between;min-height:44px}
+.embed .fgroup[hidden]{display:none}
+.embed .fgroup .lab{font-size:14px}
+.embed .weekbox button{width:44px;height:44px;border-radius:12px;font-size:20px}
+.embed .weekbox .wk{min-width:0;font-size:15px;padding:0 6px}
+.embed .seg{border-radius:12px;padding:3px}
+.embed .seg button{min-height:40px;padding:0 12px;font-size:14px;border-radius:9px}
+.embed select.sel{min-height:44px;font-size:15px;border-radius:12px;padding:0 12px;max-width:60vw}
+.embed .grid{gap:12px}
+.embed .card{border-radius:16px;padding:14px}
+.embed .card h2{font-size:17px}
+.embed .card .sub{font-size:13.5px}
+.embed .card .head .grow{min-width:0}
+.embed .tiles{gap:10px}
+.embed .card .head{flex-direction:column;align-items:stretch;gap:8px}
+.embed .card .head .seg{align-self:flex-start}
+.embed #sesList,.embed #recList,.embed #planTab{overflow-x:auto;margin:0 -4px}
+.embed table.list{font-size:13.5px}
+.embed table.list th,.embed table.list td{padding:8px 5px}
+@media (min-width:900px){.embed .filters{grid-template-columns:repeat(3,auto);justify-content:start}}
+
 /* tiles */
 .tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
 @media (max-width:1100px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -163,6 +195,8 @@ details.tv .scroll{max-height:260px;margin-top:6px}
 <script>
 /* Los datos los escribe la macro ExportarDashboard desde el Excel. */
 window.DATOS = /*__DATOS__*/null;
+window.EMBED = /*__EMBED__*/false;
+if(window.EMBED)document.documentElement.classList.add("embed");
 </script>
 <script>
 (function(){
@@ -419,9 +453,9 @@ app.innerHTML=
  '<span class="meta">Datos exportados el '+esc(DMY.format(gen))+(String(D.generado).length>10?' a las '+esc(String(D.generado).slice(11)):'')+' · solo lectura</span><span class="sp"></span>'+
  '<button class="iconbtn" id="tema" type="button" aria-label="Cambiar modo claro u oscuro">◐ Modo</button></header>'+
  '<div class="filters" role="toolbar" aria-label="Filtros">'+
-   '<div class="fgroup"><span class="lab">Semana</span><div class="weekbox"><button id="wPrev" type="button" aria-label="Semana anterior">‹</button><span class="wk" id="wLab"></span><button id="wNext" type="button" aria-label="Semana siguiente">›</button></div></div>'+
-   '<div class="fgroup"><span class="lab">Tendencias</span><div class="seg" id="rango"><button data-v="4" type="button">4 sem</button><button data-v="8" type="button">8 sem</button><button data-v="12" type="button">12 sem</button><button data-v="todo" type="button">Todo</button></div></div>'+
-   '<div class="fgroup"><span class="lab">Grupo</span><select class="sel" id="grupo"><option value="">Todos</option></select></div>'+
+   '<div class="fgroup" id="fSem"><span class="lab">Semana</span><div class="weekbox"><button id="wPrev" type="button" aria-label="Semana anterior">‹</button><span class="wk" id="wLab"></span><button id="wNext" type="button" aria-label="Semana siguiente">›</button></div></div>'+
+   '<div class="fgroup" id="fRango"><span class="lab">Tendencias</span><div class="seg" id="rango"><button data-v="4" type="button">4 sem</button><button data-v="8" type="button">8 sem</button><button data-v="12" type="button">12 sem</button><button data-v="todo" type="button">Todo</button></div></div>'+
+   '<div class="fgroup" id="fGrupo"><span class="lab">Grupo</span><select class="sel" id="grupo"><option value="">Todos</option></select></div>'+
    '<nav class="jump"><a href="#s-sem">Semana</a><a href="#s-vol">Volumen</a><a href="#s-fza">Fuerza</a><a href="#s-cpo">Cuerpo</a><a href="#s-comp">Composición</a><a href="#s-rec">Recuperación</a><a href="#s-nut">Nutrición</a></nav>'+
  '</div>'+
  '<section id="s-sem"><h3 class="stitle">La semana</h3><div class="tiles" id="tiles"></div>'+
@@ -671,21 +705,29 @@ function renderStd(){
   var leg=el('div','legend');leg.innerHTML='<span><i style="display:inline-block;width:3px;height:12px;background:var(--ink)"></i>Tu 1RM</span>'+
     niveles.map(function(n,i){return '<span><i class="key-band" style="background:var(--lv'+(i+1)+')"></i>'+n+'</span>'}).join('');
   box.appendChild(leg);
-  var W=box.clientWidth||900, labW=Math.min(220,W*.3), rowH=44, H=rows.length*rowH+4;
+  var W=box.clientWidth||900, compacto=W<560, labW=compacto?0:Math.min(220,W*.3), rowH=compacto?66:44, H=rows.length*rowH+4;
   var s=sv('svg',{width:W,height:H,role:'img','aria-label':'Estándares de fuerza'},box);
   rows.forEach(function(r,i){
     var mult=/veces|×|peso c/i.test(String(r['Medida']||''))&&pesoAct?pesoAct:1;
     var lv=niveles.map(function(n){return (num(r[n])||0)*mult}), yo=num(r['Tu 1RM (90 días)'])||0;
-    var hi=Math.max(lv[4]*1.12,yo*1.05), x0=labW+10, x1=W-120, X=function(v){return x0+Math.min(v,hi)/hi*(x1-x0)};
-    var y=i*rowH+8, g=sv('g',{},s);
+    var hi=Math.max(lv[4]*1.12,yo*1.05), x0=compacto?2:labW+10, x1=compacto?W-4:W-120, X=function(v){return x0+Math.min(v,hi)/hi*(x1-x0)};
+    var y=i*rowH+8, g=sv('g',{},s), falta=num(r['Te faltan (kg)']);
+    if(compacto){
+      svgText(g,0,y+12,r['Ejercicio'],{style:'fill:var(--ink);font-size:13.5px;font-weight:600'});
+      svgText(g,0,y+28,(r['Tu nivel']||'')+(falta!=null&&falta>0?' · faltan '+f1(falta)+' kg':''),{style:'font-size:12.5px'});
+      svgText(g,W-4,y+12,yo>0?f1(yo)+' kg':'sin 1RM',{'text-anchor':'end',style:'fill:var(--ink);font-weight:600;font-size:13.5px'});
+      y+=36;
+    }else{
     svgText(g,labW,y+14,r['Ejercicio'],{'text-anchor':'end',style:'fill:var(--ink);font-size:12px'});
     svgText(g,labW,y+28,r['Tu nivel']||'',{'text-anchor':'end'});
+    }
     sv('rect',{x:x0,y:y+6,width:X(lv[0])-x0,height:18,fill:'var(--lv0)',rx:3},g);
     for(var j=0;j<5;j++){var a=lv[j],b=j<4?lv[j+1]:hi;sv('rect',{x:X(a)+1,y:y+6,width:Math.max(0,X(b)-X(a)-2),height:18,fill:'var(--lv'+(j+1)+')',rx:3},g)}
     if(yo>0){sv('rect',{x:X(yo)-1.5,y:y+1,width:3,height:28,fill:'var(--ink)',rx:1.5},g);sv('circle',{cx:X(yo),cy:y+1,r:4,fill:'var(--ink)',stroke:'var(--surface)','stroke-width':2},g)}
-    var falta=num(r['Te faltan (kg)']);
+    if(!compacto){
     svgText(g,x1+10,y+14,yo>0?f1(yo)+' kg':'sin 1RM',{style:'fill:var(--ink);font-weight:600;font-size:12px'});
     svgText(g,x1+10,y+28,falta!=null&&falta>0?'faltan '+f1(falta)+' kg':'',{});
+    }
     var tip=[{v:yo>0?f1(yo)+' kg':'sin registro',n:'tu 1RM (90 días)'}];niveles.forEach(function(n,j){tip.push({v:f1(lv[j])+' kg',n:n})});
     if(falta!=null)tip.push({v:f1(falta)+' kg',n:'para '+(r['Siguiente nivel (kg)']?'el siguiente nivel':'')});
     bindTip(g,r['Ejercicio'],tip);
@@ -904,8 +946,22 @@ function render(){
   hideTT();
   renderTiles();renderCal();renderSes();renderPlan();renderMapa();renderRec2();renderRR();renderComp();renderVol();renderHeat();renderEjList();renderEjChart();renderStd();renderCuerpo();renderRec();renderNut();
 }
-render();
-var rt;window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(render,150)});
+var SEC_FILTROS={'s-sem':['fSem'],'s-vol':['fSem','fRango','fGrupo'],'s-fza':['fRango','fGrupo'],'s-cpo':['fRango'],'s-comp':['fRango'],'s-rec':['fRango'],'s-nut':['fRango']};
+function verSeccion(id){
+  if(!document.getElementById(id))id='s-sem';
+  document.querySelectorAll('section').forEach(function(x){x.classList.toggle('on',x.id===id)});
+  ['fSem','fRango','fGrupo'].forEach(function(f){document.getElementById(f).hidden=SEC_FILTROS[id].indexOf(f)<0});
+  render();avisarAlto();
+}
+var ultimoAlto=0;
+function avisarAlto(){var h=Math.ceil(app.getBoundingClientRect().height)+8;if(h!==ultimoAlto){ultimoAlto=h;try{parent.postMessage({dashAlto:h},'*')}catch(e){}}}
+if(window.EMBED){
+  window.addEventListener('message',function(ev){if(ev.data&&ev.data.dashSeccion)verSeccion(ev.data.dashSeccion)});
+  if(window.ResizeObserver)new ResizeObserver(avisarAlto).observe(app);
+  document.addEventListener('toggle',avisarAlto,true);
+  verSeccion(window.EMBED.seccion||'s-sem');
+}else render();
+var rt,anchoAnt=innerWidth;window.addEventListener('resize',function(){if(innerWidth===anchoAnt)return;anchoAnt=innerWidth;clearTimeout(rt);rt=setTimeout(render,150)});
 if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
 })();
 </script>
