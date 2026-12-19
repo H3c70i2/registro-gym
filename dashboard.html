@@ -491,7 +491,7 @@ app.innerHTML=
    '<div class="card c3"><h2>Masa magra</h2><div class="sub">kg · peso − masa grasa</div><div class="chart" id="kMagra"></div></div>'+
    '<div class="card c3"><h2>Cintura</h2><div class="sub">cm · cinta métrica</div><div class="chart" id="kCint"></div></div>'+
    '<div class="card c3"><h2>Suma de 4 pliegues</h2><div class="sub">mm · caliper</div><div class="chart" id="kPlieg"></div></div>'+
-   '<div class="card c12"><h2>Somatotipo</h2><div class="sub">Última medición de la hoja Antropometría</div><div id="soma"></div></div>'+
+   '<div class="card c12"><h2>Somatotipo</h2><div class="sub">Tu última medición y la somatocarta de Heath-Carter con todas tus evaluaciones</div><div id="soma"></div><div id="somaCarta" style="margin-top:12px"></div></div>'+
  '</div></section>'+
  '<section id="s-rec"><h3 class="stitle">Recuperación</h3><div class="grid">'+
    '<div class="card c6"><h2>Sueño</h2><div class="sub" id="sSub">Horas por noche</div><div class="chart" id="cSueno"></div></div>'+
@@ -934,7 +934,41 @@ function renderComp(){
   comp.forEach(function(c){var v=num(a[c[0]]),d=p?v-num(p[c[0]]):null;
     h+='<div class="tile" style="box-shadow:none;background:var(--surface-2)"><div class="lab">'+c[0]+'</div><div class="val">'+f1(v)+'</div><div class="delta">'+(d!=null?'<b>'+(d>=0?'▲ +':'▼ −')+f1(Math.abs(d))+'</b> desde el '+dm(p._d):c[1])+'</div></div>'});
   var dom=comp.map(function(c){return [c[0],num(a[c[0]])]}).sort(function(x,y){return y[1]-x[1]});
-  box.innerHTML=h+'</div><p class="muted small" style="margin:10px 0 0">Medición del '+esc(dm(a._d))+'. Predomina la '+esc(dom[0][0].toLowerCase())+' ('+f1(dom[0][1])+'), seguida de la '+esc(dom[1][0].toLowerCase())+'. La somatocarta completa sigue en el Excel.</p>';
+  box.innerHTML=h+'</div><p class="muted small" style="margin:10px 0 0">Medición del '+esc(dm(a._d))+'. Predomina la '+esc(dom[0][0].toLowerCase())+' ('+f1(dom[0][1])+'), seguida de la '+esc(dom[1][0].toLowerCase())+'.</p>';
+  renderSomaCarta(u);
+}
+/* somatocarta de Heath-Carter: X = ecto − endo, Y = 2·meso − (endo + ecto); el contorno es el mismo del Excel */
+var REULEAUX=[[-6.0,-6.0],[-5.984,-4.912],[-5.934,-3.827],[-5.852,-2.749],[-5.738,-1.679],[-5.591,-0.621],[-5.413,0.423],[-5.203,1.449],[-4.963,2.454],[-4.692,3.436],[-4.392,4.392],[-4.064,5.32],[-3.708,6.217],[-3.326,7.08],[-2.918,7.908],[-2.485,8.697],[-2.03,9.446],[-1.552,10.153],[-1.053,10.815],[-0.536,11.431],[0.0,12.0],[0.536,11.431],[1.053,10.815],[1.552,10.153],[2.03,9.446],[2.485,8.697],[2.918,7.908],[3.326,7.08],[3.708,6.217],[4.064,5.32],[4.392,4.392],[4.692,3.436],[4.963,2.454],[5.203,1.449],[5.413,0.423],[5.591,-0.621],[5.738,-1.679],[5.852,-2.749],[5.934,-3.827],[5.984,-4.912],[6.0,-6.0],[5.448,-6.519],[4.881,-6.988],[4.3,-7.404],[3.708,-7.767],[3.106,-8.076],[2.495,-8.33],[1.877,-8.529],[1.254,-8.671],[0.628,-8.756],[0.0,-8.785],[-0.628,-8.756],[-1.254,-8.671],[-1.877,-8.529],[-2.495,-8.33],[-3.106,-8.076],[-3.708,-7.767],[-4.3,-7.404],[-4.881,-6.988],[-5.448,-6.519],[-6.0,-6.0]];
+function renderSomaCarta(u){
+  var box=document.getElementById('somaCarta');box.innerHTML='';
+  var pts=u.map(function(r){var en=num(r['Endomorfia']),me=num(r['Mesomorfia']),ec=num(r['Ectomorfia']);return {d:r._d,en:en,me:me,ec:ec,x:ec-en,y:2*me-(en+ec)}}).filter(function(p){return !isNaN(p.x)&&!isNaN(p.y)});
+  if(!pts.length)return;
+  var x0=-8,x1=8,y0=-9.5,y1=13.5;
+  pts.forEach(function(p){x0=Math.min(x0,p.x-1);x1=Math.max(x1,p.x+1);y0=Math.min(y0,p.y-1);y1=Math.max(y1,p.y+1)});
+  /* como en el Excel, el eje X va estirado para que el triángulo se vea parejo */
+  var W=Math.min(box.clientWidth||360,520), kx=W/(x1-x0), k=kx/1.73, H=(y1-y0)*k+16;
+  var X=function(v){return (v-x0)*kx}, Y=function(v){return (y1-v)*k};
+  var s=sv('svg',{width:W,height:H,viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Somatocarta'},box);
+  s.style.display='block';s.style.margin='0 auto';s.style.overflow='visible';
+  var ink2='var(--ink-2)', mut='var(--muted)';
+  sv('path',{d:REULEAUX.map(function(q,i){return (i?'L':'M')+X(q[0]).toFixed(1)+','+Y(q[1]).toFixed(1)}).join('')+'Z',fill:'var(--surface-2)',stroke:'#94a3b8','stroke-width':2},s);
+  [[[-6,-6],[4.392,4.392]],[[0,12],[0,-8.784]],[[6,-6],[-4.392,4.392]]].forEach(function(e){sv('line',{x1:X(e[0][0]),y1:Y(e[0][1]),x2:X(e[1][0]),y2:Y(e[1][1]),stroke:ink2,'stroke-width':1,'stroke-dasharray':'4 3',opacity:.6},s)});
+  [[-6,-6,'Endomorfo','middle',0,20],[0,12,'Mesomorfo','middle',0,-10],[6,-6,'Ectomorfo','middle',0,20]].forEach(function(v){
+    sv('circle',{cx:X(v[0]),cy:Y(v[1]),r:4,fill:'#94a3b8',stroke:'var(--surface)','stroke-width':2},s);
+    svgText(s,X(v[0])+v[4],Y(v[1])+v[5],v[2],{'text-anchor':v[3],style:'fill:var(--ink-2);font-size:12px;font-weight:600'});
+  });
+  if(pts.length>1)sv('path',{d:pts.map(function(p,i){return (i?'L':'M')+X(p.x).toFixed(1)+','+Y(p.y).toFixed(1)}).join(''),fill:'none',stroke:'var(--s1)','stroke-width':2,'stroke-linejoin':'round'},s);
+  pts.forEach(function(p,i){
+    var ult=i===pts.length-1, g=sv('g',{},s);
+    sv('circle',{cx:X(p.x),cy:Y(p.y),r:14,fill:'transparent'},g);
+    if(ult){var c=X(p.x),r=Y(p.y),d=8;sv('path',{d:'M'+c+','+(r-d)+'L'+(c+d)+','+r+'L'+c+','+(r+d)+'L'+(c-d)+','+r+'Z',fill:'var(--s2)',stroke:'var(--surface)','stroke-width':2},g)}
+    else sv('circle',{cx:X(p.x),cy:Y(p.y),r:4.5,fill:'var(--s1)',stroke:'var(--surface)','stroke-width':2},g);
+    bindTip(g,(ult?'Última · ':'')+dm(p.d),[{v:f1(p.en)+' – '+f1(p.me)+' – '+f1(p.ec),n:'endo – meso – ecto'},{v:f1(p.x)+' ; '+f1(p.y),n:'X ; Y'}]);
+  });
+  var l=pts[pts.length-1];
+  var lg=el('div','muted small');lg.style.cssText='display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:6px';
+  lg.innerHTML=(pts.length>1?'<span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--s1);margin-right:6px"></i>Evaluaciones ('+pts.length+')</span>':'')+'<span><i style="display:inline-block;width:10px;height:10px;transform:rotate(45deg);background:var(--s2);margin-right:6px"></i>Última · '+esc(dm(l.d))+' ('+f1(l.x)+' ; '+f1(l.y)+')</span>';
+  box.appendChild(lg);
 }
 
 function render(){
