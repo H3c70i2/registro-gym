@@ -1046,7 +1046,7 @@ function pintarVolCiclo(){
   c.semanas.forEach((w, k) => { if (!w.plan) return; const p = planDe(w.plan); if (!p) { sinPlan.push(k + 1); return; }
     for (const d of p.dias) { if (!d) continue; const r = rutinas().find(x => x.nombre === d); if (!r) { sinRut.add(d); continue; } for (const e of r.ejercicios) if (!musculosDe(e.ej).length) sinEj.add(e.ej); } });
   const diag = [];
-  if (!motorCalc) diag.push('No encuentro las reglas de músculos (motor de cálculo) en este celular, por eso no puedo repartir las series. Cárgalas en Datos con motor_calculo.json.');
+  if (!motorCalc) { asegurarMotor(); diag.push('Estoy trayendo las reglas de músculos (motor de cálculo). Si no aparecen en unos segundos, abre la app con internet.'); }
   if (sinPlan.length) diag.push('Semana' + (sinPlan.length > 1 ? 's ' : ' ') + sinPlan.join(', ') + ': usa' + (sinPlan.length > 1 ? 'n' : '') + ' un plan que no está en este celular. Puede que aún no se haya sincronizado: abre la app con internet y espera un momento.');
   if (sinRut.size) diag.push('Estas rutinas del plan no están en este celular: ' + [...sinRut].join(', ') + '.');
   if (sinEj.size) diag.push('Estos ejercicios no están en tu base de músculos, así que no suman volumen: ' + [...sinEj].join(', ') + '. Cámbialos por uno de la lista al editar la rutina.');
@@ -1947,7 +1947,7 @@ addEventListener('nube-cambios', ev => {
   if (hay('conf/ciclos')) db.doc('conf/ciclos').get().then(x => { ciclos = x.exists ? x.data() : null; ciclosOk = true; listo(); }).catch(() => {});
   if (hay('conf/ajustes')) db.doc('conf/ajustes').get().then(x => { ajustes = x.exists ? x.data() : null; LIMS = null; listo(); }).catch(() => {});
   if (hay('conf/mapa')) db.doc('conf/mapa').get().then(x => { mapaApp = x.exists ? x.data() : null; if (MAPA?.base) MAPA.musc = mapaApp?.musc || MAPA.base; listo(); }).catch(() => {});
-  if (hay('conf/motor')) db.doc('conf/motor').get().then(x => { motorCalc = x.exists ? x.data() : null; listo(); }).catch(() => {});
+  if (hay('conf/motor')) db.doc('conf/motor').get().then(x => { motorCalc = x.exists ? x.data() : null; motorIdx = null; if (!motorCalc?.rel) asegurarMotor(); listo(); }).catch(() => {});
   if (hay('conf/biblioteca')) biblio = null;
   if (ps.some(p => p.startsWith('alimentos/'))) alim = null;
   if (ps.some(p => p.startsWith('dash/'))) db.doc('dash/meta').get().then(x => { dashMeta = x.exists ? x.data() : null; dashFrame = null; LIMS = null; listo(); }).catch(() => {});
@@ -2312,9 +2312,21 @@ async function armarDatos(){
 }
 // historial del Excel (una sola vez) + todo lo anotado en la app, calculado aquí mismo
 let motorCalc = null, datosVer = 0, dashVer = -1;
+// si el celular no tiene las reglas de músculos (motor de cálculo), se traen solas de la app: son las mismas del Excel
+let motorProm = null;
+function asegurarMotor(){
+  if (motorCalc?.rel || motorProm) return motorProm;
+  motorProm = fetch('reglas_musculos.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(async m => {
+    if (!m?.rel || motorCalc?.rel) return;
+    motorCalc = m; motorIdx = null; await db.doc('conf/motor').set(m); datosVer++; dashFrame = null;
+    if (!(view === 'entrenar' && draft)) render();
+  }).catch(() => {}).finally(() => { motorProm = null; });
+  return motorProm;
+}
 async function datosProgreso(){
   const base = await armarDatos();
   if (!motorCalc) { const x = await db.doc('conf/motor').get(); motorCalc = x.exists ? x.data() : null; }
+  if (!motorCalc?.rel) await asegurarMotor();
   await cargarAlim(true);
   const d = MOTOR.construir(base, {sesiones: [...sesiones.values()], pesajes: [...pesajes.values()], diario: [...diario.values()]}, motorConAjustes(), alim, new Date(), {plan: (() => { const p = planHoy(); if (!p) return null; const aj = p.ciclo?.w?.aj; return {nombre: p.ciclo ? p.ciclo.c.nombre + ' · semana ' + (p.ciclo.i + 1) : p.nombre, rutinas: rutinas().map(r => ajustarRut(r, aj)), dias: p.dias}; })()});
   aplicarAjustes(d);
@@ -2549,7 +2561,7 @@ async function conectar(){
   }, () => {});
   if (view === 'bascula' || view === 'diario') render();
   db.doc('dash/meta').get().then(x => { if (x.exists) { dashMeta = x.data(); if (view === 'rutinas') render(); } }).catch(() => {});
-  db.doc('conf/motor').get().then(x => { if (x.exists) { motorCalc = x.data(); if (view === 'rutinas') render(); } }).catch(() => {});
+  db.doc('conf/motor').get().then(x => { if (x.exists && x.data()?.rel) { motorCalc = x.data(); if (view === 'rutinas') render(); } else asegurarMotor(); }).catch(() => {});
   db.doc('conf/mapa').get().then(x => { mapaApp = x.exists ? x.data() : null; if (MAPA?.base) MAPA.musc = mapaApp?.musc || MAPA.base; datosVer++; }).catch(() => {});
   db.doc('conf/ajustes').get().then(x => { ajustes = x.exists ? x.data() : null; datosVer++; LIMS = null; }).catch(() => {});
   cargarEquipos().then(() => { if (view === 'plan' || (view === 'entrenar' && !draft)) render(); });
