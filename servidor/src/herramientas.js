@@ -333,6 +333,29 @@ export function herramientas(A, env) {
     return listo({borrado: c.nombre});
   }, true);
 
+  const CAMPOS_B = [['peso', 'Peso (kg)'], ['grasa', 'Grasa (%)'], ['agua', 'Agua (%)'], ['musculo', 'Músculo (kg)'], ['mme', 'Masa musculoesquelética (kg)'], ['hueso', 'Hueso (kg)'], ['proteina', 'Proteína (%)'], ['visceral', 'Grasa visceral'], ['basal', 'Basal (kcal)'], ['pulso', 'Pulso']];
+  def('guardar_pesaje', 'Anota un pesaje de la báscula, por ejemplo leído de una captura de Huawei Salud. Mismos campos y orden que el formulario de la app: peso (kg), grasa (%), agua (%), musculo (kg), mme (masa musculoesquelética, kg), hueso (kg), proteina (%), visceral (grasa visceral), basal (kcal), pulso. Deja fuera lo que no aparezca. Si ya hay un pesaje con la misma fecha y hora, lo reemplaza. Muestra los valores a la persona antes de guardar si la captura no se lee bien.', {
+    fecha: {type: 'string', description: 'AAAA-MM-DD (por defecto hoy).'}, hora: {type: 'string', description: 'HH:MM de la medición.'},
+    ...Object.fromEntries(CAMPOS_B.map(([k, t]) => [k, {type: ['number', 'null'], description: t}])),
+    nota: {type: 'string'}, fuente: {type: 'string', description: 'Por defecto Huawei Health.'}
+  }, ['peso'], a => {
+    const fecha = a.fecha || hoy();
+    if (!esFecha(fecha) || isNaN(fD(fecha))) falla('fecha tiene que ser AAAA-MM-DD.');
+    let hora = a.hora ? String(a.hora).trim() : '';
+    if (hora) { const m = /^(\d{1,2}):(\d{2})/.exec(hora); if (!m || +m[1] > 23 || +m[2] > 59) falla('hora tiene que ser HH:MM.'); hora = m[1].padStart(2, '0') + ':' + m[2]; }
+    const v = {};
+    for (const [k, t] of CAMPOS_B) { const n = num(a[k]); if (a[k] != null && n == null) falla(t + ' no es un número.'); v[k] = n; }
+    if (v.peso == null || v.peso < 20 || v.peso > 350) falla('El peso tiene que estar entre 20 y 350 kg.');
+    for (const k of ['grasa', 'agua', 'proteina']) if (v[k] != null && (v[k] < 0 || v[k] > 100)) falla(k + ' es un porcentaje (0 a 100).');
+    const ya = A.coleccion('pesajes').find(([, p]) => p.fecha === fecha && (p.hora || '') === hora);
+    const ahora = Date.now(), id = ya ? ya[0] : uid();
+    const doc = {...(ya ? ya[1] : {}), fecha, hora, ...v, nota: a.nota || (ya ? ya[1].nota : '') || '', tipo: 'pesaje', id, fuente: a.fuente || (ya ? ya[1].fuente : null) || 'Huawei Health', estado: 'enviada', creada: ya ? ya[1].creada || ahora : ahora, actualizada: ahora};
+    A.escribir('pesajes/' + id, doc);
+    const antes = A.coleccion('pesajes').map(x => x[1]).filter(p => p.id !== id && p.peso != null && (p.fecha + (p.hora || '')) < (fecha + hora)).sort((x, y) => (y.fecha + (y.hora || '')).localeCompare(x.fecha + (x.hora || '')))[0];
+    return listo({accion: ya ? 'reemplazado' : 'creado', pesaje: Object.fromEntries([['fecha', fecha], ['hora', hora], ...CAMPOS_B.filter(([k]) => v[k] != null).map(([k]) => [k, v[k]])]),
+      cambio_desde_el_anterior: antes ? {fecha: antes.fecha, peso_kg: red(v.peso - antes.peso, 2)} : undefined});
+  }, true);
+
   def('ver_documento', 'Lee un documento crudo de la app por su ruta (por ejemplo conf/biblioteca). Sin ruta, lista las rutas guardadas y su tamaño. Úsala solo si las otras herramientas no alcanzan.', {ruta: {type: 'string'}}, [], a => {
     if (!a.ruta) return {rutas: A.rutas().map(r => ({ruta: r.p, bytes: r.n, cambiado: new Date(r.t).toISOString()}))};
     const v = A.leer(a.ruta);

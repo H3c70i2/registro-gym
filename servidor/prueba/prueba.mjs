@@ -94,11 +94,15 @@ t = await tool('borrar_plan', {plan: 'Fuerza 4 días'}); assert.ok(t.err);
 t = await tool('guardar_rutina', {nombre: 'Fuerza A1', nombre_anterior: 'Fuerza A', ejercicios: [{ej: 'Sentadilla con barra', series: 5, rmin: 3, rmax: 5}]}); assert.equal(t.j.dias_de_plan_actualizados, 2);
 t = await tool('ver_planes'); assert.equal(t.j.planes.find(p => p.nombre === 'Fuerza 4 días').dias.lunes, 'Fuerza A1');
 t = await tool('ver_ciclos'); assert.equal(t.j.ciclos[0].semanas.length, 8);
+t = await tool('guardar_pesaje', {fecha: hoy, hora: '7:45', peso: 77.9, grasa: 23.1, agua: 54.8, musculo: 57.2, mme: 32.6, visceral: 10}); assert.ok(!t.err, JSON.stringify(t.j)); console.log('  pesaje:', JSON.stringify(t.j));
+t = await tool('guardar_pesaje', {fecha: hoy, hora: '07:45', peso: 77.8}); assert.equal(t.j.accion, 'reemplazado');
+t = await tool('guardar_pesaje', {peso: 5}); assert.ok(t.err);
+t = await tool('ver_pesajes'); assert.equal(t.j.total, 2);
 paso('herramientas de escritura');
 
 // 4. la app ve lo que escribió Claude
 r = await pide('/api/cambios?desde=' + verApp, {headers: H});
-const rutas = r.j.docs.map(d => d.p).sort(); console.log('  la app baja:', rutas.join(', ')); assert.deepEqual(rutas, ['conf/ciclos', 'conf/planes', 'conf/rutinas']);
+const rutas = r.j.docs.map(d => d.p).sort(); console.log('  la app baja:', rutas.join(', ')); assert.deepEqual(rutas.filter(p => !p.startsWith('pesajes/')), ['conf/ciclos', 'conf/planes', 'conf/rutinas']); assert.equal(rutas.filter(p => p.startsWith('pesajes/')).length, 1);
 const rut = r.j.docs.find(d => d.p === 'conf/rutinas').v; assert.ok(rut.rutinas.some(x => x.nombre === 'Fuerza A1')); assert.ok(rut.ejercicios.length > 10);
 paso('la app recibe los cambios de Claude');
 console.log(`\nTodo bien: ${ok} pasos.`);
