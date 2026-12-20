@@ -457,6 +457,59 @@ export function herramientas(A, env) {
     return listo({accion: guardarDiario('pasos', fecha, '', campos, r => r.fecha === fecha), fecha, pasos});
   }, true);
 
+  // ---------- rangos de series por grupo muscular (Metas y ajustes → Series por músculo a la semana)
+  const GRUPOS_STD = ['Bíceps', 'Tríceps', 'Antebrazos', 'Hombros', 'Pecho', 'Dorsales', 'Trapecios', 'Zona lumbar', 'Cuello', 'Abdominales', 'Oblicuos', 'Glúteos', 'Cuádriceps', 'Isquiotibiales', 'Aductores', 'Pantorrillas', 'Tibial', 'Pies'];
+  // los ajustes como los arma la app: los guardados, o si no hay, los del Excel (igual que ajustesBase en index.html)
+  function ajustesActuales() {
+    const ya = A.leer('conf/ajustes');
+    if (ya && Array.isArray(ya.limites)) return {a: copia(ya), deExcel: false};
+    const c = A.leer('dash/meta')?.config || {}, t = tablaExcel(A, 'tblLimites'), mo = A.leer('conf/motor') || {}, cr = mo.criterios || {}, rm = mo.rm || {};
+    let limites = [];
+    if (t) limites = t.f.map(r => Object.fromEntries(t.c.map((k, i) => [k, r[i]]))).filter(o => o['Grupo muscular'])
+      .map(o => ({g: o['Grupo muscular'], con: String(o['Con límite'] || '').toLowerCase().startsWith('s'), min: num(o['Series mín.']), max: num(o['Series máx.'])}));
+    if (!limites.length) limites = GRUPOS_STD.map(g => ({g, con: true, min: 10, max: 20}));
+    return {deExcel: true, a: {
+      nombre: c['Nombre'] || '', sexo: /^muj|^fem/i.test(String(c['Sexo'] || '')) ? 'Mujer' : 'Hombre', nacimiento: c['Fecha de nacimiento'] || '', altura: num(c['Altura (cm)']),
+      pesoInicial: num(c['Peso inicial (kg)']), actividad: num(c['Factor de actividad']) ?? 1.2, ajuste: num(c['Ajuste diario (kcal)']) ?? 0,
+      protKg: num(c['Proteína (g por kg)']) ?? 1.8, grasaKg: num(c['Grasa (g por kg)']) ?? 0.8,
+      agua: num(c['Agua diaria (ml)']) ?? 2000, sueno: num(c['Horas de sueño objetivo']) ?? 8, pasos: null,
+      limites, rmFormula: rm.formula || c['Fórmula de 1RM'] || 'Brzycki', rmRepsMax: num(rm.repsMax ?? c['Reps máximas para estimar 1RM']) ?? 12,
+      repsMin: cr.repsMin ?? 6, repsMax: cr.repsMax ?? 20, rirMax: cr.rirMax ?? 3, deExcel: true}};
+  }
+  const filaLim = l => ({grupo: l.g, con_limite: !!l.con, min: l.min ?? null, max: l.max ?? null});
+
+  def('ver_rangos_volumen', 'Rangos de series ponderadas por grupo muscular a la semana (Metas y ajustes de la app): para cada grupo, si tiene límite y su mínimo y máximo. El plan semanal se pinta azul (bajo el mínimo), verde (en rango) o rojo (sobre el máximo) según estos rangos.', {}, [], () => {
+    const {a, deExcel} = ajustesActuales();
+    return {origen: deExcel ? 'valores del Excel (aún no se cambian en la app)' : 'guardados en la app', rangos: a.limites.map(filaLim)};
+  });
+
+  def('cambiar_rangos_volumen', 'Cambia los rangos de series por semana de uno o más grupos musculares. Funciona en dos pasos: primero llámala con confirmado en false (o sin él) y te devuelve el antes y después sin guardar; muéstraselo a la persona y, solo si dice que sí, llámala otra vez con los mismos cambios y confirmado en true. Los grupos tienen que existir (ver_rangos_volumen).', {
+    cambios: {type: 'array', minItems: 1, items: {type: 'object', properties: {
+      grupo: {type: 'string'}, min: {type: ['number', 'null'], description: 'Series mínimas por semana.'}, max: {type: ['number', 'null'], description: 'Series máximas por semana.'},
+      con_limite: {type: 'boolean', description: 'Si se vigila (se pinta en el plan). Por defecto se deja como está, o true si das min y max.'}
+    }, required: ['grupo'], additionalProperties: false}},
+    confirmado: {type: 'boolean', description: 'true solo después de que la persona aprobó el antes y después.'}
+  }, ['cambios'], a => {
+    const {a: aj} = ajustesActuales();
+    if (!Array.isArray(a.cambios) || !a.cambios.length) falla('Falta la lista de cambios.');
+    const tabla = [];
+    for (const c of a.cambios) {
+      const l = aj.limites.find(x => x.g === c.grupo) || aj.limites.find(x => sinTilde(x.g) === sinTilde(c.grupo));
+      if (!l) falla(`No existe el grupo "${c.grupo}". Grupos: ${aj.limites.map(x => x.g).join(', ')}.`);
+      const antes = filaLim(l);
+      if (c.min !== undefined) l.min = elNum(c.min, l.g + ': min', 0, 60);
+      if (c.max !== undefined) l.max = elNum(c.max, l.g + ': max', 0, 60);
+      if (c.con_limite !== undefined) l.con = !!c.con_limite; else if (c.min != null && c.max != null) l.con = true;
+      if (l.con && (l.min == null || l.max == null)) falla(l.g + ': con límite necesita mínimo y máximo.');
+      if (l.min != null && l.max != null && l.min > l.max) falla(l.g + ': el mínimo no puede pasar al máximo.');
+      tabla.push({grupo: l.g, antes, despues: filaLim(l)});
+    }
+    if (!a.confirmado) return {guardado: false, vista_previa: tabla, siguiente: 'Muestra este antes y después a la persona. Si lo aprueba, vuelve a llamar con los mismos cambios y confirmado: true.'};
+    aj.deExcel = false; aj.actualizado = Date.now();
+    A.escribir('conf/ajustes', aj);
+    return listo({cambios: tabla});
+  }, true);
+
   def('ver_documento', 'Lee un documento crudo de la app por su ruta (por ejemplo conf/biblioteca). Sin ruta, lista las rutas guardadas y su tamaño. Úsala solo si las otras herramientas no alcanzan.', {ruta: {type: 'string'}}, [], a => {
     if (!a.ruta) return {rutas: A.rutas().map(r => ({ruta: r.p, bytes: r.n, cambiado: new Date(r.t).toISOString()}))};
     const v = A.leer(a.ruta);

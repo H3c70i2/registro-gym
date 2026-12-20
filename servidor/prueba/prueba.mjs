@@ -114,11 +114,20 @@ t = await tool('guardar_cardio', {fecha: hoy, actividad: 'Trote', minutos: 30, d
 t = await tool('guardar_pasos', {fecha: hoy, pasos: 9500}); assert.equal(t.j.accion, 'creado');
 t = await tool('guardar_cardio', {actividad: 'Patinaje'}); assert.ok(t.err);
 t = await tool('ver_diario', {forma: 'sueno'}); assert.equal(t.j.total, 1); assert.equal(t.j.registros[0].Despertar, '07:10');
+t = await tool('ver_rangos_volumen'); console.log('  rangos:', t.j.origen, JSON.stringify(t.j.rangos.slice(0, 2)));
+const g0 = t.j.rangos[0].grupo;
+t = await tool('cambiar_rangos_volumen', {cambios: [{grupo: g0, min: 14, max: 22}]}); assert.equal(t.j.guardado, false); console.log('  vista previa:', JSON.stringify(t.j.vista_previa));
+t = await tool('ver_rangos_volumen'); assert.notEqual(t.j.rangos[0].min, 14);
+t = await tool('cambiar_rangos_volumen', {cambios: [{grupo: g0, min: 25, max: 20}], confirmado: true}); assert.ok(t.err);
+t = await tool('cambiar_rangos_volumen', {cambios: [{grupo: 'Orejas', min: 1, max: 2}]}); assert.ok(t.err);
+t = await tool('cambiar_rangos_volumen', {cambios: [{grupo: g0, min: 14, max: 22}], confirmado: true}); assert.ok(t.j.ok);
+t = await tool('ver_rangos_volumen'); assert.equal(t.j.rangos[0].min, 14); assert.equal(t.j.origen, 'guardados en la app');
+t = await tool('ver_ajustes'); assert.ok(t.j.limites.length > 10); assert.ok('protKg' in t.j);
 paso('herramientas de escritura');
 
 // 4. la app ve lo que escribió Claude
 r = await pide('/api/cambios?desde=' + verApp, {headers: H});
-const rutas = r.j.docs.map(d => d.p).sort(); console.log('  la app baja:', rutas.join(', ')); assert.deepEqual(rutas.filter(p => p.startsWith('conf/')), ['conf/ciclos', 'conf/planes', 'conf/rutinas']); assert.ok(rutas.filter(p => p.startsWith('diario/')).length >= 5); assert.equal(rutas.filter(p => p.startsWith('pesajes/')).length, 1);
+const rutas = r.j.docs.map(d => d.p).sort(); console.log('  la app baja:', rutas.join(', ')); assert.deepEqual(rutas.filter(p => p.startsWith('conf/')), ['conf/ajustes', 'conf/ciclos', 'conf/planes', 'conf/rutinas']); assert.ok(rutas.filter(p => p.startsWith('diario/')).length >= 5); assert.equal(rutas.filter(p => p.startsWith('pesajes/')).length, 1);
 const rut = r.j.docs.find(d => d.p === 'conf/rutinas').v; assert.ok(rut.rutinas.some(x => x.nombre === 'Fuerza A1')); assert.ok(rut.ejercicios.length > 10);
 paso('la app recibe los cambios de Claude');
 console.log(`\nTodo bien: ${ok} pasos.`);
