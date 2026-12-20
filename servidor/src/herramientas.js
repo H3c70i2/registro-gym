@@ -47,6 +47,39 @@ function tablaExcel(A, nombre) {
   for (let k = 0; k < p.n; k++) for (const x of (A.leer('dash/' + nombre + '~' + k)?.f || [])) f.push(x.r);
   return {c: p.c, f};
 }
+// ---------- turnos (por ejemplo 14x14), igual que turnoDe en index.html: una excepción manda; si no, trabajo + descanso
+const diasEntre = (a, b) => Math.round((fD(b) - fD(a)) / 864e5);
+function fechaCfg(v) {
+  if (v == null || v === '') return null;
+  if (typeof v === 'number' || /^\d{5}(\.\d+)?$/.test(v)) return ymd(new Date(Date.UTC(1899, 11, 30) + Math.floor(+v) * 864e5));
+  const s = String(v).trim(); let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0];
+  m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null;
+}
+function turnosDoc(A) {
+  const t = A.leer('conf/ajustes')?.turnos;
+  if (t) return t.usar && t.inicio && t.trabajo > 0 ? t : null;
+  const c = A.leer('dash/meta')?.config || {}, inicio = fechaCfg(c['Primer día de un turno']);
+  return inicio ? {usar: true, inicio, trabajo: num(c['Días de trabajo']) ?? 14, descanso: num(c['Días de descanso']) ?? 14, excepciones: [], deExcel: true} : null;
+}
+function turnoDe(t, f) {
+  const x = (t.excepciones || []).find(e => e.desde && e.hasta && f >= e.desde && f <= e.hasta);
+  if (x) return {tipo: x.tipo, dia: diasEntre(x.desde, f) + 1, de: diasEntre(x.desde, x.hasta) + 1, desde: x.desde, hasta: x.hasta};
+  const T = +t.trabajo, D = +t.descanso, n = T + D, p = ((diasEntre(t.inicio, f) % n) + n) % n, tr = p < T, k = tr ? p : p - T, largo = tr ? T : D;
+  let desde = masDias(f, -k), hasta = masDias(desde, largo - 1);
+  // una excepción corta el bloque normal
+  for (const e of t.excepciones || []) { if (!e.desde || !e.hasta) continue; if (e.desde > f && e.desde <= hasta) hasta = masDias(e.desde, -1); if (e.hasta < f && e.hasta >= desde) desde = masDias(e.hasta, 1); }
+  return {tipo: tr ? 'Trabajo' : 'Descanso', dia: k + 1, de: largo, desde, hasta};
+}
+// el turno de hoy, el que sigue y los próximos bloques, para que el entrenador sepa dónde y cuándo entrena
+function turnoInfo(A, f, bloques = 4) {
+  const t = turnosDoc(A); if (!t) return null;
+  const hoy = turnoDe(t, f), lista = [];
+  let g = hoy.desde;
+  for (let i = 0; i < bloques; i++) { const b = turnoDe(t, g); lista.push({tipo: b.tipo, desde: b.desde, hasta: b.hasta, dias: diasEntre(b.desde, b.hasta) + 1}); g = masDias(b.hasta, 1); }
+  return {sistema: `${t.trabajo}x${t.descanso}`, hoy: {tipo: hoy.tipo, dia: hoy.dia, de: hoy.de, hasta: hoy.hasta},
+    gym_hoy: hoy.tipo === 'Trabajo' ? 'Gym trabajo' : 'Gym casa', proximos_bloques: lista.slice(1), excepciones: (t.excepciones || []).map(e => ({desde: e.desde, hasta: e.hasta, tipo: e.tipo})),
+    nota: 'Días de trabajo entrena en el gym del trabajo; días de descanso, vacaciones o licencia en el gym de la casa. Cada gym tiene distinto equipo (ver_ajustes).'};
+}
 function nombrePlan(pl, id) { return pl.planes.find(x => x.id === id)?.nombre ?? null; }
 function buscarPlan(pl, v) {
   if (v == null || v === '') return null;
@@ -117,7 +150,8 @@ export function herramientas(A, env) {
       ultimo_pesaje: pes[0] ? {fecha: pes[0].fecha, peso: pes[0].peso, grasa: pes[0].grasa, musculo: pes[0].musculo} : null,
       registros_diario: Object.fromEntries(FORMAS.map(fm => [fm, dia.filter(r => r.forma === fm).length]).filter(x => x[1])),
       historial_excel: meta ? {generado: meta.generado, tablas: Object.keys(meta.partes || {}).filter(t => meta.partes[t])} : null,
-      tiene_ajustes: !!A.leer('conf/ajustes')
+      tiene_ajustes: !!A.leer('conf/ajustes'),
+      turno: turnoInfo(A, f) || 'No configuró turnos de trabajo.'
     };
   });
 
@@ -189,7 +223,21 @@ export function herramientas(A, env) {
     return {tabla: a.tabla, columnas: t.c, total, filas: f.map(r => r.map((v, i) => horas[i] ? horaExcel(v) : v))};
   });
 
-  def('ver_ajustes', 'Ajustes y metas que la persona configuró en la app (calorías, macros, agua, sueño, pasos, rangos de series por músculo).', {}, [], () => A.leer('conf/ajustes') || {nota: 'No hay ajustes propios; la app usa los valores del Excel.'});
+  def('ver_ajustes', 'Ajustes y metas que la persona configuró en la app (calorías, macros, agua, sueño, pasos, rangos de series por músculo, equipo de cada gym y turnos de trabajo).', {}, [], () => {
+    const a = A.leer('conf/ajustes'), tu = turnoInfo(A, hoy(), 6);
+    return {...(a || {nota: 'No hay ajustes propios; la app usa los valores del Excel.'}), turno_actual: tu || undefined};
+  });
+  def('ver_turnos', 'Calendario de turnos de trabajo (por ejemplo 14x14): qué días trabaja y cuáles descansa, con vacaciones y licencias. Sirve para saber en qué gym entrena cada día y planificar los ciclos según los bloques.', {
+    ...rango
+  }, [], a => {
+    const t = turnosDoc(A); if (!t) return {nota: 'No configuró turnos de trabajo. Se activan en la app, en Datos → Metas y ajustes → Turnos.'};
+    const f = hoy(), desde = esFecha(a.desde) ? a.desde : f, hasta = esFecha(a.hasta) ? a.hasta : masDias(desde, 83);
+    if (diasEntre(desde, hasta) > 400) falla('El rango puede ser de hasta 400 días.');
+    if (hasta < desde) falla('hasta no puede ir antes de desde.');
+    const bloques = []; let g = desde;
+    while (g <= hasta) { const b = turnoDe(t, g); const fin = b.hasta < hasta ? b.hasta : hasta; bloques.push({tipo: b.tipo, desde: g, hasta: fin, dias: diasEntre(g, fin) + 1, gym: b.tipo === 'Trabajo' ? 'Gym trabajo' : 'Gym casa'}); g = masDias(fin, 1); }
+    return {sistema: `${t.trabajo}x${t.descanso}`, primer_dia_de_turno: t.inicio, hoy: turnoInfo(A, f)?.hoy, bloques, de_excel: !!t.deExcel};
+  });
 
   def('ver_rutinas', 'Rutinas guardadas en la app, con cada ejercicio: series, rmin/rmax (reps o segundos), carga (kg), rir, desc (descanso en segundos), tec (técnica) y nota.', {nombre: {type: 'string', description: 'Solo esta rutina (opcional).'}}, [], a => {
     const rs = conf(A)?.rutinas || [];

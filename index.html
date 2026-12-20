@@ -121,6 +121,10 @@ textarea.t{min-height:80px}
 .cl{position:absolute;bottom:0;font-size:12px;color:var(--mut)}
 .cols .ref{position:absolute;left:0;right:0;border-top:2px dashed var(--mut);pointer-events:none;z-index:1}
 .cols .ref span{position:absolute;right:0;top:-16px;font-size:10px;color:var(--mut);background:var(--card);padding:0 2px}
+.excT{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 0;border-top:1px solid var(--line)}.excT .link{justify-self:start;padding-left:0}
+.calW{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:4px}.calM{display:block;margin:4px 0}
+.calG{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.calD{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:8px;font-size:14px;font-weight:600;background:var(--chip)}
+.calD.hoyD{outline:3px solid var(--ink);outline-offset:1px}.calL{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px}.calL i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .eqT{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;gap:6px;align-items:center;margin:2px 0;text-align:center}.eqT>:first-child{text-align:left}.eqT input{width:24px;height:24px;justify-self:center;accent-color:var(--red)}
 .limT{display:grid;grid-template-columns:minmax(0,1fr) 44px 64px 64px;gap:6px;align-items:center;margin:4px 0}
 .limT input[type=checkbox]{width:24px;height:24px;justify-self:center;accent-color:var(--red)}
@@ -223,6 +227,7 @@ function empezar(nombre){
            esfuerzo:null, energia:null, fatiga:null, nota:'', estado:'borrador', creada: Date.now(),
            ejercicios: r ? r.ejercicios.map(p => nuevoEjercicio(p.ej, ajustarEj(p, aj))) : []};
   if (r && aj) draft.ajuste = AJ_CORTO[aj];
+  { const tu = turnoDe(draft.fecha); if (tu) draft.turno = tu.tipo + ' ' + tu.dia + '/' + tu.de; }
   sel = draft.ejercicios.length ? [0,0] : null; paso = 'series';
   guardar(true); render();
 }
@@ -285,7 +290,7 @@ function render(){
   else if (view === 'rutinas') m.innerHTML = vRutinas();
   else if (view === 'plan') m.innerHTML = vPlan();
   else if (view === 'importar') m.innerHTML = vImportar();
-  else if (view === 'ajustes') m.innerHTML = vAjustes();
+  else if (view === 'ajustes') { m.innerHTML = vAjustes(); const tc = $('#turnosCard'); if (irTurnosCard && tc) { irTurnosCard = false; tc.scrollIntoView(); } }
   else if (view === 'borrar') m.innerHTML = vBorrar();
   else if (view === 'mapaEd') { const bx = $('#mEdBox'), sc = bx ? [bx.scrollLeft, bx.scrollTop] : null; m.innerHTML = vMapaEd(); pintarMapaEd(); const n = $('#mEdBox'); if (n && sc) { n.scrollLeft = sc[0]; n.scrollTop = sc[1]; } }
   else m.innerHTML = draft ? (paso === 'fin' ? vFin() : vSesion()) : vInicio();
@@ -302,6 +307,8 @@ function vInicio(){
   { const ds = diasSinRespaldo(), hay = sesiones.size + pesajes.size + diario.size > 0;
     if (hay && (ds == null || ds >= 7)) h += `<div class="card note"><b>${ds == null ? 'Aún no tienes un respaldo.' : 'Hace ' + ds + ' días que no respaldas.'}</b> Tus datos viven solo en este celular: guarda una copia en tu nube.<div class="row" style="margin-top:6px"><button class="btn" data-a="respaldar">Respaldar ahora</button></div></div>`; }
   if (otro) h += `<div class="card"><h2>Sesión sin terminar</h2><p class="mut small">${esc(otro.rutina || 'Sesión libre')} · ${fechaTxt(otro.fecha)} · empezada a las ${esc(otro.inicio)}</p><div class="row"><button class="btn" data-a="continuar" data-id="${esc(otro.id)}">Continuar</button><button class="link" data-a="borrar" data-id="${esc(otro.id)}">Descartar</button></div></div>`;
+  { const tu = turnoDe(hoy()), g = gymDeTurno(tu); if (g && lugares.includes(g) && LS.get('gymreg.lugarDia') !== hoy() && lugar !== g) { lugar = g; LS.set('gymreg.lugar', lugar); } }
+  if (!otro) h += tarjetaTurno();
   h += `<label class="f">¿Dónde entrenas hoy?</label><div class="chips">${lugares.map(l => `<button class="chip" data-a="lugar" data-v="${esc(l)}" aria-pressed="${l === lugar}">${esc(l)}</button>`).join('')}</div>`;
   const hp = planHoy(), rh = rutinaDeHoy();
   if (!otro) h += tarjetaCiclo();
@@ -1008,6 +1015,71 @@ const lugaresGym = () => [conf?.lugares?.[0] || 'Gym trabajo', conf?.lugares?.[1
 function equipoBase(){ const xl = !!dashMeta; return (EQ?.lista || []).map(([eq, n, t, c]) => ({eq, n, trabajo: xl ? !!t : true, casa: xl ? !!c : true})); }
 const equipoAj = () => ajustes?.equipo || (EQ ? equipoBase() : null);
 const gymDe = l => { const [a, b] = lugaresGym(); return l && l === a ? 'trabajo' : l && l === b ? 'casa' : null; };
+// ---------- turnos (por ejemplo 14x14): días de trabajo y de descanso, con excepciones (vacaciones, licencia)
+const TIPOS_TURNO = [['Trabajo', '#c2410c'], ['Descanso', '#15803d'], ['Vacaciones', '#0e7490'], ['Licencia', '#7c3aed']];
+const colorTurno = t => (TIPOS_TURNO.find(x => x[0] === t) || [, '#64748b'])[1];
+let turnosXl = null; // excepciones que traía el Excel (tblExcepciones)
+// fecha del Excel: "2026-12-30", "30-12-2026", "30/12/2026" o número de serie
+function fechaCfg(v){
+  if (v == null || v === '') return null;
+  if (typeof v === 'number' || /^\d{5}(\.\d+)?$/.test(v)) { const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(+v) * 864e5); return d.toISOString().slice(0, 10); }
+  const s = String(v).trim(); let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0];
+  m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/); return m ? m[3] + '-' + pad(+m[2]) + '-' + pad(+m[1]) : null;
+}
+function turnosBase(){
+  const c = dashMeta?.config || {}, inicio = fechaCfg(c['Primer día de un turno']);
+  return {usar: !!inicio, inicio: inicio || '', trabajo: num(c['Días de trabajo']) ?? 14, descanso: num(c['Días de descanso']) ?? 14, excepciones: limpio(turnosXl || [])};
+}
+async function cargarExcepcionesXl(){
+  try { const b = await armarDatos(), t = b?.tablas?.tblExcepciones; if (!t) return;
+    const i = k => t.c.indexOf(k);
+    turnosXl = t.f.map(r => ({desde: fechaCfg(r[i('Desde')]), hasta: fechaCfg(r[i('Hasta')]), tipo: String(r[i('Tipo')] || ''), nota: String(r[i('Nota')] || '')})).filter(x => x.desde && x.hasta && x.tipo);
+  } catch (e) {}
+}
+// los turnos que valen ahora: los de la app; si no hay, los del Excel
+const turnosVivos = () => { const t = ajustes?.turnos || turnosBase(); return t?.usar && t.inicio && t.trabajo > 0 && t.descanso >= 0 ? t : null; };
+// qué toca un día: {tipo, dia, de, desde, hasta, nota}. Una excepción manda; si no, el ciclo trabajo + descanso
+function turnoDe(f, t = turnosVivos()){
+  if (!t || !f) return null;
+  const x = (t.excepciones || []).find(e => e.desde && e.hasta && f >= e.desde && f <= e.hasta);
+  if (x) return {tipo: x.tipo, dia: diasEntre(x.desde, f) + 1, de: diasEntre(x.desde, x.hasta) + 1, desde: x.desde, hasta: x.hasta, nota: x.nota || '', exc: true};
+  const T = +t.trabajo, D = +t.descanso, n = T + D, p = ((diasEntre(t.inicio, f) % n) + n) % n;
+  const tr = p < T, k = tr ? p : p - T, largo = tr ? T : D;
+  let desde = masDias(f, -k), hasta = masDias(desde, largo - 1);
+  // una excepción corta el bloque normal
+  for (const e of t.excepciones || []) { if (!e.desde || !e.hasta) continue; if (e.desde > f && e.desde <= hasta) hasta = masDias(e.desde, -1); if (e.hasta < f && e.hasta >= desde) desde = masDias(e.hasta, 1); }
+  return {tipo: tr ? 'Trabajo' : 'Descanso', dia: k + 1, de: largo, desde, hasta};
+}
+// el próximo cambio de turno (contando excepciones), para decir "el sábado bajas"
+function proximoTurno(f, t = turnosVivos()){
+  const a = turnoDe(f, t); if (!a) return null;
+  for (let i = 1; i < 120; i++) { const g = masDias(f, i), b = turnoDe(g, t); if (b.tipo !== a.tipo || b.desde !== a.desde) return {...b, fecha: g, en: i}; }
+  return null;
+}
+// el gym que corresponde según el turno: trabajo → primer lugar; descanso, vacaciones o licencia → segundo
+const gymDeTurno = tu => tu ? lugaresGym()[tu.tipo === 'Trabajo' ? 0 : 1] : null;
+function textoTurno(tu, f){
+  if (!tu) return '';
+  return `${tu.tipo}, día ${tu.dia} de ${tu.de}` + (f && tu.hasta >= f ? ` (hasta el ${fechaCorta(tu.hasta)})` : '');
+}
+const fechaCorta = s => { const d = fD(s); return ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1); };
+// tarjeta de Entrenar: en qué turno estás y cuándo cambia
+function tarjetaTurno(){
+  const f = hoy(), tu = turnoDe(f); if (!tu) return '';
+  const px = proximoTurno(f);
+  return `<div class="card turnoC" style="border-left:8px solid ${colorTurno(tu.tipo)}"><div class="row" style="justify-content:space-between;gap:8px"><div><span class="small mut">Tu turno hoy</span><div style="font-size:20px;font-weight:700">${esc(tu.tipo)} · día ${tu.dia} de ${tu.de}</div></div><button class="link" data-a="irTurnos">Ver calendario</button></div>`
+    + `<p class="small mut" style="margin:2px 0 0">${px ? `${px.en === 1 ? 'Mañana' : 'En ' + px.en + ' días (' + fechaCorta(px.fecha) + ')'} empieza ${esc(px.tipo.toLowerCase())}.` : ''}${gymDeTurno(tu) ? ' Te toca entrenar en ' + esc(gymDeTurno(tu)) + '.' : ''}</p></div>`;
+}
+// calendario de un mes con el turno de cada día
+function mesTurnos(ym, t){
+  const [y, m] = ym.split('-').map(Number), d1 = new Date(y, m - 1, 1), dias = new Date(y, m, 0).getDate(), off = (d1.getDay() + 6) % 7, f0 = hoy();
+  const nom = d1.toLocaleDateString('es', {month: 'long', year: 'numeric'});
+  let h = `<div class="calT"><b class="calM">${esc(nom[0].toUpperCase() + nom.slice(1))}</b><div class="calG">${['L','M','M','J','V','S','D'].map(x => `<span class="small mut">${x}</span>`).join('')}`;
+  for (let i = 0; i < off; i++) h += '<span></span>';
+  for (let d = 1; d <= dias; d++) { const f = y + '-' + pad(m) + '-' + pad(d), tu = turnoDe(f, t);
+    h += `<span class="calD${f === f0 ? ' hoyD' : ''}" style="${tu ? 'background:' + colorTurno(tu.tipo) + ';color:#fff' : ''}" title="${esc(fechaCorta(f) + (tu ? ': ' + textoTurno(tu) : ''))}">${d}</span>`; }
+  return h + '</div></div>';
+}
 // devuelve el equipo que falta en ese gym, o null si está o no se sabe
 function faltaEquipo(ej, gym){ const e = equipoDe(ej), lst = equipoAj(); if (!gym || !e || !lst) return null; const x = lst.find(o => o.eq === e); return x && !x[gym] ? e : null; }
 const sinEquipo = (r, l) => { const g = gymDe(l); return g ? (r?.ejercicios || []).filter(e => faltaEquipo(e.ej, g)) : []; };
@@ -1296,6 +1368,8 @@ function bloqueAjustes(){
     for (const [k, v] of Object.entries(C)) if (v != null && v !== '' && v !== 't:') L.push(T('C', k, v));
     for (const l of ajustes.limites) L.push(T('L', l.g, l.con ? 'Sí' : 'No', l.min, l.max));
     for (const e of ajustes.equipo || []) L.push(T('E', e.eq, e.trabajo ? 'Sí' : 'No', e.casa ? 'Sí' : 'No'));
+    const tu = ajustes.turnos;
+    if (tu?.usar && tu.inicio) { L.push(T('C', 'cfgTurnoIni', tu.inicio), T('C', 'cfgDiasT', tu.trabajo), T('C', 'cfgDiasD', tu.descanso)); L.push(T('X', 'excepciones', (tu.excepciones || []).length)); for (const x of tu.excepciones || []) L.push(T('X', x.desde, x.hasta, x.tipo, x.nota)); }
   }
   for (const r of rutinas()) r.ejercicios.forEach((e, k) => L.push(T('T', r.nombre, k + 1, e.ej, e.series, e.rmin, e.rmax, e.carga, e.rir, e.desc, e.tec, e.nota)));
   const p = planActivo();
@@ -1871,7 +1945,7 @@ async function guardarAjustes(a){
 }
 
 function vAjustes(){
-  if (!ajTmp) { (ajustes ? Promise.resolve(limpio(ajustes)) : ajustesBase()).then(async a => { await cargarEquipos(); if (!a.equipo?.length) a.equipo = equipoBase(); else { const n = {}; for (const [eq, k] of EQ?.lista || []) n[eq] = k; a.equipo.forEach(e => e.n = n[e.eq] ?? e.n); } ajTmp = a; if (view === 'ajustes') render(); }); return '<p class="mut">Cargando tus ajustes…</p>'; }
+  if (!ajTmp) { (ajustes ? Promise.resolve(limpio(ajustes)) : ajustesBase()).then(async a => { await cargarEquipos(); if (!a.turnos) { if (dashMeta && !turnosXl) await cargarExcepcionesXl(); a.turnos = turnosBase(); } if (!a.equipo?.length) a.equipo = equipoBase(); else { const n = {}; for (const [eq, k] of EQ?.lista || []) n[eq] = k; a.equipo.forEach(e => e.n = n[e.eq] ?? e.n); } ajTmp = a; if (view === 'ajustes') render(); }); return '<p class="mut">Cargando tus ajustes…</p>'; }
   const a = ajTmp, inp = (k, t, mode, extra) => `<label class="rc"><span>${t}</span><input class="t" data-aj="${k}" inputmode="${mode || 'decimal'}" value="${esc(a[k] ?? '')}" ${extra || ''}></label>`;
   let h = `<button class="link" data-a="irDatos" style="padding-left:0">← Datos</button><h2 style="font-size:32px;margin:2px 0 6px">Metas y ajustes</h2>`;
   h += `<p class="small mut" style="margin:0 0 12px">${ajustes ? 'Estos ajustes viven en la app. Cámbialos cuando quieras.' : (dashMeta ? 'Partí con los valores que traía tu Excel. Al guardar, quedan en la app y desde ahí manda la app.' : 'Completa tus datos: con ellos la app calcula tus metas de comida.')}</p>`;
@@ -1893,6 +1967,7 @@ function vAjustes(){
       + `<div class="eqT"><span></span><span class="small mut">${esc(g1)}<br>(días de trabajo)</span><span class="small mut">${esc(g2)}<br>(días de descanso)</span></div>`
       + a.equipo.map((e, i) => `<div class="eqT"><span class="small"><b>${esc(e.eq)}</b>${e.n ? ` <span class="mut">${e.n} ej.</span>` : ''}</span><input type="checkbox" data-eq="trabajo" data-i="${i}" ${e.trabajo ? 'checked' : ''} aria-label="${esc(e.eq)} en ${esc(g1)}"><input type="checkbox" data-eq="casa" data-i="${i}" ${e.casa ? 'checked' : ''} aria-label="${esc(e.eq)} en ${esc(g2)}"></div>`).join('')
       + `<div class="row"><button class="link" data-a="ajEqTodo" data-v="trabajo">Todo en ${esc(g1)}</button><button class="link" data-a="ajEqTodo" data-v="casa">Todo en ${esc(g2)}</button></div></div>`; }
+  h += cardTurnos(a);
   h += `<div class="card"><h3 style="font-size:24px">Cálculos de fuerza y volumen</h3><label class="f">Fórmula del 1RM</label><div class="chips">${FORMULAS.map(([v, t]) => `<button class="chip small" data-a="ajRm" data-v="${v}" aria-pressed="${a.rmFormula === v}">${t}</button>`).join('')}</div>`
     + `<div class="rg">${inp('repsMin', 'Cuenta desde', 'numeric')}${inp('repsMax', 'Cuenta hasta', 'numeric')}${inp('rirMax', 'RIR máximo', 'numeric')}${inp('rmRepsMax', '1RM hasta', 'numeric')}</div>`
     + `<p class="small mut" style="margin:6px 0 0">Una serie suma al volumen si no es calentamiento, sus reps están entre “cuenta desde” y “cuenta hasta”, y su RIR no pasa del máximo. El 1RM se estima solo con series de hasta esas reps.</p></div>`;
@@ -1902,8 +1977,32 @@ function vAjustes(){
   setTimeout(pintarAjMetas, 0);
   return h;
 }
+function cardTurnos(a){
+  const t = a.turnos || (a.turnos = turnosBase()), [g1, g2] = lugaresGym();
+  let h = `<div class="card" id="turnosCard"><h3 style="font-size:24px">Turnos</h3><p class="small mut" style="margin:4px 0 8px">Si trabajas por turnos (por ejemplo 14x14), la app sabe qué días trabajas y cuáles descansas. En Entrenar te dice en qué turno estás y elige el gym: ${esc(g1)} los días de trabajo y ${esc(g2)} los de descanso.</p>`
+    + `<div class="chips"><button class="chip" data-a="ajTurUsar" data-v="1" aria-pressed="${!!t.usar}">Trabajo por turnos</button><button class="chip" data-a="ajTurUsar" data-v="0" aria-pressed="${!t.usar}">No uso turnos</button></div>`;
+  if (!t.usar) return h + '</div>';
+  h += `<div class="rg"><label class="rc" style="grid-column:span 3"><span>Primer día de un turno de trabajo</span><input class="t" type="date" data-tu="inicio" value="${esc(t.inicio || '')}"></label><label class="rc"><span>Días de trabajo</span><input class="t" data-tu="trabajo" inputmode="numeric" value="${esc(t.trabajo ?? '')}"></label><label class="rc"><span>Días de descanso</span><input class="t" data-tu="descanso" inputmode="numeric" value="${esc(t.descanso ?? '')}"></label></div>`
+    + `<p class="small mut" style="margin:6px 0 0">Basta con cualquier primer día de trabajo, pasado o futuro: la app cuenta hacia adelante y hacia atrás.</p>`;
+  h += `<h4 style="margin:14px 0 2px">Excepciones</h4><p class="small mut" style="margin:0 0 6px">Vacaciones, licencia o un cambio de turno. Mandan sobre el turno normal esos días.</p>`;
+  (t.excepciones || []).forEach((e, i) => { h += `<div class="excT"><label class="rc"><span>Desde</span><input class="t" type="date" data-tx="desde" data-i="${i}" value="${esc(e.desde || '')}"></label><label class="rc"><span>Hasta</span><input class="t" type="date" data-tx="hasta" data-i="${i}" value="${esc(e.hasta || '')}"></label>`
+    + `<label class="rc"><span>Tipo</span><select class="t" data-tx="tipo" data-i="${i}">${TIPOS_TURNO.map(([x]) => `<option ${x === e.tipo ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label class="rc"><span>Nota</span><input class="t" data-tx="nota" data-i="${i}" value="${esc(e.nota || '')}"></label>`
+    + `<button class="link" data-a="ajTurQuitar" data-i="${i}" aria-label="Quitar excepción ${i + 1}">Quitar</button></div>`; });
+  h += `<button class="link" data-a="ajTurAgregar" style="padding-left:0">+ Agregar excepción</button>`;
+  const ok = t.inicio && +t.trabajo > 0 && +t.descanso >= 0, tv = ok ? {...t, usar: true} : null;
+  if (tv) { const f = hoy(), tu = turnoDe(f, tv), m0 = turMes || f.slice(0, 7), m1 = ymdD(new Date(+m0.slice(0, 4), +m0.slice(5, 7), 1)).slice(0, 7), mA = ymdD(new Date(+m0.slice(0, 4), +m0.slice(5, 7) - 2, 1)).slice(0, 7);
+    h += `<p style="margin:12px 0 4px">Hoy: <b>${esc(textoTurno(tu, f))}</b></p>`
+      + `<div class="row" style="justify-content:space-between"><button class="link" data-a="ajTurMes" data-v="${mA}" aria-label="Mes anterior">‹ Antes</button><button class="link" data-a="ajTurMes" data-v="" >Hoy</button><button class="link" data-a="ajTurMes" data-v="${m1}" aria-label="Mes siguiente">Después ›</button></div>`
+      + `<div class="calW">${mesTurnos(m0, tv)}${mesTurnos(m1, tv)}</div>`
+      + `<div class="calL">${TIPOS_TURNO.map(([x, c]) => `<span class="small"><i style="background:${c}"></i>${x}</span>`).join('')}</div>`; }
+  else h += `<p class="small mut" style="margin:10px 0 0">Pon el primer día y los días de trabajo para ver el calendario.</p>`;
+  return h + '</div>';
+}
+let turMes = '', irTurnosCard = false;
 function leerAj(){
   if (!ajTmp || view !== 'ajustes') return;
+  document.querySelectorAll('[data-tu]').forEach(x => { const k = x.dataset.tu; ajTmp.turnos[k] = k === 'inicio' ? x.value : num(x.value); });
+  document.querySelectorAll('[data-tx]').forEach(x => { const e = ajTmp.turnos?.excepciones?.[+x.dataset.i]; if (e) e[x.dataset.tx] = x.value.trim(); });
   document.querySelectorAll('[data-aj]').forEach(x => { const k = x.dataset.aj; ajTmp[k] = ['nombre', 'nacimiento'].includes(k) ? x.value.trim() : num(x.value.replace(',', '.').replace('−', '-')); });
   document.querySelectorAll('[data-eq]').forEach(x => { const e = ajTmp.equipo?.[+x.dataset.i]; if (e) e[x.dataset.eq] = x.checked; });
   document.querySelectorAll('[data-lim]').forEach(x => { const l = ajTmp.limites[+x.dataset.i]; if (!l) return; if (x.dataset.lim === 'con') l.con = x.checked; else l[x.dataset.lim] = num(x.value.replace(',', '.')); });
@@ -1970,6 +2069,11 @@ async function accionNube(a){
 async function accionAjustes(a, d){
   if (await accionNube(a)) return true;
   switch (a) {
+    case 'ajTurUsar': leerAj(); ajTmp.turnos.usar = d.v === '1'; { const y = scrollY; render(); scrollTo(0, y); } return true;
+    case 'ajTurAgregar': leerAj(); (ajTmp.turnos.excepciones ||= []).push({desde: hoy(), hasta: hoy(), tipo: 'Vacaciones', nota: ''}); { const y = scrollY; render(); scrollTo(0, y); } return true;
+    case 'ajTurQuitar': leerAj(); ajTmp.turnos.excepciones.splice(+d.i, 1); { const y = scrollY; render(); scrollTo(0, y); } return true;
+    case 'ajTurMes': leerAj(); turMes = d.v; { const y = scrollY; render(); scrollTo(0, y); } return true;
+    case 'irTurnos': ajMsg = ''; ajTmp = null; turMes = ''; view = 'ajustes'; irTurnosCard = true; render(); return true;
     case 'ajEqTodo': leerAj(); { const k = d.v, todo = ajTmp.equipo.every(e => e[k]); ajTmp.equipo.forEach(e => e[k] = !todo); } { const y = scrollY; render(); scrollTo(0, y); } return true;
     case 'irAjustes': ajMsg = ''; ajTmp = null; view = 'ajustes'; render(); scrollTo(0, 0); return true;
     case 'irDatos': leerAj(); ajTmp = null; view = 'rutinas'; render(); scrollTo(0, 0); return true;
@@ -1981,6 +2085,9 @@ async function accionAjustes(a, d){
     case 'ajGuardar': {
       leerAj();
       const mal = ajTmp.limites.find(l => l.con && (l.min == null || l.max == null || l.min > l.max));
+      const tu = ajTmp.turnos;
+      if (tu?.usar) { const e = !tu.inicio ? 'falta el primer día de un turno.' : !(Number.isInteger(tu.trabajo) && tu.trabajo > 0) ? 'los días de trabajo tienen que ser un número entero mayor que 0.' : !(Number.isInteger(tu.descanso) && tu.descanso >= 0) ? 'los días de descanso tienen que ser un número entero.' : (tu.excepciones || []).some(x => !x.desde || !x.hasta || x.desde > x.hasta) ? 'en cada excepción, “desde” no puede ir después de “hasta”.' : '';
+        if (e) { ajMsg = 'Revisa los turnos: ' + e; render(); scrollTo(0, 0); return true; } }
       if (mal) { ajMsg = 'Revisa ' + mal.g + ': el mínimo y el máximo tienen que estar, y el mínimo no puede pasar al máximo.'; render(); scrollTo(0, 0); return true; }
       try {
         await guardarAjustes(limpio(ajTmp)); ajMsg = 'Ajustes guardados. Ya los usan Registros, el plan semanal y Progreso.';
@@ -2421,7 +2528,7 @@ document.addEventListener('click', async ev => {
   if (accionBorrar(a, d)) return;
   if (await accionMapaEd(a, d, i)) return;
   switch (a) {
-    case 'lugar': lugar = d.v; LS.set('gymreg.lugar', lugar); render(); break;
+    case 'lugar': lugar = d.v; LS.set('gymreg.lugar', lugar); LS.set('gymreg.lugarDia', hoy()); render(); break;
     case 'empezar': empezar(d.v); verEditor(); break;
     case 'continuar': { const s = sesiones.get(d.id); if (s) { draft = limpio(s); sel = siguiente(); paso = 'series'; guardar(); render(); } break; }
     case 'sel': leerEditor(); sel = (sel && sel[0] === i && sel[1] === +d.j) ? null : [i, +d.j]; guardar(); render(); verEditor(); break;
@@ -2560,10 +2667,10 @@ async function conectar(){
     if (view === 'bandeja') render();
   }, () => {});
   if (view === 'bascula' || view === 'diario') render();
-  db.doc('dash/meta').get().then(x => { if (x.exists) { dashMeta = x.data(); if (view === 'rutinas') render(); } }).catch(() => {});
+  db.doc('dash/meta').get().then(x => { if (x.exists) { dashMeta = x.data(); if (view === 'rutinas') render(); if (dashMeta.config?.['Primer día de un turno'] != null) cargarExcepcionesXl().then(() => { if (view === 'entrenar' && !draft) render(); }); else if (view === 'entrenar' && !draft) render(); } }).catch(() => {});
   db.doc('conf/motor').get().then(x => { if (x.exists && x.data()?.rel) { motorCalc = x.data(); if (view === 'rutinas') render(); } else asegurarMotor(); }).catch(() => {});
   db.doc('conf/mapa').get().then(x => { mapaApp = x.exists ? x.data() : null; if (MAPA?.base) MAPA.musc = mapaApp?.musc || MAPA.base; datosVer++; }).catch(() => {});
-  db.doc('conf/ajustes').get().then(x => { ajustes = x.exists ? x.data() : null; datosVer++; LIMS = null; }).catch(() => {});
+  db.doc('conf/ajustes').get().then(x => { ajustes = x.exists ? x.data() : null; datosVer++; LIMS = null; if (ajustes?.turnos && view === 'entrenar' && !draft) render(); }).catch(() => {});
   cargarEquipos().then(() => { if (view === 'plan' || (view === 'entrenar' && !draft)) render(); });
   db.doc('conf/ciclos').get().then(x => { ciclos = x.exists ? x.data() : null; ciclosOk = true; datosVer++; if (view === 'plan' || (view === 'entrenar' && !draft)) render(); }).catch(() => { ciclosOk = true; });
   db.doc('conf/planes').get().then(x => { planes = x.exists ? x.data() : null; planesOk = true; datosVer++; if (view === 'plan' || (view === 'entrenar' && !draft)) render(); }).catch(() => { planesOk = true; });
