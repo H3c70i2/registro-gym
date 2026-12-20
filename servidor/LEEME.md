@@ -56,8 +56,9 @@ Listo. Prueba con algo como «Mira mis últimas sesiones y dime cómo voy en sen
 | `guardar_rutina`, `borrar_rutina` | Crear, cambiar, renombrar o borrar rutinas |
 | `guardar_plan`, `activar_plan`, `borrar_plan` | Planes semanales |
 | `guardar_ciclo`, `borrar_ciclo` | Ciclos (mesociclos) |
+| `guardar_pesaje` | Anotar un pesaje de la báscula (por ejemplo leído de una captura de Huawei Salud) |
 
-Claude no borra sesiones, comidas ni pesajes.
+Claude no borra sesiones, comidas ni pesajes. Los pesajes que anota aparecen en la app como si los hubieras escrito tú.
 
 ## Seguridad
 
