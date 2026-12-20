@@ -121,6 +121,7 @@ textarea.t{min-height:80px}
 .cl{position:absolute;bottom:0;font-size:12px;color:var(--mut)}
 .cols .ref{position:absolute;left:0;right:0;border-top:2px dashed var(--mut);pointer-events:none;z-index:1}
 .cols .ref span{position:absolute;right:0;top:-16px;font-size:10px;color:var(--mut);background:var(--card);padding:0 2px}
+.eqT{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;gap:6px;align-items:center;margin:2px 0;text-align:center}.eqT>:first-child{text-align:left}.eqT input{width:24px;height:24px;justify-self:center;accent-color:var(--red)}
 .limT{display:grid;grid-template-columns:minmax(0,1fr) 44px 64px 64px;gap:6px;align-items:center;margin:4px 0}
 .limT input[type=checkbox]{width:24px;height:24px;justify-self:center;accent-color:var(--red)}
 .limT input.t{min-height:40px;padding:4px 8px;text-align:center}
@@ -309,13 +310,13 @@ function vInicio(){
     const otras = rutinas().filter(r => r.nombre !== rh);
     const chipsOtras = otras.length ? `<div class="mut small" style="margin:12px 0 6px">¿Prefieres otra hoy? Empieza la que quieras:</div><div class="chips">${otras.map(r => `<button class="chip" data-a="empezar" data-v="${esc(r.nombre)}">${esc(r.nombre)}${hechas[r.nombre] ? ' ✓' : ''}</button>`).join('')}</div>` : '';
     const txtPend = pend.length ? `<div class="small" style="margin-top:10px">Te quedó pendiente esta semana: ${pend.map(x => `<b>${esc(x.n)}</b> (${DIAS[x.k].toLowerCase()})`).join(', ')}.</div>` : '';
-    if (rh) h += `<div class="card hoyToca"><div class="mut small">Sugerida para hoy ${DIAS[diaHoy()].toLowerCase()} · plan ${esc(hp.nombre)}${hp.ciclo && AJ_CORTO[hp.ciclo.w.aj] ? ' · <b>' + AJ_CORTO[hp.ciclo.w.aj] + '</b>' : ''}${hechas[rh] ? ' · ya la hiciste el ' + nomDia(hechas[rh][0]) : ''}</div><h2 style="font-size:30px;margin:2px 0 4px">${esc(rh)}</h2><ol class="small mut" style="margin:0 0 10px;padding-left:20px">${ajustarRut(rutinas().find(r => r.nombre === rh), hp.ciclo?.w.aj).ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×</li>`).join('')}</ol><button class="btn ok big" data-a="empezar" data-v="${esc(rh)}">Empezar ${esc(rh)}</button>${txtPend}${chipsOtras}</div>`;
+    if (rh) h += `<div class="card hoyToca"><div class="mut small">Sugerida para hoy ${DIAS[diaHoy()].toLowerCase()} · plan ${esc(hp.nombre)}${hp.ciclo && AJ_CORTO[hp.ciclo.w.aj] ? ' · <b>' + AJ_CORTO[hp.ciclo.w.aj] + '</b>' : ''}${hechas[rh] ? ' · ya la hiciste el ' + nomDia(hechas[rh][0]) : ''}</div><h2 style="font-size:30px;margin:2px 0 4px">${esc(rh)}</h2>${avisoEquipo(rutinas().find(r => r.nombre === rh), lugar)}<ol class="small mut" style="margin:0 0 10px;padding-left:20px">${ajustarRut(rutinas().find(r => r.nombre === rh), hp.ciclo?.w.aj).ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×</li>`).join('')}</ol><button class="btn ok big" data-a="empezar" data-v="${esc(rh)}">Empezar ${esc(rh)}</button>${txtPend}${chipsOtras}</div>`;
     else h += `<div class="card note" style="margin-top:16px">Hoy ${DIAS[diaHoy()].toLowerCase()} es <b>descanso</b> ${hp.ciclo ? 'en tu ciclo' : 'en tu plan ' + esc(hp.nombre)}. Si igual quieres entrenar, empieza la rutina que quieras.${txtPend}${chipsOtras}</div>`;
   }
   h += `<div class="row" style="justify-content:space-between;margin:22px 0 10px"><h2 style="font-size:30px">${rh ? 'Otra rutina' : 'Elige la rutina de hoy'}</h2><button class="link" data-a="irPlan">${hp ? 'Rutinas y plan' : 'Armar mi semana'}</button></div>`;
   if (!conf) h += `<p class="mut">${confOk ? 'Aún no hay rutinas. Toca Armar mi semana para crear una, o carga un respaldo en la pestaña Datos.' : 'Buscando tus rutinas…'}</p>`;
   const hs = hp ? hechasSemana(hp) : {};
-  h += rutinas().map(r => `<button class="card rut" data-a="empezar" data-v="${esc(r.nombre)}"><h2>${esc(r.nombre)}</h2>${hs[r.nombre] ? `<div class="small" style="color:var(--ok);font-weight:600;margin:-2px 0 4px">✓ Hecha esta semana (${hs[r.nombre].map(nomDia).join(', ')})</div>` : ''}<ol>${r.ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×</li>`).join('')}</ol></button>`).join('');
+  h += rutinas().map(r => `<button class="card rut" data-a="empezar" data-v="${esc(r.nombre)}"><h2>${esc(r.nombre)}</h2>${avisoEquipo(r, lugar)}${hs[r.nombre] ? `<div class="small" style="color:var(--ok);font-weight:600;margin:-2px 0 4px">✓ Hecha esta semana (${hs[r.nombre].map(nomDia).join(', ')})</div>` : ''}<ol>${r.ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×</li>`).join('')}</ol></button>`).join('');
   h += `<button class="btn alt big" data-a="empezar" data-v="">Sesión libre (sin rutina)</button>`;
   return h;
 }
@@ -340,6 +341,7 @@ function vSesion(){
   draft.ejercicios.forEach((e, i) => {
     const u = ultimaVez(e.ej, 1);
     h += `<section class="card ex"><h3>${esc(e.ej)}</h3>`;
+    { const fe = faltaEquipo(e.ej, gymDe(draft.lugar)); if (fe) h += `<div class="plan" style="color:#b45309;font-weight:600">⚠ En ${esc(draft.lugar)} no marcaste ${esc(fe)}. Si no lo tienes, cámbialo por otro ejercicio.</div>`; }
     if (e.plan) h += `<div class="plan">Plan: ${esc(e.plan)}${e.desc ? ' · descanso ' + esc(e.desc) + ' s' : ''}</div>`;
     const vu = videoDe(e.ej);
     if (vu) h += `<div class="plan"><a href="${esc(vu)}" target="_blank" rel="noopener" style="color:var(--red2);font-weight:600">▶ Ver video de la técnica</a></div>`;
@@ -983,6 +985,19 @@ function accionCompartir(a, d, i){
   return false;
 }
 
+// ---------- equipo disponible en cada gym (ajustes.equipo). equipos.json trae el equipo de cada ejercicio
+let EQ = LS.get('gymreg.eq'), eqProm = null, rEqF = LS.get('gymreg.rEqF') || '';
+function cargarEquipos(){ return eqProm || (eqProm = fetch('equipos.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { EQ = j; LS.set('gymreg.eq', j); return j; }).catch(() => { eqProm = null; return null; })); }
+const equipoDe = ej => EQ?.de?.[ej] || null;
+const lugaresGym = () => [conf?.lugares?.[0] || 'Gym trabajo', conf?.lugares?.[1] || 'Gym casa'];
+function equipoBase(){ const xl = !!dashMeta; return (EQ?.lista || []).map(([eq, n, t, c]) => ({eq, n, trabajo: xl ? !!t : true, casa: xl ? !!c : true})); }
+const equipoAj = () => ajustes?.equipo || (EQ ? equipoBase() : null);
+const gymDe = l => { const [a, b] = lugaresGym(); return l && l === a ? 'trabajo' : l && l === b ? 'casa' : null; };
+// devuelve el equipo que falta en ese gym, o null si está o no se sabe
+function faltaEquipo(ej, gym){ const e = equipoDe(ej), lst = equipoAj(); if (!gym || !e || !lst) return null; const x = lst.find(o => o.eq === e); return x && !x[gym] ? e : null; }
+const sinEquipo = (r, l) => { const g = gymDe(l); return g ? (r?.ejercicios || []).filter(e => faltaEquipo(e.ej, g)) : []; };
+const avisoEquipo = (r, l) => { const n = sinEquipo(r, l).length; return n ? `<div class="small" style="color:#b45309;font-weight:600;margin:2px 0 4px">⚠ ${n} ejercicio${n === 1 ? '' : 's'} sin equipo en ${esc(l)}</div>` : ''; };
+
 function vPlan(){
   if (edR) return vEditorRut();
   if (edC && pTab === 'ciclos') return (msg ? `<div class="card note">${esc(msg)}</div>` : '') + vEditorCiclo();
@@ -1032,13 +1047,14 @@ function vEditorRut(){
   if (msg) h += `<div class="card note">${esc(msg)}</div>`;
   h += `<label class="f" for="rNom">Nombre</label><input class="t" id="rNom" value="${esc(r.nombre)}" maxlength="40" placeholder="Por ejemplo: Torso A"><div style="height:12px"></div>`;
   h += r.ejercicios.map((e, i) => {
-    const ms = musculosDe(e.ej), vu = videoDe(e.ej);
-    return `<section class="card"><h3 style="font-size:22px">${i + 1}. ${esc(e.ej)}</h3><div class="small mut">${ms.length ? ms.map(([g, f]) => esc(g) + (f < 1 ? ' (' + String(f).replace('.', ',') + ')' : '')).join(' · ') : 'Sin músculos en tu base: no suma volumen'}${vu ? ` · <a href="${esc(vu)}" target="_blank" rel="noopener" style="color:var(--red2);font-weight:600">▶ Video</a>` : ''}</div>`
+    const ms = musculosDe(e.ej), vu = videoDe(e.ej), eq = equipoDe(e.ej), fl = [['trabajo', 0], ['casa', 1]].filter(([g]) => faltaEquipo(e.ej, g)).map(([, k]) => lugaresGym()[k]);
+    return `<section class="card"><h3 style="font-size:22px">${i + 1}. ${esc(e.ej)}</h3>${eq ? `<div class="small" style="margin:0 0 2px${fl.length ? ';color:#b45309;font-weight:600' : ''}">${fl.length ? '⚠ ' : ''}Equipo: ${esc(eq)}${fl.length ? ' · no hay en ' + fl.map(esc).join(' ni en ') : ''}</div>` : ''}<div class="small mut">${ms.length ? ms.map(([g, f]) => esc(g) + (f < 1 ? ' (' + String(f).replace('.', ',') + ')' : '')).join(' · ') : 'Sin músculos en tu base: no suma volumen'}${vu ? ` · <a href="${esc(vu)}" target="_blank" rel="noopener" style="color:var(--red2);font-weight:600">▶ Video</a>` : ''}</div>`
       + `<div class="rg">${campo(i, 'series', 'Series', 'numeric', e.series)}${campo(i, 'rmin', 'Reps mín.', 'numeric', e.rmin)}${campo(i, 'rmax', 'Reps máx.', 'numeric', e.rmax)}${campo(i, 'carga', 'Carga (kg)', 'decimal', e.carga)}${campo(i, 'rir', 'RIR', 'numeric', e.rir)}${campo(i, 'desc', 'Descanso (s)', 'numeric', e.desc)}</div>`
       + `<label class="rc" style="margin-top:8px"><span>Técnica o nota</span><input class="t" data-r="tec" data-i="${i}" value="${esc(e.tec ?? '')}"></label>`
       + `<div class="row"><button class="link" data-a="rMover" data-i="${i}" data-d="-1" ${i ? '' : 'disabled'} aria-label="Subir">↑ Subir</button><button class="link" data-a="rMover" data-i="${i}" data-d="1" ${i < r.ejercicios.length - 1 ? '' : 'disabled'} aria-label="Bajar">↓ Bajar</button><button class="link" data-a="rDupEj" data-i="${i}">Duplicar</button><button class="link" data-a="rQuitarEj" data-i="${i}">Quitar</button></div></section>`;
   }).join('');
-  h += `<div class="card"><label class="f" for="rNuevo" style="margin-top:0">Agregar ejercicio</label><div class="row"><input class="t" id="rNuevo" list="lstEjR" placeholder="Escribe para buscar" style="flex:1" autocomplete="off"><button class="btn" data-a="rAgregar">Agregar</button></div><datalist id="lstEjR">${(conf?.ejercicios || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>`;
+  h += `<div class="card"><label class="f" for="rNuevo" style="margin-top:0">Agregar ejercicio</label><div class="row"><input class="t" id="rNuevo" list="lstEjR" placeholder="Escribe para buscar" style="flex:1" autocomplete="off"><button class="btn" data-a="rAgregar">Agregar</button></div><datalist id="lstEjR">${(conf?.ejercicios || []).filter(x => !rEqF || !faltaEquipo(x, rEqF)).map(x => `<option value="${esc(x)}"${equipoDe(x) ? ` label="${esc(equipoDe(x))}"` : ''}>`).join('')}</datalist>`
+    + (equipoAj() ? `<div class="small mut" style="margin:8px 0 4px">Mostrar ejercicios que puedo hacer en:</div><div class="chips">${[['', 'Cualquier lugar'], ['trabajo', lugaresGym()[0]], ['casa', lugaresGym()[1]]].map(([v, t]) => `<button class="chip small" data-a="rEqF" data-v="${v}" aria-pressed="${rEqF === v}">${esc(t)}</button>`).join('')}</div>` : '') + `</div>`;
   h += `<div class="card"><h3 style="font-size:22px">Series por músculo en esta rutina</h3><p class="small mut" style="margin:2px 0 8px">Ponderadas: el músculo principal suma 1 por serie, los que ayudan suman menos.</p><div id="rVol">${volChips(volRutina(r))}</div></div>`;
   h += `<button class="btn big" data-a="rGuardar">Guardar rutina</button><button class="link" data-a="rCancelar">Cancelar</button>`;
   return h;
@@ -1093,6 +1109,7 @@ function accionPlan(a, d, i){
       return true;
     }
     case 'rGuardar': guardarRut(); return true;
+    case 'rEqF': leerRut(); rEqF = d.v; LS.set('gymreg.rEqF', rEqF); { const y = scrollY; render(); scrollTo(0, y); } return true;
     case 'rCancelar': preguntar('¿Salir sin guardar los cambios de la rutina?', 'Salir', () => { edR = null; msg = ''; render(); scrollTo(0, 0); }); return true;
   }
   return false;
@@ -1201,6 +1218,7 @@ function bloqueAjustes(){
       cfgRM: 't:' + ajustes.rmFormula, cfgRMReps: ajustes.rmRepsMax, volRepsMin: ajustes.repsMin, volRepsMax: ajustes.repsMax, volRIRMax: ajustes.rirMax};
     for (const [k, v] of Object.entries(C)) if (v != null && v !== '' && v !== 't:') L.push(T('C', k, v));
     for (const l of ajustes.limites) L.push(T('L', l.g, l.con ? 'Sí' : 'No', l.min, l.max));
+    for (const e of ajustes.equipo || []) L.push(T('E', e.eq, e.trabajo ? 'Sí' : 'No', e.casa ? 'Sí' : 'No'));
   }
   for (const r of rutinas()) r.ejercicios.forEach((e, k) => L.push(T('T', r.nombre, k + 1, e.ej, e.series, e.rmin, e.rmax, e.carga, e.rir, e.desc, e.tec, e.nota)));
   const p = planActivo();
@@ -1770,7 +1788,7 @@ async function guardarAjustes(a){
 }
 
 function vAjustes(){
-  if (!ajTmp) { (ajustes ? Promise.resolve(limpio(ajustes)) : ajustesBase()).then(a => { ajTmp = a; if (view === 'ajustes') render(); }); return '<p class="mut">Cargando tus ajustes…</p>'; }
+  if (!ajTmp) { (ajustes ? Promise.resolve(limpio(ajustes)) : ajustesBase()).then(async a => { await cargarEquipos(); if (!a.equipo?.length) a.equipo = equipoBase(); else { const n = {}; for (const [eq, k] of EQ?.lista || []) n[eq] = k; a.equipo.forEach(e => e.n = n[e.eq] ?? e.n); } ajTmp = a; if (view === 'ajustes') render(); }); return '<p class="mut">Cargando tus ajustes…</p>'; }
   const a = ajTmp, inp = (k, t, mode, extra) => `<label class="rc"><span>${t}</span><input class="t" data-aj="${k}" inputmode="${mode || 'decimal'}" value="${esc(a[k] ?? '')}" ${extra || ''}></label>`;
   let h = `<button class="link" data-a="irDatos" style="padding-left:0">← Datos</button><h2 style="font-size:32px;margin:2px 0 6px">Metas y ajustes</h2>`;
   h += `<p class="small mut" style="margin:0 0 12px">${ajustes ? 'Estos ajustes viven en la app. Cámbialos cuando quieras.' : (dashMeta ? 'Partí con los valores que traía tu Excel. Al guardar, quedan en la app y desde ahí manda la app.' : 'Completa tus datos: con ellos la app calcula tus metas de comida.')}</p>`;
@@ -1787,6 +1805,11 @@ function vAjustes(){
     + `<div class="row" style="margin-bottom:8px"><span class="small">A todos:</span><input class="t" id="ajTodosMin" inputmode="numeric" placeholder="mín." style="width:76px"><input class="t" id="ajTodosMax" inputmode="numeric" placeholder="máx." style="width:76px"><button class="btn alt" data-a="ajTodos" style="min-height:44px">Aplicar</button></div>`
     + `<div class="limT"><span></span><span class="small mut">Con límite</span><span class="small mut">Mín.</span><span class="small mut">Máx.</span></div>`
     + a.limites.map((l, i) => `<div class="limT"><b class="small">${esc(l.g)}</b><input type="checkbox" data-lim="con" data-i="${i}" ${l.con ? 'checked' : ''} aria-label="${esc(l.g)} con límite"><input class="t" data-lim="min" data-i="${i}" inputmode="numeric" value="${esc(l.min ?? '')}" aria-label="${esc(l.g)} mínimo"><input class="t" data-lim="max" data-i="${i}" inputmode="numeric" value="${esc(l.max ?? '')}" aria-label="${esc(l.g)} máximo"></div>`).join('') + `</div>`;
+  if (a.equipo?.length) { const [g1, g2] = lugaresGym();
+    h += `<div class="card"><h3 style="font-size:24px">Equipo en cada gym</h3><p class="small mut" style="margin:4px 0 8px">Marca lo que hay en cada lugar. Al entrenar te aviso si un ejercicio usa algo que no hay donde estás, y al armar una rutina puedes ver solo los ejercicios que puedes hacer ahí.</p>`
+      + `<div class="eqT"><span></span><span class="small mut">${esc(g1)}<br>(días de trabajo)</span><span class="small mut">${esc(g2)}<br>(días de descanso)</span></div>`
+      + a.equipo.map((e, i) => `<div class="eqT"><span class="small"><b>${esc(e.eq)}</b>${e.n ? ` <span class="mut">${e.n} ej.</span>` : ''}</span><input type="checkbox" data-eq="trabajo" data-i="${i}" ${e.trabajo ? 'checked' : ''} aria-label="${esc(e.eq)} en ${esc(g1)}"><input type="checkbox" data-eq="casa" data-i="${i}" ${e.casa ? 'checked' : ''} aria-label="${esc(e.eq)} en ${esc(g2)}"></div>`).join('')
+      + `<div class="row"><button class="link" data-a="ajEqTodo" data-v="trabajo">Todo en ${esc(g1)}</button><button class="link" data-a="ajEqTodo" data-v="casa">Todo en ${esc(g2)}</button></div></div>`; }
   h += `<div class="card"><h3 style="font-size:24px">Cálculos de fuerza y volumen</h3><label class="f">Fórmula del 1RM</label><div class="chips">${FORMULAS.map(([v, t]) => `<button class="chip small" data-a="ajRm" data-v="${v}" aria-pressed="${a.rmFormula === v}">${t}</button>`).join('')}</div>`
     + `<div class="rg">${inp('repsMin', 'Cuenta desde', 'numeric')}${inp('repsMax', 'Cuenta hasta', 'numeric')}${inp('rirMax', 'RIR máximo', 'numeric')}${inp('rmRepsMax', '1RM hasta', 'numeric')}</div>`
     + `<p class="small mut" style="margin:6px 0 0">Una serie suma al volumen si no es calentamiento, sus reps están entre “cuenta desde” y “cuenta hasta”, y su RIR no pasa del máximo. El 1RM se estima solo con series de hasta esas reps.</p></div>`;
@@ -1799,6 +1822,7 @@ function vAjustes(){
 function leerAj(){
   if (!ajTmp || view !== 'ajustes') return;
   document.querySelectorAll('[data-aj]').forEach(x => { const k = x.dataset.aj; ajTmp[k] = ['nombre', 'nacimiento'].includes(k) ? x.value.trim() : num(x.value.replace(',', '.').replace('−', '-')); });
+  document.querySelectorAll('[data-eq]').forEach(x => { const e = ajTmp.equipo?.[+x.dataset.i]; if (e) e[x.dataset.eq] = x.checked; });
   document.querySelectorAll('[data-lim]').forEach(x => { const l = ajTmp.limites[+x.dataset.i]; if (!l) return; if (x.dataset.lim === 'con') l.con = x.checked; else l[x.dataset.lim] = num(x.value.replace(',', '.')); });
 }
 function pintarAjMetas(){
@@ -1863,6 +1887,7 @@ async function accionNube(a){
 async function accionAjustes(a, d){
   if (await accionNube(a)) return true;
   switch (a) {
+    case 'ajEqTodo': leerAj(); { const k = d.v, todo = ajTmp.equipo.every(e => e[k]); ajTmp.equipo.forEach(e => e[k] = !todo); } { const y = scrollY; render(); scrollTo(0, y); } return true;
     case 'irAjustes': ajMsg = ''; ajTmp = null; view = 'ajustes'; render(); scrollTo(0, 0); return true;
     case 'irDatos': leerAj(); ajTmp = null; view = 'rutinas'; render(); scrollTo(0, 0); return true;
     case 'ajSexo': leerAj(); ajTmp.sexo = d.v; render(); return true;
@@ -2444,6 +2469,7 @@ async function conectar(){
   db.doc('conf/motor').get().then(x => { if (x.exists) { motorCalc = x.data(); if (view === 'rutinas') render(); } }).catch(() => {});
   db.doc('conf/mapa').get().then(x => { mapaApp = x.exists ? x.data() : null; if (MAPA?.base) MAPA.musc = mapaApp?.musc || MAPA.base; datosVer++; }).catch(() => {});
   db.doc('conf/ajustes').get().then(x => { ajustes = x.exists ? x.data() : null; datosVer++; LIMS = null; }).catch(() => {});
+  cargarEquipos().then(() => { if (view === 'plan' || (view === 'entrenar' && !draft)) render(); });
   db.doc('conf/ciclos').get().then(x => { ciclos = x.exists ? x.data() : null; ciclosOk = true; datosVer++; if (view === 'plan' || (view === 'entrenar' && !draft)) render(); }).catch(() => { ciclosOk = true; });
   db.doc('conf/planes').get().then(x => { planes = x.exists ? x.data() : null; planesOk = true; datosVer++; if (view === 'plan' || (view === 'entrenar' && !draft)) render(); }).catch(() => { planesOk = true; });
   subirPendientes();
