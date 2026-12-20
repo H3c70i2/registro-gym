@@ -1,0 +1,359 @@
+// Herramientas que ve Claude: leer los datos de la app y crear o cambiar rutinas, planes y ciclos.
+// Las formas de los datos son las mismas que usa index.html (conf/rutinas, conf/planes, conf/ciclos,
+// sesiones/*, diario/*, pesajes/*, dash/* con el historial del Excel).
+
+const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+const FASES = ['Hipertrofia', 'Fuerza', 'Definición', 'Mantención', 'Descarga'];
+const AJUSTES = ['normal', 'serie', 'rir', 'descarga'];
+const FORMAS = ['comida', 'agua', 'supl', 'cardio', 'pasos', 'sueno', 'molestia', 'medidas', 'foto'];
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const copia = v => v == null ? v : JSON.parse(JSON.stringify(v));
+const esFecha = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+const fD = s => new Date(s + 'T12:00:00Z');
+const ymd = d => d.toISOString().slice(0, 10);
+const masDias = (s, n) => { const d = fD(s); d.setUTCDate(d.getUTCDate() + n); return ymd(d); };
+const finCiclo = c => masDias(c.inicio, c.semanas.length * 7 - 1);
+const sinTilde = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const red = (x, n = 1) => x == null ? null : Math.round(x * 10 ** n) / 10 ** n;
+const num = v => { if (v == null || v === '') return null; const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
+
+function hoyEn(zona) {
+  try { return new Intl.DateTimeFormat('en-CA', {timeZone: zona || 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date()); }
+  catch (e) { return ymd(new Date()); }
+}
+const enRango = (f, desde, hasta) => (!desde || f >= desde) && (!hasta || f <= hasta);
+// fracción del día del Excel (0.8181) a "19:38"
+const horaExcel = v => typeof v === 'number' && v >= 0 && v < 1 ? String(Math.floor(v * 24)).padStart(2, '0') + ':' + String(Math.round(v * 1440) % 60).padStart(2, '0') : v;
+const campos = r => Object.fromEntries((r.campos || []).filter(c => c[0]).map(c => [c[0].replace(/ \*$/, ''), c[2]]));
+
+class ErrorUso extends Error {}
+const falla = m => { throw new ErrorUso(m); };
+
+// ---------- lectura de los documentos
+function conf(A) { return A.leer('conf/rutinas') || null; }
+function planesDoc(A) { const p = A.leer('conf/planes'); return p && Array.isArray(p.planes) ? p : {planes: [], activo: null}; }
+function ciclosDoc(A) { const c = A.leer('conf/ciclos'); return c && Array.isArray(c.ciclos) ? c : {ciclos: []}; }
+function alimentos(A) {
+  const m = new Map();
+  const ps = A.coleccion('alimentos').sort((a, b) => a[0].localeCompare(b[0], 'en', {numeric: true}));
+  for (const [, d] of ps) for (const x of d.a || []) if (x && Array.isArray(x.r)) m.set(x.r[0], x.r);
+  return m;
+}
+function tablaExcel(A, nombre) {
+  const meta = A.leer('dash/meta'), p = meta?.partes?.[nombre];
+  if (!p) return null;
+  const f = [];
+  for (let k = 0; k < p.n; k++) for (const x of (A.leer('dash/' + nombre + '~' + k)?.f || [])) f.push(x.r);
+  return {c: p.c, f};
+}
+function nombrePlan(pl, id) { return pl.planes.find(x => x.id === id)?.nombre ?? null; }
+function buscarPlan(pl, v) {
+  if (v == null || v === '') return null;
+  return pl.planes.find(x => x.id === v) || pl.planes.find(x => x.nombre === v) || pl.planes.find(x => sinTilde(x.nombre) === sinTilde(v)) || null;
+}
+
+// ---------- normalizar lo que manda Claude
+function ejercicioDe(e, i) {
+  if (!e || typeof e !== 'object') falla(`El ejercicio ${i + 1} no es válido.`);
+  const ej = String(e.ej ?? e.ejercicio ?? '').trim();
+  if (!ej) falla(`Al ejercicio ${i + 1} le falta el nombre (campo ej).`);
+  const series = num(e.series);
+  if (!series || series < 1 || series > 20 || !Number.isInteger(series)) falla(`${ej}: series tiene que ser un número entero entre 1 y 20.`);
+  const o = {ej, series, rmin: num(e.rmin), rmax: num(e.rmax), carga: num(e.carga), rir: num(e.rir), desc: num(e.desc), tec: e.tec ? String(e.tec) : null, nota: e.nota ? String(e.nota) : null};
+  if (o.rmin != null && o.rmax != null && o.rmin > o.rmax) [o.rmin, o.rmax] = [o.rmax, o.rmin];
+  if (o.rir != null && (o.rir < 0 || o.rir > 10)) falla(`${ej}: rir va de 0 a 10.`);
+  return o;
+}
+function parecidos(nombre, lista, n = 3) {
+  const q = sinTilde(nombre).split(/\s+/).filter(w => w.length > 2);
+  return lista.map(x => [x, q.filter(w => sinTilde(x).includes(w)).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]);
+}
+function nuevaConf() {
+  return {version: 1, actualizado: '', rutinas: [], ejercicios: [], lugares: ['Gym trabajo', 'Gym casa', 'Otro'], tipos: ['Efectiva', 'Calentamiento', 'Dropset', 'Al fallo']};
+}
+
+// ---------- las herramientas
+export function herramientas(A, env) {
+  const hoy = () => hoyEn(env?.ZONA);
+  const listo = extra => ({ok: true, ...extra, nota: 'Guardado en el servidor. Aparece en el celular la próxima vez que abras la app con internet.'});
+
+  const T = [];
+  const def = (name, description, props, required, run, escribe = false) =>
+    T.push({name, description, inputSchema: {type: 'object', properties: props, required: required || [], additionalProperties: false},
+      annotations: {readOnlyHint: !escribe, destructiveHint: false, openWorldHint: false}, run});
+
+  const rango = {desde: {type: 'string', description: 'Fecha inicial AAAA-MM-DD (opcional).'}, hasta: {type: 'string', description: 'Fecha final AAAA-MM-DD (opcional).'}};
+  const ejSchema = {type: 'object', properties: {
+    ej: {type: 'string', description: 'Nombre del ejercicio, idealmente tal como aparece en buscar_ejercicios.'},
+    series: {type: 'integer', description: 'Series efectivas.'},
+    rmin: {type: ['number', 'null'], description: 'Reps mínimas (o segundos mínimos si el ejercicio es por tiempo).'},
+    rmax: {type: ['number', 'null'], description: 'Reps máximas (o segundos máximos).'},
+    carga: {type: ['number', 'null'], description: 'Carga sugerida en kg.'},
+    rir: {type: ['number', 'null'], description: 'Repeticiones en reserva objetivo.'},
+    desc: {type: ['number', 'null'], description: 'Descanso entre series en segundos.'},
+    tec: {type: ['string', 'null'], description: 'Técnica especial (por ejemplo dropset, pausa).'},
+    nota: {type: ['string', 'null']}
+  }, required: ['ej', 'series'], additionalProperties: false};
+
+  def('resumen', 'Vista general de los datos de la app Registro gym: fecha de hoy, rutinas, plan activo, ciclo en curso, últimas sesiones, último peso y qué hay guardado. Úsala primero.', {}, [], () => {
+    const c = conf(A), pl = planesDoc(A), ci = ciclosDoc(A), f = hoy();
+    const ses = A.coleccion('sesiones').map(x => x[1]).filter(s => s.estado !== 'borrador').sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+    const pes = A.coleccion('pesajes').map(x => x[1]).sort((a, b) => (b.fecha + (b.hora || '')).localeCompare(a.fecha + (a.hora || '')));
+    const dia = A.coleccion('diario').map(x => x[1]);
+    const enCurso = ci.ciclos.find(x => f >= x.inicio && f <= finCiclo(x));
+    let ciclo = null;
+    if (enCurso) { const i = Math.floor((fD(f) - fD(enCurso.inicio)) / 864e5 / 7); ciclo = {nombre: enCurso.nombre, fase: enCurso.fase, semana: i + 1, de: enCurso.semanas.length, plan_esta_semana: nombrePlan(pl, enCurso.semanas[i]?.plan), ajuste: enCurso.semanas[i]?.aj || 'normal'}; }
+    const activo = pl.planes.find(x => x.id === pl.activo);
+    const meta = A.leer('dash/meta');
+    return {
+      hoy: f, dia: DIAS[(fD(f).getUTCDay() + 6) % 7],
+      rutinas: (c?.rutinas || []).map(r => r.nombre),
+      plan_activo: activo ? {nombre: activo.nombre, dias: Object.fromEntries(DIAS.map((d, k) => [d, activo.dias[k] || null]))} : null,
+      otros_planes: pl.planes.filter(x => x.id !== pl.activo).map(x => x.nombre),
+      ciclo_en_curso: ciclo,
+      proximos_ciclos: ci.ciclos.filter(x => x.inicio > f).map(x => ({nombre: x.nombre, inicio: x.inicio, semanas: x.semanas.length})),
+      sesiones_en_la_app: ses.length, ultimas_sesiones: ses.slice(0, 5).map(s => ({fecha: s.fecha, rutina: s.rutina, ejercicios: (s.ejercicios || []).length})),
+      ultimo_pesaje: pes[0] ? {fecha: pes[0].fecha, peso: pes[0].peso, grasa: pes[0].grasa, musculo: pes[0].musculo} : null,
+      registros_diario: Object.fromEntries(FORMAS.map(fm => [fm, dia.filter(r => r.forma === fm).length]).filter(x => x[1])),
+      historial_excel: meta ? {generado: meta.generado, tablas: Object.keys(meta.partes || {}).filter(t => meta.partes[t])} : null,
+      tiene_ajustes: !!A.leer('conf/ajustes')
+    };
+  });
+
+  def('ver_sesiones', 'Sesiones de gimnasio anotadas en la app, con ejercicios y series (peso en kg, reps o segundos, RIR, tipo de serie). Las más nuevas primero. El historial antiguo que vino del Excel está en ver_historial_excel (tablas tblSesiones y tblSeries).', {
+    ...rango, rutina: {type: 'string', description: 'Solo las de esta rutina (opcional).'}, ejercicio: {type: 'string', description: 'Solo este ejercicio dentro de cada sesión (opcional, busca por texto).'},
+    limite: {type: 'integer', description: 'Máximo de sesiones (por defecto 20).'}, incluir_borrador: {type: 'boolean', description: 'Incluir la sesión que está en curso.'}
+  }, [], a => {
+    let s = A.coleccion('sesiones').map(x => x[1]).filter(x => (a.incluir_borrador || x.estado !== 'borrador') && enRango(x.fecha || '', a.desde, a.hasta));
+    if (a.rutina) s = s.filter(x => sinTilde(x.rutina) === sinTilde(a.rutina));
+    s.sort((x, y) => ((y.fecha || '') + (y.inicio || '')).localeCompare((x.fecha || '') + (x.inicio || '')));
+    const total = s.length;
+    s = s.slice(0, Math.min(200, a.limite || 20));
+    const q = a.ejercicio ? sinTilde(a.ejercicio) : null;
+    return {total, sesiones: s.map(x => ({
+      fecha: x.fecha, rutina: x.rutina, lugar: x.lugar, inicio: x.inicio, fin: x.fin, esfuerzo: x.esfuerzo, energia: x.energia, fatiga: x.fatiga, nota: x.nota || undefined, ajuste: x.ajuste, estado: x.estado,
+      ejercicios: (x.ejercicios || []).filter(e => !q || sinTilde(e.ej).includes(q)).map(e => ({ej: e.ej, plan: e.plan, series: (e.series || []).filter(z => z.hecha !== false || z.peso != null || z.reps != null).map(z => {
+        const o = {tipo: z.tipo, peso: z.peso}; if (e.modo === 'seg') o.seg = z.seg; else o.reps = z.reps; if (z.rir != null) o.rir = z.rir; if (z.hecha === false) o.hecha = false; return o; })}))
+    }))};
+  });
+
+  def('ver_comidas', 'Comidas anotadas en la app, con gramos y macros calculados con la base de alimentos (kcal, proteína, carbohidratos y grasa), y totales por día. Para el historial del Excel usa ver_historial_excel con tblComidas.', rango, [], a => {
+    const al = alimentos(A), dias = {};
+    const fs = A.coleccion('diario').map(x => x[1]).filter(r => r.forma === 'comida' && enRango(r.fecha || '', a.desde, a.hasta));
+    fs.sort((x, y) => ((x.fecha || '') + (x.hora || '')).localeCompare((y.fecha || '') + (y.hora || '')));
+    for (const r of fs) {
+      const c = campos(r), g = num(c.Gramos), fila = al.get(c.Alimento), f = g != null ? g / 100 : 0;
+      const it = {hora: c.Hora || r.hora || null, comida: c.Comida, alimento: c.Alimento, gramos: g};
+      if (fila) Object.assign(it, {kcal: red(fila[1] * f, 0), prot: red(fila[2] * f), carb: red(fila[3] * f), grasa: red(fila[4] * f)});
+      else it.sin_datos_nutricionales = true;
+      if (c.Nota) it.nota = c.Nota;
+      const d = dias[r.fecha] = dias[r.fecha] || {fecha: r.fecha, kcal: 0, prot: 0, carb: 0, grasa: 0, items: []};
+      d.items.push(it); for (const k of ['kcal', 'prot', 'carb', 'grasa']) d[k] += it[k] || 0;
+    }
+    const lista = Object.values(dias).map(d => ({...d, kcal: red(d.kcal, 0), prot: red(d.prot), carb: red(d.carb), grasa: red(d.grasa)}));
+    return {dias: lista, base_alimentos: al.size ? al.size + ' alimentos' : 'no cargada (los macros no se pueden calcular)'};
+  });
+
+  def('ver_diario', 'Otros registros del diario de la app: agua, supl (suplementos), cardio, pasos, sueno, molestia (lesiones), medidas (antropometría para somatocarta) y foto (solo la ficha; las fotos no se guardan en el servidor).', {
+    forma: {type: 'string', enum: FORMAS.filter(x => x !== 'comida'), description: 'Tipo de registro.'}, ...rango, limite: {type: 'integer', description: 'Máximo (por defecto 100).'}
+  }, ['forma'], a => {
+    const fs = A.coleccion('diario').map(x => x[1]).filter(r => r.forma === a.forma && enRango(r.fecha || '', a.desde, a.hasta))
+      .sort((x, y) => ((y.fecha || '') + (y.hora || '')).localeCompare((x.fecha || '') + (x.hora || '')));
+    return {total: fs.length, registros: fs.slice(0, Math.min(1000, a.limite || 100)).map(r => ({fecha: r.fecha, ...campos(r)}))};
+  });
+
+  def('ver_pesajes', 'Pesajes de la báscula anotados en la app: peso (kg), grasa (%), agua (%), músculo (kg), masa musculoesquelética (mme), hueso, proteína, grasa visceral, metabolismo basal, pulso. Para los del Excel usa ver_historial_excel con tblBascula.', {...rango, limite: {type: 'integer'}}, [], a => {
+    const ps = A.coleccion('pesajes').map(x => x[1]).filter(p => enRango(p.fecha || '', a.desde, a.hasta))
+      .sort((x, y) => ((y.fecha || '') + (y.hora || '')).localeCompare((x.fecha || '') + (x.hora || '')));
+    return {total: ps.length, pesajes: ps.slice(0, Math.min(1000, a.limite || 100)).map(({id, tipo, estado, creada, actualizada, ...p}) => p)};
+  });
+
+  def('ver_historial_excel', 'Tablas del Excel que se cargaron a la app desde el Dashboard (historial antiguo y cálculos): tblSesiones, tblSeries, tblBascula, tblComidas (totales por día), tblSueno, tblCardio, tblAntropometria, tblVolDatos, tblLimites, tblEstandares, tblRutinas, tblFrecuencia. Sin tabla, lista las que hay. Filtra por la columna Fecha o Semana si existe.', {
+    tabla: {type: 'string'}, ...rango, ejercicio: {type: 'string', description: 'Para tblSeries o tblEstandares: solo filas de este ejercicio (busca por texto).'}, limite: {type: 'integer', description: 'Máximo de filas (por defecto 300, las más nuevas).'}
+  }, [], a => {
+    const meta = A.leer('dash/meta');
+    if (!meta) return {error: 'No hay historial del Excel en la app (se carga en Datos con el Dashboard Fitness.html).'};
+    const hay = Object.keys(meta.partes || {}).filter(t => meta.partes[t]);
+    if (!a.tabla) return {generado: meta.generado, tablas: hay.map(t => ({tabla: t, columnas: meta.partes[t].c}))};
+    const t = tablaExcel(A, a.tabla);
+    if (!t) return {error: 'No existe la tabla ' + a.tabla, tablas: hay};
+    const iF = t.c.findIndex(c => c === 'Fecha' || c === 'Semana'), iE = t.c.indexOf('Ejercicio');
+    let f = t.f;
+    if (iF >= 0 && (a.desde || a.hasta)) f = f.filter(r => enRango(String(r[iF] || ''), a.desde, a.hasta));
+    if (a.ejercicio && iE >= 0) { const q = sinTilde(a.ejercicio); f = f.filter(r => sinTilde(r[iE]).includes(q)); }
+    const n = Math.min(3000, a.limite || 300), total = f.length;
+    if (f.length > n) f = iF >= 0 ? [...f].sort((x, y) => String(y[iF]).localeCompare(String(x[iF]))).slice(0, n) : f.slice(0, n);
+    const horas = t.c.map(c => /^(Inicio|Fin|Hora)$/.test(c));
+    return {tabla: a.tabla, columnas: t.c, total, filas: f.map(r => r.map((v, i) => horas[i] ? horaExcel(v) : v))};
+  });
+
+  def('ver_ajustes', 'Ajustes y metas que la persona configuró en la app (calorías, macros, agua, sueño, pasos, rangos de series por músculo).', {}, [], () => A.leer('conf/ajustes') || {nota: 'No hay ajustes propios; la app usa los valores del Excel.'});
+
+  def('ver_rutinas', 'Rutinas guardadas en la app, con cada ejercicio: series, rmin/rmax (reps o segundos), carga (kg), rir, desc (descanso en segundos), tec (técnica) y nota.', {nombre: {type: 'string', description: 'Solo esta rutina (opcional).'}}, [], a => {
+    const rs = conf(A)?.rutinas || [];
+    const r = a.nombre ? rs.filter(x => sinTilde(x.nombre) === sinTilde(a.nombre)) : rs;
+    return {rutinas: r, por_tiempo: conf(A)?.segundos || []};
+  });
+
+  def('buscar_ejercicios', 'Busca nombres de ejercicios en la base de la app, para usar el nombre exacto al armar rutinas (así suman volumen por músculo).', {texto: {type: 'string', description: 'Parte del nombre, por ejemplo "remo" o "press inclinado".'}}, ['texto'], a => {
+    const lista = conf(A)?.ejercicios || [], q = sinTilde(a.texto).split(/\s+/).filter(Boolean);
+    const r = lista.filter(x => q.every(w => sinTilde(x).includes(w)));
+    return {total: r.length, ejercicios: r.slice(0, 60), base: lista.length + ' ejercicios'};
+  });
+
+  def('ver_planes', 'Planes semanales: qué rutina toca cada día (lunes a domingo), cuál está activo y en qué día parte su semana.', {}, [], () => {
+    const pl = planesDoc(A);
+    return {activo: nombrePlan(pl, pl.activo), planes: pl.planes.map(p => ({id: p.id, nombre: p.nombre, activo: p.id === pl.activo, parte_el: DIAS[p.inicio || 0], dias: Object.fromEntries(DIAS.map((d, k) => [d, p.dias[k] || null]))}))};
+  });
+
+  def('ver_ciclos', 'Ciclos (mesociclos): nombre, fase, fecha de inicio y fin, y para cada semana el plan semanal y el ajuste (normal, serie = +1 serie por ejercicio, rir = RIR −1, descarga = −40% series y RIR +1).', {}, [], () => {
+    const pl = planesDoc(A), f = hoy();
+    return {hoy: f, ciclos: [...ciclosDoc(A).ciclos].sort((a, b) => a.inicio.localeCompare(b.inicio)).map(c => ({id: c.id, nombre: c.nombre, fase: c.fase, inicio: c.inicio, fin: finCiclo(c), en_curso: f >= c.inicio && f <= finCiclo(c),
+      semanas: c.semanas.map((w, i) => ({semana: i + 1, desde: masDias(c.inicio, i * 7), plan: nombrePlan(pl, w.plan), ajuste: w.aj || 'normal'}))}))};
+  });
+
+  // ---------- escribir
+  def('guardar_rutina', 'Crea una rutina o reemplaza la que tiene el mismo nombre. Para cambiarle el nombre a una existente pasa nombre_anterior (los planes que la usan se actualizan). Revisa los nombres con buscar_ejercicios antes.', {
+    nombre: {type: 'string'}, nombre_anterior: {type: 'string', description: 'Opcional: nombre actual, si la quieres renombrar.'},
+    ejercicios: {type: 'array', items: ejSchema, minItems: 1}, por_tiempo: {type: 'array', items: {type: 'string'}, description: 'Opcional: ejercicios que se anotan en segundos en vez de reps (por ejemplo plancha).'}
+  }, ['nombre', 'ejercicios'], a => {
+    const nombre = String(a.nombre || '').trim(); if (!nombre) falla('Falta el nombre de la rutina.');
+    if (!Array.isArray(a.ejercicios) || !a.ejercicios.length) falla('La rutina necesita al menos un ejercicio.');
+    const ejs = a.ejercicios.map(ejercicioDe);
+    const c = conf(A) || nuevaConf();
+    c.rutinas = c.rutinas || [];
+    const viejo = a.nombre_anterior ? String(a.nombre_anterior).trim() : nombre;
+    let i = c.rutinas.findIndex(x => x.nombre === viejo);
+    if (a.nombre_anterior && i < 0) falla('No encontré la rutina ' + viejo + '.');
+    if (viejo !== nombre && c.rutinas.some(x => x.nombre === nombre)) falla('Ya hay otra rutina llamada ' + nombre + '.');
+    const r = {...(i >= 0 ? c.rutinas[i] : {}), nombre, ejercicios: ejs};
+    if (i >= 0) c.rutinas[i] = r; else c.rutinas.push(r);
+    for (const e of a.por_tiempo || []) if (!(c.segundos || []).includes(e)) (c.segundos = c.segundos || []).push(e);
+    c.editadas = true; c.editadasEn = Date.now(); c.actualizado = hoy();
+    A.escribir('conf/rutinas', c);
+    let renombrados = 0;
+    if (viejo !== nombre) {
+      const pl = planesDoc(A);
+      for (const p of pl.planes) p.dias = p.dias.map(d => { if (d === viejo) { renombrados++; return nombre; } return d; });
+      if (renombrados) A.escribir('conf/planes', pl);
+    }
+    const base = c.ejercicios || [];
+    const fuera = base.length ? ejs.filter(e => !base.includes(e.ej)).map(e => ({ej: e.ej, parecidos: parecidos(e.ej, base)})) : [];
+    return listo({rutina: nombre, accion: i >= 0 ? 'reemplazada' : 'creada', dias_de_plan_actualizados: renombrados || undefined,
+      ejercicios_fuera_de_la_base: fuera.length ? fuera : undefined,
+      aviso: fuera.length ? 'Esos ejercicios no están en la base: quedan en la rutina pero no suman volumen por músculo. Puedes cambiarlos por un nombre parecido.' : undefined});
+  }, true);
+
+  def('borrar_rutina', 'Borra una rutina de la app. Los días de los planes que la usaban quedan como descanso. Las sesiones ya anotadas no se borran.', {nombre: {type: 'string'}}, ['nombre'], a => {
+    const c = conf(A); const i = (c?.rutinas || []).findIndex(x => x.nombre === a.nombre);
+    if (i < 0) falla('No encontré la rutina ' + a.nombre + '.');
+    c.rutinas.splice(i, 1); c.editadas = true; c.editadasEn = Date.now(); c.actualizado = hoy();
+    A.escribir('conf/rutinas', c);
+    const pl = planesDoc(A); let n = 0;
+    for (const p of pl.planes) p.dias = p.dias.map(d => d === a.nombre ? (n++, null) : d);
+    if (n) A.escribir('conf/planes', pl);
+    return listo({borrada: a.nombre, dias_que_quedaron_libres: n});
+  }, true);
+
+  def('guardar_plan', 'Crea o cambia un plan semanal. dias son 7 nombres de rutina de lunes a domingo (null = descanso). Si ya hay un plan con ese nombre (o pasas id) se reemplaza. Las rutinas tienen que existir: créalas antes con guardar_rutina.', {
+    nombre: {type: 'string'}, id: {type: 'string', description: 'Opcional: id del plan a cambiar (de ver_planes).'},
+    dias: {type: 'array', items: {type: ['string', 'null']}, minItems: 7, maxItems: 7, description: 'Lunes a domingo.'},
+    parte_el: {type: 'string', enum: DIAS, description: 'Opcional: día en que parte la semana del plan (por defecto lunes).'},
+    activar: {type: 'boolean', description: 'Dejarlo como plan activo.'}
+  }, ['nombre', 'dias'], a => {
+    const nombre = String(a.nombre || '').trim(); if (!nombre) falla('Falta el nombre del plan.');
+    if (!Array.isArray(a.dias) || a.dias.length !== 7) falla('dias tiene que traer 7 valores, de lunes a domingo.');
+    const rs = (conf(A)?.rutinas || []).map(r => r.nombre);
+    const dias = a.dias.map((d, k) => {
+      if (d == null || String(d).trim() === '' || /^descanso$/i.test(String(d).trim())) return null;
+      const n = rs.find(x => x === d) || rs.find(x => sinTilde(x) === sinTilde(d));
+      if (!n) falla(`La rutina "${d}" del ${DIAS[k]} no existe. Rutinas: ${rs.join(', ') || 'ninguna'}.`);
+      return n;
+    });
+    const pl = planesDoc(A);
+    let p = a.id ? pl.planes.find(x => x.id === a.id) : pl.planes.find(x => x.nombre === nombre);
+    if (a.id && !p) falla('No encontré un plan con ese id.');
+    if (p && pl.planes.some(x => x !== p && x.nombre === nombre)) falla('Ya hay otro plan llamado ' + nombre + '.');
+    const nuevo = !p;
+    if (!p) { p = {id: uid()}; pl.planes.push(p); }
+    p.nombre = nombre; p.dias = dias;
+    if (a.parte_el) p.inicio = DIAS.indexOf(a.parte_el); else if (p.inicio == null) p.inicio = 0;
+    if (a.activar || !pl.activo) pl.activo = p.id;
+    A.escribir('conf/planes', pl);
+    return listo({plan: nombre, id: p.id, accion: nuevo ? 'creado' : 'reemplazado', activo: pl.activo === p.id});
+  }, true);
+
+  def('activar_plan', 'Deja un plan semanal como el activo (el que manda cuando no hay un ciclo en curso).', {plan: {type: 'string', description: 'Nombre o id.'}}, ['plan'], a => {
+    const pl = planesDoc(A), p = buscarPlan(pl, a.plan); if (!p) falla('No encontré el plan ' + a.plan + '.');
+    pl.activo = p.id; A.escribir('conf/planes', pl);
+    return listo({activo: p.nombre});
+  }, true);
+
+  def('borrar_plan', 'Borra un plan semanal. No se puede si algún ciclo lo usa (cambia o borra ese ciclo antes).', {plan: {type: 'string', description: 'Nombre o id.'}}, ['plan'], a => {
+    const pl = planesDoc(A), p = buscarPlan(pl, a.plan); if (!p) falla('No encontré el plan ' + a.plan + '.');
+    const usan = ciclosDoc(A).ciclos.filter(c => c.semanas.some(w => w.plan === p.id)).map(c => c.nombre);
+    if (usan.length) falla('El plan lo usan estos ciclos: ' + usan.join(', ') + '.');
+    pl.planes = pl.planes.filter(x => x !== p); if (pl.activo === p.id) pl.activo = pl.planes[0]?.id || null;
+    A.escribir('conf/planes', pl);
+    return listo({borrado: p.nombre, activo_ahora: nombrePlan(pl, pl.activo)});
+  }, true);
+
+  def('guardar_ciclo', 'Crea o cambia un ciclo (mesociclo). Cada semana lleva un plan semanal (nombre o id; créalo antes con guardar_plan) y un ajuste: normal, serie (+1 serie por ejercicio), rir (RIR −1) o descarga (−40% series). Si ya hay un ciclo con ese nombre (o pasas id) se reemplaza. Los ciclos no se pueden cruzar en fechas.', {
+    nombre: {type: 'string'}, id: {type: 'string', description: 'Opcional: id del ciclo a cambiar (de ver_ciclos).'},
+    fase: {type: 'string', enum: FASES}, inicio: {type: 'string', description: 'Fecha en que parte, AAAA-MM-DD. Conviene que caiga el día en que parte la semana del plan.'},
+    semanas: {type: 'array', minItems: 1, maxItems: 26, items: {type: 'object', properties: {plan: {type: ['string', 'null']}, ajuste: {type: 'string', enum: AJUSTES}}, required: ['plan'], additionalProperties: false}}
+  }, ['nombre', 'fase', 'inicio', 'semanas'], a => {
+    const nombre = String(a.nombre || '').trim(); if (!nombre) falla('Falta el nombre del ciclo.');
+    if (!FASES.includes(a.fase)) falla('fase tiene que ser una de: ' + FASES.join(', ') + '.');
+    if (!esFecha(a.inicio) || isNaN(fD(a.inicio))) falla('inicio tiene que ser una fecha AAAA-MM-DD.');
+    if (!Array.isArray(a.semanas) || !a.semanas.length || a.semanas.length > 26) falla('El ciclo necesita entre 1 y 26 semanas.');
+    const pl = planesDoc(A);
+    const semanas = a.semanas.map((w, i) => {
+      const aj = w.ajuste || 'normal'; if (!AJUSTES.includes(aj)) falla(`Semana ${i + 1}: ajuste no válido.`);
+      if (w.plan == null || w.plan === '') return {plan: null, aj};
+      const p = buscarPlan(pl, w.plan); if (!p) falla(`Semana ${i + 1}: no existe el plan "${w.plan}". Planes: ${pl.planes.map(x => x.nombre).join(', ') || 'ninguno'}.`);
+      return {plan: p.id, aj};
+    });
+    const ci = ciclosDoc(A);
+    let c = a.id ? ci.ciclos.find(x => x.id === a.id) : ci.ciclos.find(x => x.nombre === nombre);
+    if (a.id && !c) falla('No encontré un ciclo con ese id.');
+    const nuevo = {...(c || {id: uid()}), nombre, fase: a.fase, inicio: a.inicio, semanas};
+    const otro = ci.ciclos.find(x => x !== c && nuevo.inicio <= finCiclo(x) && finCiclo(nuevo) >= x.inicio);
+    if (otro) falla(`Se cruza con el ciclo ${otro.nombre} (${otro.inicio} al ${finCiclo(otro)}). Cambia la fecha o las semanas.`);
+    if (c) Object.assign(c, nuevo); else ci.ciclos.push(nuevo);
+    A.escribir('conf/ciclos', ci);
+    return listo({ciclo: nombre, id: nuevo.id, accion: c ? 'reemplazado' : 'creado', inicio: nuevo.inicio, fin: finCiclo(nuevo)});
+  }, true);
+
+  def('borrar_ciclo', 'Borra un ciclo. Sus planes, rutinas y sesiones no se borran.', {ciclo: {type: 'string', description: 'Nombre o id.'}}, ['ciclo'], a => {
+    const ci = ciclosDoc(A), c = ci.ciclos.find(x => x.id === a.ciclo || x.nombre === a.ciclo);
+    if (!c) falla('No encontré el ciclo ' + a.ciclo + '.');
+    ci.ciclos = ci.ciclos.filter(x => x !== c); A.escribir('conf/ciclos', ci);
+    return listo({borrado: c.nombre});
+  }, true);
+
+  def('ver_documento', 'Lee un documento crudo de la app por su ruta (por ejemplo conf/biblioteca). Sin ruta, lista las rutas guardadas y su tamaño. Úsala solo si las otras herramientas no alcanzan.', {ruta: {type: 'string'}}, [], a => {
+    if (!a.ruta) return {rutas: A.rutas().map(r => ({ruta: r.p, bytes: r.n, cambiado: new Date(r.t).toISOString()}))};
+    const v = A.leer(a.ruta);
+    if (v === undefined) return {error: 'No existe ' + a.ruta};
+    const s = JSON.stringify(v);
+    return s.length > 200000 ? {error: 'El documento es muy grande (' + s.length + ' bytes). Usa las herramientas específicas.'} : v;
+  });
+
+  return T;
+}
+
+export async function llamar(A, env, nombre, args) {
+  const t = herramientas(A, env).find(x => x.name === nombre);
+  if (!t) return {isError: true, content: [{type: 'text', text: 'No existe la herramienta ' + nombre}]};
+  try {
+    const r = await t.run(args || {});
+    return {content: [{type: 'text', text: JSON.stringify(r)}]};
+  } catch (e) {
+    if (e instanceof ErrorUso) return {isError: true, content: [{type: 'text', text: e.message}]};
+    throw e;
+  }
+}
+export const listaHerramientas = (A, env) => herramientas(A, env).map(({run, ...t}) => t);
+export {uid, copia};
