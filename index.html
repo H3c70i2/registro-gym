@@ -212,6 +212,15 @@ body:has(#foot:not([hidden])){padding-bottom:200px}
 .hoyToca{border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);background:radial-gradient(100% 90% at 100% 0%,color-mix(in srgb,var(--acc) 18%,transparent),transparent 60%),var(--card);box-shadow:0 10px 30px color-mix(in srgb,var(--acc) 12%,transparent),inset 0 1px 0 rgba(255,255,255,.06)}
 .chip{border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink)}
 .chip[aria-pressed=true]{background:var(--grad);color:var(--acctxt);border-color:transparent;box-shadow:var(--glow)}
+.filtroG{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:-6px -16px -10px;padding:6px 16px 14px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 28px),transparent)}
+.filtroG::-webkit-scrollbar{display:none}
+.filtroG .chip{flex:none;padding:0 12px;font-size:14px}
+.ejsG{font-size:13px;color:var(--mut);line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.filtroG .chip small{margin-left:6px;font-size:11px;font-weight:700;opacity:.6}
+.filtroG .chip:disabled{opacity:.35}
+.tagsG{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px}
+.tagsG span{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--chip);color:var(--mut);border:1px solid var(--line)}
+.tagsG span.on{background:var(--acc-soft);color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,transparent)}
 .btn{border-radius:999px;background:var(--grad);color:var(--acctxt);box-shadow:var(--glow);font-weight:700}
 .btn.ok{background:var(--grad)}
 .btn.alt{background:var(--chip);color:var(--ink);border:1px solid var(--line);box-shadow:none}
@@ -416,22 +425,50 @@ function vInicio(){
   { const tu = turnoDe(hoy()), g = gymDeTurno(tu); if (g && lugares.includes(g) && LS.get('gymreg.lugarDia') !== hoy() && lugar !== g) { lugar = g; LS.set('gymreg.lugar', lugar); } }
   if (!otro) h += tarjetaTurno();
   h += `<label class="f">¿Dónde entrenas hoy?</label><div class="chips">${lugares.map(l => `<button class="chip" data-a="lugar" data-v="${esc(l)}" aria-pressed="${l === lugar}">${esc(l)}</button>`).join('')}</div>`;
-  const hp = planHoy(), rh = rutinaDeHoy();
+  const hp = planHoy(), rh = rutinaDeHoy(), fx = filtroRut();
   if (!otro) h += tarjetaCiclo();
   if (hp && !otro) {
     const pend = pendientesSemana(hp), hechas = hechasSemana(hp);
-    const otras = rutinas().filter(r => r.nombre !== rh);
-    const chipsOtras = otras.length ? `<div class="mut small" style="margin:12px 0 6px">¿Prefieres otra hoy? Empieza la que quieras:</div><div class="chips">${otras.map(r => `<button class="chip" data-a="empezar" data-v="${esc(r.nombre)}">${esc(r.nombre)}${hechas[r.nombre] ? ' ✓' : ''}</button>`).join('')}</div>` : '';
+    const chipsOtras = fx.ok ? `<div class="mut small" style="margin:12px 0 6px">¿Prefieres otra? Filtra por músculo y elige abajo:</div>${filtroRutHtml(fx)}` : '';
     const txtPend = pend.length ? `<div class="small" style="margin-top:10px">Te quedó pendiente esta semana: ${pend.map(x => `<b>${esc(x.n)}</b> (${DIAS[x.k].toLowerCase()})`).join(', ')}.</div>` : '';
     if (rh) h += `<div class="card hoyToca"><div class="mut small">Sugerida para hoy ${DIAS[diaHoy()].toLowerCase()} · plan ${esc(hp.nombre)}${hp.ciclo && AJ_CORTO[hp.ciclo.w.aj] ? ' · <b>' + AJ_CORTO[hp.ciclo.w.aj] + '</b>' : ''}${hechas[rh] ? ' · ya la hiciste el ' + nomDia(hechas[rh][0]) : ''}</div><h2 style="font-size:25px;margin:2px 0 4px">${esc(rh)}</h2>${avisoEquipo(rutinas().find(r => r.nombre === rh), lugar)}<ol class="small mut" style="margin:0 0 10px;padding-left:20px">${ajustarRut(rutinas().find(r => r.nombre === rh), hp.ciclo?.w.aj).ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×</li>`).join('')}</ol><button class="btn ok big" data-a="empezar" data-v="${esc(rh)}">Empezar ${esc(rh)}</button>${txtPend}${chipsOtras}</div>`;
     else h += `<div class="card note" style="margin-top:16px">Hoy ${DIAS[diaHoy()].toLowerCase()} es <b>descanso</b> ${hp.ciclo ? 'en tu ciclo' : 'en tu plan ' + esc(hp.nombre)}. Si igual quieres entrenar, empieza la rutina que quieras.${txtPend}${chipsOtras}</div>`;
   }
   h += `<div class="row" style="justify-content:space-between;margin:22px 0 10px"><h2 style="font-size:25px">${rh ? 'Otra rutina' : 'Elige la rutina de hoy'}</h2><button class="link" data-a="irPlan">${hp ? 'Rutinas y plan' : 'Armar mi semana'}</button></div>`;
   if (!conf) h += `<p class="mut">${confOk ? 'Aún no hay rutinas. Toca Armar mi semana para crear una, o carga un respaldo en la pestaña Datos.' : 'Buscando tus rutinas…'}</p>`;
+  if (fx.ok && !(hp && !otro)) h += `<div class="mut small" style="margin:-4px 0 6px">Filtra por músculo:</div>${filtroRutHtml(fx)}<div style="height:12px"></div>`;
+  if (fx.sel.length) h += `<p class="small mut" style="margin:0 0 10px">${fx.lista.length} de ${rutinas().length} rutinas con <b style="color:var(--ink)">${fx.sel.map(esc).join(' + ')}</b> · <button class="link" data-a="filtroG" data-v="">Ver todas</button></p>`;
   const hs = hp ? hechasSemana(hp) : {};
-  h += rutinas().map(r => `<button class="card rut" data-a="empezar" data-v="${esc(r.nombre)}"><h2>${esc(r.nombre)}</h2>${avisoEquipo(r, lugar)}${hs[r.nombre] ? `<div class="small" style="color:var(--ok);font-weight:600;margin:-2px 0 4px">✓ Hecha esta semana (${hs[r.nombre].map(nomDia).join(', ')})</div>` : ''}<ol>${r.ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×</li>`).join('')}</ol></button>`).join('');
+  h += fx.lista.map(r => { const t = fx.info.get(r); return `<button class="card rut" data-a="empezar" data-v="${esc(r.nombre)}"><h2>${esc(r.nombre)}</h2>${t.tags.length ? `<div class="tagsG">${[...fx.sel, ...t.tags.filter(g => !fx.sel.includes(g))].slice(0, Math.max(4, fx.sel.length)).map(g => `<span${fx.sel.includes(g) ? ' class="on"' : ''}>${esc(g)}</span>`).join('')}</div>` : ''}${avisoEquipo(r, lugar)}${hs[r.nombre] ? `<div class="small" style="color:var(--ok);font-weight:600;margin:-2px 0 4px">✓ Hecha esta semana (${hs[r.nombre].map(nomDia).join(', ')})</div>` : ''}<div class="ejsG">${r.ejercicios.length} ejercicios · ${r.ejercicios.reduce((a, e) => a + (num(e.series) || 0), 0)} series<br>${r.ejercicios.map(e => esc(e.ej)).join(' · ')}</div></button>`; }).join('');
   h += `<button class="btn alt big" data-a="empezar" data-v="">Sesión libre (sin rutina)</button>`;
   return h;
+}
+
+// ---------- filtro de rutinas por músculo (Entrenar): pastillas que se combinan; muestra las rutinas que trabajan todos los elegidos
+const ORDEN_G = ['Pecho','Dorsales','Hombros','Trapecios','Bíceps','Tríceps','Antebrazos','Cuádriceps','Isquiotibiales','Glúteos','Aductores','Pantorrillas','Abdominales','Oblicuos','Zona lumbar'];
+const MIN_G = 3;   // series (ponderadas por participación) para decir que la rutina trabaja ese músculo
+const FULL = 'Full body', PIERNA_G = ['Cuádriceps','Isquiotibiales','Glúteos'], TORSO_G = ['Pecho','Dorsales','Hombros'];
+function gruposRut(r){
+  const v = volRutina(r), s = new Set(Object.keys(v).filter(g => v[g] >= MIN_G));
+  const fb = /full ?body|cuerpo completo/i.test(r.nombre) || (PIERNA_G.some(g => s.has(g)) && TORSO_G.some(g => s.has(g)));
+  const tags = [...s].sort((a, b) => v[b] - v[a]);
+  if (fb) { s.add(FULL); tags.unshift(FULL); }
+  return {v, s, tags: tags.slice(0, fb ? 5 : 4)};
+}
+function filtroRut(){
+  const rs = rutinas(), info = new Map(rs.map(r => [r, gruposRut(r)]));
+  const hay = new Set(); for (const t of info.values()) t.s.forEach(g => hay.add(g));
+  const opc = [FULL, ...ORDEN_G, ...[...hay].filter(g => g !== FULL && !ORDEN_G.includes(g)).sort()].filter(g => hay.has(g));
+  const f = LS.get('gymreg.filtroG'), sel = (f?.dia === hoy() ? f.g : []).filter(g => opc.includes(g));
+  const cumple = (t, gs) => gs.every(g => t.s.has(g));
+  const puntos = t => sel.reduce((a, g) => a + (g === FULL ? 0 : t.v[g] || 0), 0);
+  const lista = rs.filter(r => cumple(info.get(r), sel));
+  if (sel.length) lista.sort((a, b) => puntos(info.get(b)) - puntos(info.get(a)));
+  const cuenta = g => rs.filter(r => cumple(info.get(r), sel.includes(g) ? sel : [...sel, g])).length;
+  return {ok: rs.length > 1 && opc.length > 1, sel, opc, info, lista, cuenta};
+}
+function filtroRutHtml(fx){
+  return `<div class="chips filtroG">${fx.opc.map(g => { const on = fx.sel.includes(g), n = fx.cuenta(g); return `<button class="chip" data-a="filtroG" data-v="${esc(g)}" aria-pressed="${on}" ${!on && !n ? 'disabled' : ''}>${esc(g)}<small>${n}</small></button>`; }).join('')}</div>`;
 }
 
 function resumen(){
@@ -2637,6 +2674,8 @@ document.addEventListener('click', async ev => {
   switch (a) {
     case 'lugar': lugar = d.v; LS.set('gymreg.lugar', lugar); LS.set('gymreg.lugarDia', hoy()); render(); break;
     case 'empezar': empezar(d.v); verEditor(); break;
+    case 'filtroG': { const f = LS.get('gymreg.filtroG'), g = f?.dia === hoy() ? f.g : []; LS.set('gymreg.filtroG', {dia: hoy(), g: !d.v ? [] : g.includes(d.v) ? g.filter(x => x !== d.v) : [...g, d.v]});
+      const sx = $('.filtroG')?.scrollLeft || 0; render(); const fg = $('.filtroG'); if (fg && d.v) fg.scrollLeft = sx; break; }
     case 'continuar': { const s = sesiones.get(d.id); if (s) { draft = limpio(s); sel = siguiente(); paso = 'series'; guardar(); render(); } break; }
     case 'sel': leerEditor(); sel = (sel && sel[0] === i && sel[1] === +d.j) ? null : [i, +d.j]; guardar(); render(); verEditor(); break;
     case 'paso': {
