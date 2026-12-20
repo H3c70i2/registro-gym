@@ -59,6 +59,7 @@ Listo. Prueba con algo como «Mira mis últimas sesiones y dime cómo voy en sen
 | `guardar_pesaje` | Anotar un pesaje de la báscula (por ejemplo leído de una captura de Huawei Salud) |
 | `buscar_alimentos`, `guardar_comida` | Anotar comidas con gramos y macros. Desde una foto del plato, Claude estima y te muestra la lista antes de guardar |
 | `guardar_agua`, `guardar_sueno`, `guardar_cardio`, `guardar_pasos` | Anotar agua, sueño, cardio y pasos del día |
+| `ver_rangos_volumen`, `cambiar_rangos_volumen` | Ver y cambiar las series por semana de cada grupo muscular. Antes de guardar te muestra el antes y después y espera tu sí |
 
 Claude no borra sesiones, comidas ni pesajes. Lo que anota (pesajes, comidas, agua, sueño, cardio, pasos) aparece en la app como si lo hubieras escrito tú, y no se duplica si lo pides dos veces. Las comidas que no están en la base de alimentos guardan los macros que estimó Claude.
 
