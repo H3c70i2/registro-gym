@@ -2340,8 +2340,8 @@ function textoOrigen(d){
   if (!d.base) return app ? 'Lo anotado en la app: ' + app + '.' : 'Aún no hay registros.';
   return 'Historial del Excel hasta el ' + fechaTxt(String(d.base).slice(0, 10)) + (app ? ' + ' + app + ' de la app.' : '. Aún no hay registros nuevos en la app.') + (motorCalc ? '' : ' Falta cargar motor_calculo.json en Datos para calcular volumen y 1RM.');
 }
-const SECCIONES = [['s-sem','Semana'],['s-vol','Volumen'],['s-fza','Fuerza'],['s-cpo','Cuerpo'],['s-comp','Composición'],['s-rec','Recuperación'],['s-nut','Nutrición']];
-let seccion = LS.get('gymreg.seccion') || 's-sem';
+const SECCIONES = [['s-sem','Semana'],['s-vol','Volumen'],['s-fza','Fuerza'],['s-comp','Composición'],['s-rec','Recuperación'],['s-nut','Nutrición']];
+let seccion = LS.get('gymreg.seccion') || 's-sem'; if (seccion === 's-cpo') seccion = 's-comp'; // Cuerpo quedó dentro de Composición
 function barraSecciones(){
   return `<div class="subnav" id="subnav" role="navigation" aria-label="Secciones del progreso">${SECCIONES.map(([id, t]) => `<button class="chip" data-a="seccion" data-v="${id}" aria-pressed="${id === seccion}">${t}</button>`).join('')}</div>`;
 }

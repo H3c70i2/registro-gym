@@ -1,5 +1,5 @@
 // Guarda la app en el celular para que abra sin internet.
-const CACHE = 'registro-gym-v29';
+const CACHE = 'registro-gym-v30';
 const ARCHIVOS = ['./', 'index.html', 'local.js', 'motor.js', 'dashboard.html', 'manifest.json', 'icono.svg', 'icono-192.png', 'icono-512.png', 'equipos.json', 'reglas_musculos.json'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
