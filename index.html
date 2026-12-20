@@ -505,6 +505,7 @@ async function cargarLims(){
     if (ajustes) { for (const l of ajustes.limites) { LIMS.orden.push(l.g); LIMS.g[l.g] = {con: l.con, min: l.min, max: l.max}; } LIMS.cargando = false; if (view === 'plan') pintarVolPlan(); return; }
     const b = await armarDatos(), t = b?.tablas?.tblLimites;
     if (t) for (const r of t.f) { const o = {}; t.c.forEach((c, i) => o[c] = r[i]); const g = o['Grupo muscular']; if (!g) continue; LIMS.orden.push(g); LIMS.g[g] = {con: String(o['Con límite'] || '').toLowerCase().startsWith('s'), min: num(o['Series mín.']), max: num(o['Series máx.'])}; }
+    if (!LIMS.orden.length) for (const g of GRUPOS_STD) { LIMS.orden.push(g); LIMS.g[g] = {con: true, min: 10, max: 20}; }
   } catch (e) {}
   LIMS.cargando = false;
   if (view === 'plan') pintarVolPlan();
@@ -560,13 +561,107 @@ function pintarVolPlan(){
     + (motorCalc ? '' : '<p class="small note">Para repartir bien cada ejercicio entre sus músculos, carga motor_calculo.json en la pestaña Datos.</p>');
 }
 
+
+// ---------- biblioteca: planes y rutinas prehechos + los que guarda la persona (conf/biblioteca)
+// ejercicio compacto: [nombre, series, reps mín., reps máx., RIR, descanso s]
+const E = (ej, series, rmin, rmax, rir, desc) => ({ej, series, rmin, rmax, carga: null, rir, desc, tec: null, nota: null});
+const RUT_PRE = {
+  'Full body 1': [E('Prensa de piernas en máquina',3,10,12,2,120), E('Press de banca con mancuernas',3,8,12,2,120), E('Jalón con agarre neutro',3,10,12,2,90), E('Hip Thrust con barra',2,10,12,2,90), E('Plancha de antebrazos',2,30,45,null,60)],
+  'Full body 2': [E('Peso muerto rumano con barra',3,8,10,2,120), E('Press militar con mancuernas',3,8,12,2,90), E('Remo sentado en polea',3,10,12,2,90), E('Zancada Búlgara',2,10,12,2,90), E('Curl con barra',2,10,15,1,60)],
+  'Torso A': [E('Press de banca con barra',4,6,10,2,150), E('Remo con mancuerna a un brazo',4,8,12,2,90), E('Press militar con mancuernas',3,8,12,2,90), E('Jalón con agarre neutro',3,10,12,2,90), E('Curl con barra',2,10,15,1,60), E('Extensión de Tríceps en Polea Alta con Cuerda',2,10,15,1,60)],
+  'Pierna A': [E('Sentadilla con barra',4,6,10,2,180), E('Peso muerto rumano con barra',3,8,10,2,120), E('Prensa de piernas en máquina',3,10,12,2,120), E('Curl femoral en máquina',3,10,15,1,75), E('Elevaciones de gemelos de pie en máquina',3,10,15,1,60), E('Plancha de antebrazos',3,30,45,null,60)],
+  'Torso B': [E('Press Inclinado con Mancuernas (Agarre Neutro)',4,8,12,2,120), E('Dominadas',4,6,10,2,120), E('Elevación lateral completa con mancuernas',3,12,15,1,60), E('Remo sentado en polea',3,10,12,2,90), E('Curl martillo con mancuernas',2,10,15,1,60), E('Fondos en Barras Paralelas',2,8,12,2,90)],
+  'Pierna B': [E('Peso muerto con barra',3,5,8,2,180), E('Zancada Búlgara',3,8,12,2,90), E('Hip Thrust con barra',3,8,12,2,90), E('Curl femoral sentado en máquina',3,10,15,1,75), E('Elevaciones de gemelos sentado',3,12,15,1,60), E('Abdominal en polea',3,10,15,1,60)],
+  'Empuje': [E('Press de banca con barra',4,6,10,2,150), E('Press militar con barra',3,6,10,2,120), E('Press Inclinado con Mancuernas (Agarre Neutro)',3,8,12,2,90), E('Elevación lateral completa con mancuernas',3,12,15,1,60), E('Extensión de Tríceps en Polea Alta con Cuerda',3,10,15,1,60), E('Fondos en Barras Paralelas',2,8,12,2,90)],
+  'Tirón': [E('Dominadas',4,6,10,2,120), E('Remo Pendlay con barra (agarre prono)',3,6,10,2,120), E('Remo sentado en polea',3,10,12,2,90), E('Pájaros Inversos con Mancuernas',3,12,15,1,60), E('Curl con barra',3,8,12,1,60), E('Curl martillo con mancuernas',2,10,15,1,60)],
+  'Pierna': [E('Sentadilla con barra',4,6,10,2,180), E('Peso muerto rumano con barra',3,8,10,2,120), E('Prensa de piernas en máquina',3,10,12,2,120), E('Curl femoral en máquina',3,10,15,1,75), E('Elevaciones de gemelos de pie en máquina',4,10,15,1,60), E('Abdominal en polea',3,10,15,1,60)]
+};
+// planes prehechos: días de lunes (0) a domingo (6)
+const PLAN_PRE = [
+  {nombre: 'Principiante 2 días', nota: 'Cuerpo completo, ideal para partir.', dias: ['Full body 1', null, null, 'Full body 2', null, null, null]},
+  {nombre: 'Torso / Pierna 4 días', nota: 'Cada músculo 2 veces por semana.', dias: ['Torso A', 'Pierna A', null, 'Torso B', 'Pierna B', null, null]},
+  {nombre: 'Empuje / Tirón / Pierna 6 días', nota: 'Para quien entrena casi todos los días.', dias: ['Empuje', 'Tirón', 'Pierna', 'Empuje', 'Tirón', 'Pierna', null]}
+];
+let biblio = null, bibMsg = '';
+async function cargarBiblio(){ if (biblio) return biblio; try { const x = await db.doc('conf/biblioteca').get(); biblio = x.exists ? x.data() : null; } catch (e) {} biblio = biblio || {planes: [], rutinas: []}; return biblio; }
+async function guardarBiblio(){ await db.doc('conf/biblioteca').set(limpio(biblio)); }
+const rutPre = n => ({nombre: n, ejercicios: limpio(RUT_PRE[n])});
+const mismaRut = (a, b) => JSON.stringify(a.ejercicios) === JSON.stringify(b.ejercicios);
+const nombreLibre = (base, usado) => { let n = base, k = 2; while (usado(n)) n = base + ' (' + k++ + ')'; return n; };
+// agrega una rutina a las del celular; si ya hay una igual la reutiliza; si el nombre está tomado por otra, la renombra
+function sumarRutina(r){
+  if (!conf) conf = {version: 1, actualizado: hoy(), rutinas: [], ejercicios: [], lugares: ['Gym trabajo','Gym casa','Otro'], tipos: ['Efectiva','Calentamiento','Dropset','Al fallo']};
+  const igual = rutinas().find(x => x.nombre === r.nombre && mismaRut(x, r)); if (igual) return igual.nombre;
+  const n = nombreLibre(r.nombre, v => rutinas().some(x => x.nombre === v));
+  conf.rutinas.push({...limpio(r), nombre: n});
+  for (const e of r.ejercicios) if (e.rmin >= 20 && e.rir == null && !(conf.segundos || []).includes(e.ej)) (conf.segundos = conf.segundos || []).push(e.ej);
+  return n;
+}
+async function cargarPlanBib(pl){
+  if (!planes) planes = {planes: [], activo: null};
+  const map = {};
+  for (const r of pl.rutinas) map[r.nombre] = sumarRutina(r);
+  await guardarConf();
+  const id = uid(), nombre = nombreLibre(pl.nombre, v => planes.planes.some(x => x.nombre === v));
+  planes.planes.push({id, nombre, dias: pl.dias.map(d => d ? map[d] || null : null), inicio: pl.inicio || 0});
+  if (!planes.activo) planes.activo = id;
+  pSel = id; LS.set('gymreg.pSel', pSel); await guardarPlanes();
+  msg = 'Cargué el plan ' + nombre + (planes.activo === id ? ' y quedó como tu plan activo.' : '. Toca "Usar este plan" si quieres entrenar con él.');
+  pTab = 'semana'; LS.set('gymreg.pTab', pTab); render(); scrollTo(0, 0);
+}
+async function cargarRutBib(r){
+  const ya = rutinas().some(x => x.nombre === r.nombre && mismaRut(x, r));
+  const n = sumarRutina(r); await guardarConf();
+  msg = ya ? 'La rutina ' + n + ' ya estaba en tus rutinas.' : 'Cargué la rutina ' + n + '.';
+  pTab = 'rutinas'; LS.set('gymreg.pTab', pTab); render(); scrollTo(0, 0);
+}
+function planDeBib(p){ // copia de un plan con las rutinas que usa, para guardarla en la biblioteca
+  const rs = [...new Set(p.dias.filter(Boolean))].map(n => rutinas().find(r => r.nombre === n)).filter(Boolean);
+  return {id: uid(), nombre: p.nombre, guardado: hoy(), inicio: iniPlan(p), dias: [...p.dias], rutinas: limpio(rs)};
+}
+const resumenDias = pl => ordenDias(pl).map(k => `<span class="badge" style="margin:0 4px 4px 0;font-size:13px;${pl.dias[k] ? '' : 'opacity:.45'}">${DIAS[k].slice(0, 3)} ${pl.dias[k] ? esc(pl.dias[k]) : '·'}</span>`).join('');
+const resumenRut = r => `${r.ejercicios.length} ejercicios · ${r.ejercicios.reduce((a, e) => a + (num(e.series) || 0), 0)} series: ${r.ejercicios.map(e => esc(e.ej)).join(', ')}`;
+function vBiblio(){
+  if (!biblio) { cargarBiblio().then(() => { if (view === 'plan' && pTab === 'biblio') render(); }); return '<p class="mut">Cargando…</p>'; }
+  let h = '';
+  if (bibMsg) h += `<div class="card note">${esc(bibMsg)}</div>`;
+  const inicio = h; h = '';
+  h += `<h3 style="font-size:26px;margin:18px 0 4px">Mis planes guardados</h3>`;
+  h += biblio.planes.length ? biblio.planes.map((pl, i) => `<div class="card"><h3 style="font-size:22px">${esc(pl.nombre)}</h3><div class="small mut" style="margin-bottom:6px">Guardado el ${fechaTxt(pl.guardado)} · ${pl.rutinas.length} rutina${pl.rutinas.length === 1 ? '' : 's'}</div><div>${resumenDias(pl)}</div><div class="row"><button class="btn" data-a="bCargarMiPlan" data-i="${i}">Cargar este plan</button><button class="link" data-a="bBorrarMiPlan" data-i="${i}">Borrar</button></div></div>`).join('')
+    : `<p class="small mut">Aún no guardas planes. En "Plan semanal", toca "Guardar en mi biblioteca" para tener una copia que puedas volver a cargar cuando quieras.</p>`;
+  h += `<h3 style="font-size:26px;margin:18px 0 4px">Mis rutinas guardadas</h3>`;
+  h += biblio.rutinas.length ? biblio.rutinas.map((r, i) => `<div class="card"><h3 style="font-size:22px">${esc(r.nombre)}</h3><div class="small mut">Guardada el ${fechaTxt(r.guardado)} · ${resumenRut(r)}</div><div class="row"><button class="btn" data-a="bCargarMiRut" data-i="${i}">Cargar esta rutina</button><button class="link" data-a="bBorrarMiRut" data-i="${i}">Borrar</button></div></div>`).join('')
+    : `<p class="small mut">En "Rutinas", toca "Guardar en biblioteca" en la rutina que quieras guardar.</p>`;
+  const mios = h; h = '';
+  h += `<h3 style="font-size:26px;margin:18px 0 4px">Planes prehechos</h3><p class="small mut" style="margin:0 0 8px">Al cargar uno se agregan sus rutinas y un plan nuevo. Después puedes cambiar lo que quieras.</p>`;
+  h += PLAN_PRE.map((pl, i) => `<div class="card"><h3 style="font-size:22px">${esc(pl.nombre)}</h3><div class="small mut" style="margin-bottom:6px">${esc(pl.nota)}</div><div>${resumenDias(pl)}</div><div class="row"><button class="btn" data-a="bCargarPre" data-i="${i}">Cargar este plan</button></div></div>`).join('');
+  h += `<h3 style="font-size:26px;margin:18px 0 4px">Rutinas prehechas</h3>`;
+  h += Object.keys(RUT_PRE).map(n => `<div class="card"><h3 style="font-size:22px">${esc(n)}</h3><div class="small mut">${resumenRut(rutPre(n))}</div><div class="row"><button class="link" data-a="bCargarRutPre" data-v="${esc(n)}">Cargar esta rutina</button></div></div>`).join('');
+  // lo guardado por la persona va primero; si aún no guarda nada, primero los prehechos
+  return inicio + (biblio.planes.length || biblio.rutinas.length ? mios + h : h + mios);
+}
+function accionBiblio(a, d, i){
+  const p = planes?.planes?.find(x => x.id === pSel);
+  switch (a) {
+    case 'bGuardarPlan': (async () => { if (!p) return; await cargarBiblio(); const c = planDeBib(p), j = biblio.planes.findIndex(x => x.nombre === c.nombre); if (j >= 0) biblio.planes[j] = c; else biblio.planes.unshift(c); await guardarBiblio(); msg = 'Guardé ' + p.nombre + ' en tu biblioteca' + (j >= 0 ? ' (reemplacé la copia anterior).' : '.'); render(); scrollTo(0, 0); })(); return true;
+    case 'bGuardarRut': (async () => { const r = rutinas()[i]; if (!r) return; await cargarBiblio(); const c = {...limpio(r), id: uid(), guardado: hoy()}, j = biblio.rutinas.findIndex(x => x.nombre === r.nombre); if (j >= 0) biblio.rutinas[j] = c; else biblio.rutinas.unshift(c); await guardarBiblio(); msg = 'Guardé ' + r.nombre + ' en tu biblioteca' + (j >= 0 ? ' (reemplacé la copia anterior).' : '.'); render(); scrollTo(0, 0); })(); return true;
+    case 'bCargarPre': { const pl = PLAN_PRE[i]; cargarPlanBib({nombre: pl.nombre, dias: pl.dias, rutinas: [...new Set(pl.dias.filter(Boolean))].map(rutPre)}); return true; }
+    case 'bCargarRutPre': cargarRutBib(rutPre(d.v)); return true;
+    case 'bCargarMiPlan': cargarPlanBib(biblio.planes[i]); return true;
+    case 'bCargarMiRut': { const {id, guardado, ...r} = biblio.rutinas[i]; cargarRutBib(r); return true; }
+    case 'bBorrarMiPlan': preguntar('¿Borrar ' + biblio.planes[i].nombre + ' de tu biblioteca? Tus planes y rutinas actuales no cambian.', 'Borrar', async () => { biblio.planes.splice(i, 1); await guardarBiblio(); render(); }); return true;
+    case 'bBorrarMiRut': preguntar('¿Borrar ' + biblio.rutinas[i].nombre + ' de tu biblioteca? Tus rutinas actuales no cambian.', 'Borrar', async () => { biblio.rutinas.splice(i, 1); await guardarBiblio(); render(); }); return true;
+  }
+  return false;
+}
+
 function vPlan(){
   if (edR) return vEditorRut();
   asegurarPlanes(); cargarLims(); cargarMapa();
   let h = `<button class="link" data-a="irEntrenar" style="padding-left:0">← Entrenar</button><h2 style="font-size:32px;margin:2px 0 12px">Rutinas y plan</h2>`;
   if (msg) h += `<div class="card note">${esc(msg)}</div>`;
-  h += `<div class="chips" style="margin-bottom:14px"><button class="chip" data-a="pTab" data-v="semana" aria-pressed="${pTab === 'semana'}">Plan semanal</button><button class="chip" data-a="pTab" data-v="rutinas" aria-pressed="${pTab === 'rutinas'}">Rutinas (${rutinas().length})</button></div>`;
-  return h + (pTab === 'rutinas' ? vListaRut() : vSemana());
+  h += `<div class="chips" style="margin-bottom:14px"><button class="chip" data-a="pTab" data-v="semana" aria-pressed="${pTab === 'semana'}">Plan semanal</button><button class="chip" data-a="pTab" data-v="rutinas" aria-pressed="${pTab === 'rutinas'}">Rutinas (${rutinas().length})</button><button class="chip" data-a="pTab" data-v="biblio" aria-pressed="${pTab === 'biblio'}">📚 Biblioteca</button></div>`;
+  return h + (pTab === 'rutinas' ? vListaRut() : pTab === 'biblio' ? vBiblio() : vSemana());
 }
 function vSemana(){
   if (!planesOk) return '<p class="mut">Cargando…</p>';
@@ -574,14 +669,14 @@ function vSemana(){
   const p = ps.find(x => x.id === pSel) || planActivo() || ps[0];
   pSel = p?.id || null;
   let h = `<div class="chips" style="margin-bottom:12px">${ps.map(x => `<button class="chip" data-a="pElegir" data-v="${esc(x.id)}" aria-pressed="${x.id === pSel}">${esc(x.nombre)}${x.id === planes.activo ? ' ★' : ''}</button>`).join('')}<button class="chip" data-a="pNuevo">+ Nuevo plan</button></div>`;
-  if (!p) return h + `<p class="mut">${rutinas().length ? 'Crea tu primer plan.' : 'Primero crea una rutina en la pestaña Rutinas.'}</p>`;
+  if (!p) return h + `<p class="mut">${rutinas().length ? 'Crea tu primer plan.' : 'Primero crea una rutina en la pestaña Rutinas.'} También puedes cargar un plan listo desde la <button class="link" data-a="pTab" data-v="biblio" style="padding:0;min-height:0">Biblioteca</button>.</p>`;
   const act = p.id === planes.activo, nE = p.dias.filter(Boolean).length;
   h += `<div class="card"><label class="f" for="pNom" style="margin-top:0">Nombre del plan</label><input class="t" id="pNom" value="${esc(p.nombre)}" maxlength="40">`
     + `<div class="row" style="margin:10px 0 4px">${act ? '<span class="badge des">★ Plan activo: es el que usa Entrenar y Progreso</span>' : '<button class="btn" data-a="pActivar">Usar este plan</button>'}</div>`
     + `<label class="f" for="pIni">La semana parte el</label><select class="t" id="pIni">${DIAS.map((n, k) => `<option value="${k}"${k === iniPlan(p) ? ' selected' : ''}>${n}</option>`).join('')}</select><p class="small mut" style="margin:4px 0 10px">Tu semana va de ${DIAS[iniPlan(p)].toLowerCase()} a ${DIAS[(iniPlan(p) + 6) % 7].toLowerCase()}.</p>`
     + `<div class="dias">${ordenDias(p).map(k => [p.dias[k], k]).map(([d, k]) => `<label class="dia${k === diaHoy() ? ' hoy' : ''}"><b>${DIAS[k].slice(0, 3)}</b><select class="t" data-dia="${k}" aria-label="${DIAS[k]}"><option value="">Descanso</option>${rutinas().map(r => `<option${r.nombre === d ? ' selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select></label>`).join('')}</div>`
     + `<p class="small mut" style="margin:8px 0 0">${nE} día${nE === 1 ? '' : 's'} de entreno · ${7 - nE} de descanso</p>`
-    + `<div class="row"><button class="link" data-a="pDup">Duplicar plan</button>${ps.length > 1 ? '<button class="link" data-a="pBorrar">Borrar plan</button>' : ''}</div></div>`;
+    + `<div class="row"><button class="link" data-a="bGuardarPlan">Guardar en mi biblioteca</button><button class="link" data-a="pDup">Duplicar plan</button>${ps.length > 1 ? '<button class="link" data-a="pBorrar">Borrar plan</button>' : ''}</div></div>`;
   h += `<div class="card"><h3 style="font-size:24px">Series por músculo en la semana</h3><p class="small mut" style="margin:4px 0 8px">Lo que suma este plan, en series ponderadas (como en el Excel), frente a tu rango de cada músculo.</p><div id="volPlan"></div></div>`;
   setTimeout(pintarVolPlan, 0);
   return h;
@@ -593,7 +688,7 @@ function vListaRut(){
   h += rutinas().map((r, i) => {
     const ser = r.ejercicios.reduce((a, e) => a + (num(e.series) || 0), 0);
     const dias = act ? ordenDias(act).filter(k => act.dias[k] === r.nombre).map(k => DIAS[k].slice(0, 3)) : [];
-    return `<div class="card"><h3 style="font-size:24px">${esc(r.nombre)}</h3><div class="small mut">${r.ejercicios.length} ejercicios · ${ser} series${dias.length ? ' · en tu plan: ' + dias.join(', ') : ''}</div><ol class="small" style="margin:6px 0 0;padding-left:20px">${r.ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×${planTxt(e) ? ' · ' + esc(planTxt(e)) : ''}</li>`).join('')}</ol><div class="row"><button class="link" data-a="rEditar" data-i="${i}">Editar</button><button class="link" data-a="rDupRut" data-i="${i}">Duplicar</button><button class="link" data-a="rBorrar" data-i="${i}">Borrar</button></div></div>`;
+    return `<div class="card"><h3 style="font-size:24px">${esc(r.nombre)}</h3><div class="small mut">${r.ejercicios.length} ejercicios · ${ser} series${dias.length ? ' · en tu plan: ' + dias.join(', ') : ''}</div><ol class="small" style="margin:6px 0 0;padding-left:20px">${r.ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×${planTxt(e) ? ' · ' + esc(planTxt(e)) : ''}</li>`).join('')}</ol><div class="row"><button class="link" data-a="rEditar" data-i="${i}">Editar</button><button class="link" data-a="rDupRut" data-i="${i}">Duplicar</button><button class="link" data-a="bGuardarRut" data-i="${i}">Guardar en biblioteca</button><button class="link" data-a="rBorrar" data-i="${i}">Borrar</button></div></div>`;
   }).join('');
   return h;
 }
@@ -640,6 +735,7 @@ async function guardarRut(){
   edR = null; pTab = 'rutinas'; render(); scrollTo(0, 0);
 }
 function accionPlan(a, d, i){
+  if (accionBiblio(a, d, i)) return true;
   const p = planes?.planes?.find(x => x.id === pSel);
   switch (a) {
     case 'irPlan': msg = ''; view = 'plan'; render(); scrollTo(0, 0); return true;
@@ -728,6 +824,7 @@ async function restaurar(nom, r){
   const mp = await db.doc('conf/mapa').get(); mapaApp = mp.exists ? mp.data() : mapaApp; if (MAPA?.base) MAPA.musc = mapaApp?.musc || MAPA.base;
   const aj = await db.doc('conf/ajustes').get(); ajustes = aj.exists ? aj.data() : ajustes; LIMS = null;
   const pl = await db.doc('conf/planes').get(); planes = pl.exists ? pl.data() : planes; planesOk = true;
+  biblio = null;
   alim = null;
   return `Respaldo ${nom}: ${x.docs} datos y ${x.fotos} fotos traídos.`;
 }
