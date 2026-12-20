@@ -283,6 +283,7 @@ function render(){
   else if (view === 'bandeja') m.innerHTML = vBandeja();
   else if (view === 'rutinas') m.innerHTML = vRutinas();
   else if (view === 'plan') m.innerHTML = vPlan();
+  else if (view === 'importar') m.innerHTML = vImportar();
   else if (view === 'ajustes') m.innerHTML = vAjustes();
   else if (view === 'borrar') m.innerHTML = vBorrar();
   else if (view === 'mapaEd') { const bx = $('#mEdBox'), sc = bx ? [bx.scrollLeft, bx.scrollTop] : null; m.innerHTML = vMapaEd(); pintarMapaEd(); const n = $('#mEdBox'); if (n && sc) { n.scrollLeft = sc[0]; n.scrollTop = sc[1]; } }
@@ -585,7 +586,7 @@ const PLAN_PRE = [
   {nombre: 'Empuje / Tirón / Pierna 6 días', nota: 'Para quien entrena casi todos los días.', dias: ['Empuje', 'Tirón', 'Pierna', 'Empuje', 'Tirón', 'Pierna', null]}
 ];
 let biblio = null, bibMsg = '';
-async function cargarBiblio(){ if (biblio) return biblio; try { const x = await db.doc('conf/biblioteca').get(); biblio = x.exists ? x.data() : null; } catch (e) {} biblio = biblio || {planes: [], rutinas: []}; return biblio; }
+async function cargarBiblio(){ if (biblio) return biblio; try { const x = await db.doc('conf/biblioteca').get(); biblio = x.exists ? x.data() : null; } catch (e) {} biblio = biblio || {planes: [], rutinas: []}; biblio.ciclos = biblio.ciclos || []; return biblio; }
 async function guardarBiblio(){ await db.doc('conf/biblioteca').set(limpio(biblio)); }
 const rutPre = n => ({nombre: n, ejercicios: limpio(RUT_PRE[n])});
 const mismaRut = (a, b) => JSON.stringify(a.ejercicios) === JSON.stringify(b.ejercicios);
@@ -629,11 +630,12 @@ function vBiblio(){
   if (bibMsg) h += `<div class="card note">${esc(bibMsg)}</div>`;
   const inicio = h; h = '';
   h += `<h3 style="font-size:26px;margin:18px 0 4px">Mis planes guardados</h3>`;
-  h += biblio.planes.length ? biblio.planes.map((pl, i) => `<div class="card"><h3 style="font-size:22px">${esc(pl.nombre)}</h3><div class="small mut" style="margin-bottom:6px">Guardado el ${fechaTxt(pl.guardado)} · ${pl.rutinas.length} rutina${pl.rutinas.length === 1 ? '' : 's'}</div><div>${resumenDias(pl)}</div><div class="row"><button class="btn" data-a="bCargarMiPlan" data-i="${i}">Cargar este plan</button><button class="link" data-a="bBorrarMiPlan" data-i="${i}">Borrar</button></div></div>`).join('')
+  h += biblio.planes.length ? biblio.planes.map((pl, i) => `<div class="card"><h3 style="font-size:22px">${esc(pl.nombre)}</h3><div class="small mut" style="margin-bottom:6px">${pl.compartido ? 'Te lo compartieron' : 'Guardado'} el ${fechaTxt(pl.guardado)} · ${pl.rutinas.length} rutina${pl.rutinas.length === 1 ? '' : 's'}</div><div>${resumenDias(pl)}</div><div class="row"><button class="btn" data-a="bCargarMiPlan" data-i="${i}">Cargar este plan</button><button class="link" data-a="shBibPlan" data-i="${i}">Compartir</button><button class="link" data-a="bBorrarMiPlan" data-i="${i}">Borrar</button></div></div>`).join('')
     : `<p class="small mut">Aún no guardas planes. En "Plan semanal", toca "Guardar en mi biblioteca" para tener una copia que puedas volver a cargar cuando quieras.</p>`;
   h += `<h3 style="font-size:26px;margin:18px 0 4px">Mis rutinas guardadas</h3>`;
-  h += biblio.rutinas.length ? biblio.rutinas.map((r, i) => `<div class="card"><h3 style="font-size:22px">${esc(r.nombre)}</h3><div class="small mut">Guardada el ${fechaTxt(r.guardado)} · ${resumenRut(r)}</div><div class="row"><button class="btn" data-a="bCargarMiRut" data-i="${i}">Cargar esta rutina</button><button class="link" data-a="bBorrarMiRut" data-i="${i}">Borrar</button></div></div>`).join('')
+  h += biblio.rutinas.length ? biblio.rutinas.map((r, i) => `<div class="card"><h3 style="font-size:22px">${esc(r.nombre)}</h3><div class="small mut">${r.compartido ? 'Te la compartieron' : 'Guardada'} el ${fechaTxt(r.guardado)} · ${resumenRut(r)}</div><div class="row"><button class="btn" data-a="bCargarMiRut" data-i="${i}">Cargar esta rutina</button><button class="link" data-a="shBibRut" data-i="${i}">Compartir</button><button class="link" data-a="bBorrarMiRut" data-i="${i}">Borrar</button></div></div>`).join('')
     : `<p class="small mut">En "Rutinas", toca "Guardar en biblioteca" en la rutina que quieras guardar.</p>`;
+  if (biblio.ciclos.length) h += `<h3 style="font-size:26px;margin:18px 0 4px">Mis ciclos guardados</h3>` + biblio.ciclos.map((c, i) => `<div class="card" style="border-left:8px solid ${colFase(c.fase)}"><h3 style="font-size:22px">${esc(c.nombre)}</h3><div class="small mut" style="margin-bottom:6px">${c.compartido ? 'Te lo compartieron' : 'Guardado'} el ${fechaTxt(c.guardado)} · ${esc(c.fase)} · ${c.semanas.length} semanas · ${c.planes.length} plan${c.planes.length === 1 ? '' : 'es'}</div><div>${c.semanas.map((w, k) => `<span class="badge" style="margin:0 4px 4px 0;font-size:12px;${w.aj === 'descarga' ? 'background:' + colFase('Descarga') + ';color:#fff' : ''}">S${k + 1}${AJ_CORTO[w.aj] ? ' ' + AJ_CORTO[w.aj] : ''}</span>`).join('')}</div><div class="row"><button class="btn" data-a="bCargarMiCiclo" data-i="${i}">Usar este ciclo</button><button class="link" data-a="shBibCiclo" data-i="${i}">Compartir</button><button class="link" data-a="bBorrarMiCiclo" data-i="${i}">Borrar</button></div></div>`).join('');
   const mios = h; h = '';
   h += `<h3 style="font-size:26px;margin:18px 0 4px">Planes prehechos</h3><p class="small mut" style="margin:0 0 8px">Al cargar uno se agregan sus rutinas y un plan nuevo. Después puedes cambiar lo que quieras.</p>`;
   h += PLAN_PRE.map((pl, i) => `<div class="card"><h3 style="font-size:22px">${esc(pl.nombre)}</h3><div class="small mut" style="margin-bottom:6px">${esc(pl.nota)}</div><div>${resumenDias(pl)}</div><div class="row"><button class="btn" data-a="bCargarPre" data-i="${i}">Cargar este plan</button></div></div>`).join('');
@@ -642,7 +644,7 @@ function vBiblio(){
   h += `<h3 style="font-size:26px;margin:18px 0 4px">Rutinas prehechas</h3>`;
   h += Object.keys(RUT_PRE).map(n => `<div class="card"><h3 style="font-size:22px">${esc(n)}</h3><div class="small mut">${resumenRut(rutPre(n))}</div><div class="row"><button class="link" data-a="bCargarRutPre" data-v="${esc(n)}">Cargar esta rutina</button></div></div>`).join('');
   // lo guardado por la persona va primero; si aún no guarda nada, primero los prehechos
-  return inicio + (biblio.planes.length || biblio.rutinas.length ? mios + h : h + mios);
+  return inicio + (biblio.planes.length || biblio.rutinas.length || biblio.ciclos.length ? mios + h : h + mios);
 }
 function accionBiblio(a, d, i){
   const p = planes?.planes?.find(x => x.id === pSel);
@@ -761,7 +763,7 @@ function vCiclos(){
   h += `<div class="card"><div class="row" style="justify-content:space-between;margin:0"><button class="chip" data-a="ciAnio" data-d="-12" aria-label="12 meses antes">‹</button><div style="text-align:center"><h3 style="font-size:24px">Mi año</h3><div class="small mut">${tituloVentana()}</div></div><button class="chip" data-a="ciAnio" data-d="12" aria-label="12 meses después">›</button></div>${lineaAnio()}</div>`;
   h += `<button class="btn big" data-a="ciNuevo">+ Nuevo ciclo</button><p class="small mut" style="margin:6px 0 12px">Un ciclo dura las semanas que quieras. Cada semana usa uno de tus planes y puede ir más suave o más fuerte. En la Biblioteca hay ciclos listos.</p>`;
   h += lista.map(c => { const i = ciclos.ciclos.indexOf(c), act = sh?.c === c, pas = finCiclo(c) < hoy();
-    return `<div class="card" style="border-left:8px solid ${colFase(c.fase)}"><div class="row" style="justify-content:space-between;margin:0"><h3 style="font-size:22px">${esc(c.nombre)}</h3><span class="badge${act ? ' des' : ''}">${act ? 'En curso' : pas ? 'Terminado' : 'Por venir'}</span></div><div class="small mut">${esc(c.fase || '')} · ${c.semanas.length} semanas · ${fechaTxt(c.inicio)} al ${fechaTxt(finCiclo(c))}</div><div style="margin-top:6px">${c.semanas.map((w, k) => `<span title="Semana ${k + 1}" style="display:inline-block;width:14px;height:14px;border-radius:3px;margin:0 3px 3px 0;background:${w.aj === 'descarga' ? colFase('Descarga') : w.plan ? colFase(c.fase) : '#e2e8f0'};opacity:${w.aj === 'serie' || w.aj === 'rir' ? 1 : .75}"></span>`).join('')}</div><div class="row"><button class="link" data-a="ciEditar" data-i="${i}">Editar</button><button class="link" data-a="ciDup" data-i="${i}">Duplicar</button><button class="link" data-a="ciBorrar" data-i="${i}">Borrar</button></div></div>`; }).join('');
+    return `<div class="card" style="border-left:8px solid ${colFase(c.fase)}"><div class="row" style="justify-content:space-between;margin:0"><h3 style="font-size:22px">${esc(c.nombre)}</h3><span class="badge${act ? ' des' : ''}">${act ? 'En curso' : pas ? 'Terminado' : 'Por venir'}</span></div><div class="small mut">${esc(c.fase || '')} · ${c.semanas.length} semanas · ${fechaTxt(c.inicio)} al ${fechaTxt(finCiclo(c))}</div><div style="margin-top:6px">${c.semanas.map((w, k) => `<span title="Semana ${k + 1}" style="display:inline-block;width:14px;height:14px;border-radius:3px;margin:0 3px 3px 0;background:${w.aj === 'descarga' ? colFase('Descarga') : w.plan ? colFase(c.fase) : '#e2e8f0'};opacity:${w.aj === 'serie' || w.aj === 'rir' ? 1 : .75}"></span>`).join('')}</div><div class="row"><button class="link" data-a="ciEditar" data-i="${i}">Editar</button><button class="link" data-a="ciDup" data-i="${i}">Duplicar</button><button class="link" data-a="shCiclo" data-i="${i}">Compartir</button><button class="link" data-a="bGuardarCiclo" data-i="${i}">Guardar en biblioteca</button><button class="link" data-a="ciBorrar" data-i="${i}">Borrar</button></div></div>`; }).join('');
   const comp = lista.filter(c => c.inicio <= hoy()).slice(-4);
   if (comp.length) {
     h += `<div class="card"><h3 style="font-size:24px">Comparar ciclos</h3><p class="small mut" style="margin:2px 0 8px">Con lo que anotaste en la app. Series efectivas: sin calentamiento.</p><div style="overflow-x:auto"><table class="small" style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:4px"></th>${comp.map(c => `<th style="text-align:right;padding:4px;border-bottom:3px solid ${colFase(c.fase)}">${esc(c.nombre)}</th>`).join('')}</tr></thead><tbody>`;
@@ -861,6 +863,126 @@ const CIC_PRE = [
   {nombre: 'Bloque de 4 semanas', fase: 'Hipertrofia', nota: 'Un mes: base, más volumen, más intensidad y descarga.', aj: ['normal', 'serie', 'rir', 'descarga']}
 ];
 
+// ---------- compartir rutinas, planes y ciclos con otra persona, sin servidor:
+// todo va dentro del enlace (#c=...), comprimido. Solo lleva la estructura del entrenamiento:
+// ejercicios, series, reps, RIR, descanso y técnica. Nunca cargas, sesiones, notas ni datos personales.
+const TIPO_TXT = {rut: 'la rutina', plan: 'el plan semanal', ciclo: 'el ciclo'};
+const b64u = b => { let t = ''; for (let k = 0; k < b.length; k += 8192) t += String.fromCharCode.apply(null, b.subarray(k, k + 8192)); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const desB64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0));
+async function empaquetar(o){
+  const bytes = new TextEncoder().encode(JSON.stringify(o));
+  if (typeof CompressionStream === 'undefined') return 'j' + b64u(bytes);
+  const z = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+  return 'z' + b64u(z);
+}
+async function desempaquetar(t){
+  const b = desB64u(t.slice(1));
+  const txt = t[0] === 'z' ? await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text() : new TextDecoder().decode(b);
+  return JSON.parse(txt);
+}
+const rutCompacta = r => ({n: r.nombre, e: r.ejercicios.map(e => [e.ej, num(e.series), num(e.rmin), num(e.rmax), num(e.rir), num(e.desc), e.tec || null])});
+function paqueteRut(r){ return {v: 1, t: 'rut', n: r.nombre, r: [rutCompacta(r)]}; }
+function paquetePlan(p){ const rs = [...new Set(p.dias.filter(Boolean))].map(n => rutinas().find(r => r.nombre === n)).filter(Boolean); return {v: 1, t: 'plan', n: p.nombre, d: p.dias.map(x => x || null), i: iniPlan(p), r: rs.map(rutCompacta)}; }
+function paqueteCiclo(c){
+  const ids = [...new Set(c.semanas.map(w => w.plan).filter(Boolean))], ps = ids.map(id => planes?.planes?.find(x => x.id === id)).filter(Boolean);
+  const nr = new Set(); ps.forEach(p => p.dias.forEach(d => d && nr.add(d)));
+  return {v: 1, t: 'ciclo', n: c.nombre, f: c.fase, s: c.semanas.map(w => [ps.findIndex(p => p.id === w.plan), w.aj || 'normal']), p: ps.map(p => ({n: p.nombre, d: p.dias.map(x => x || null), i: iniPlan(p)})), r: [...nr].map(n => rutinas().find(r => r.nombre === n)).filter(Boolean).map(rutCompacta)};
+}
+// lo que llega de otra persona se revisa y se acota antes de usarlo
+const txtOk = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
+const numOk = (v, a, b) => { const x = Number(v); return v == null || v === '' || !isFinite(x) ? null : Math.max(a, Math.min(b, x)); };
+function limpiarPaquete(o){
+  if (!o || o.v !== 1 || !TIPO_TXT[o.t]) throw new Error('el enlace no es de Registro gym o está incompleto');
+  const r = (Array.isArray(o.r) ? o.r : []).slice(0, 30).map(x => ({nombre: txtOk(x?.n, 40) || 'Rutina', ejercicios: (Array.isArray(x?.e) ? x.e : []).slice(0, 40).filter(e => Array.isArray(e) && txtOk(e[0], 120)).map(e => ({ej: txtOk(e[0], 120), series: numOk(e[1], 1, 20) ?? 3, rmin: numOk(e[2], 0, 600), rmax: numOk(e[3], 0, 600), carga: null, rir: numOk(e[4], 0, 10), desc: numOk(e[5], 0, 900), tec: txtOk(e[6], 60) || null, nota: null}))})).filter(x => x.ejercicios.length);
+  const nombres = new Set(r.map(x => x.nombre)), dias = d => Array.from({length: 7}, (_, k) => { const n = Array.isArray(d) ? txtOk(d[k], 40) : ''; return nombres.has(n) ? n : null; });
+  const out = {t: o.t, nombre: txtOk(o.n, 40) || 'Compartido', rutinas: r};
+  if (o.t === 'plan') { out.dias = dias(o.d); out.inicio = numOk(o.i, 0, 6) ?? 0; }
+  if (o.t === 'ciclo') {
+    out.fase = FASES.some(f => f[0] === o.f) ? o.f : 'Hipertrofia';
+    out.planes = (Array.isArray(o.p) ? o.p : []).slice(0, 12).map(p => ({nombre: txtOk(p?.n, 40) || 'Plan', dias: dias(p?.d), inicio: numOk(p?.i, 0, 6) ?? 0}));
+    out.semanas = (Array.isArray(o.s) ? o.s : []).slice(0, 52).map(w => ({plan: Array.isArray(w) && Number.isInteger(w[0]) && w[0] >= 0 && w[0] < out.planes.length ? w[0] : null, aj: Array.isArray(w) && AJ_CORTO[w[1]] != null ? w[1] : 'normal'}));
+    if (!out.semanas.length) throw new Error('el ciclo viene sin semanas');
+  }
+  if (!r.length && o.t !== 'ciclo') throw new Error('no trae ejercicios');
+  return out;
+}
+async function compartir(pk){
+  let url;
+  try { url = location.origin + location.pathname + '#c=' + await empaquetar(pk); } catch (e) { msg = 'No se pudo armar el enlace: ' + (e?.message || e); render(); return; }
+  const texto = `Te comparto ${TIPO_TXT[pk.t]} "${pk.n}" para la app Registro gym. Ábrelo en tu celular y guárdalo en tu Biblioteca:`;
+  $('#dlg').innerHTML = `<div class="dlg"><div class="card"><h3 style="font-size:24px">Compartir ${TIPO_TXT[pk.t]}</h3><p style="margin:4px 0"><b>${esc(pk.n)}</b></p><p class="small mut" style="margin:4px 0 10px">El enlace lleva solo los ejercicios, series, reps, RIR, descansos y técnicas. No lleva tus cargas, tus sesiones ni tus datos personales.</p><div class="row" style="flex-direction:column;align-items:stretch;gap:8px"><button class="btn ok" id="shWa">Enviar por WhatsApp</button>${navigator.share ? '<button class="btn" id="shOtro">Compartir por otra app</button>' : ''}<button class="btn alt" id="shCopiar">Copiar enlace</button><button class="link" id="shNo">Cerrar</button></div><p class="small mut" id="shMsg" style="margin:6px 0 0"></p></div></div>`;
+  const cerrar = () => { $('#dlg').innerHTML = ''; };
+  $('#shNo').onclick = cerrar;
+  $('#shWa').onclick = () => { open('https://wa.me/?text=' + encodeURIComponent(texto + '\n' + url), '_blank', 'noopener'); cerrar(); };
+  if ($('#shOtro')) $('#shOtro').onclick = async () => { try { await navigator.share({title: 'Registro gym: ' + pk.n, text: texto, url}); cerrar(); } catch (e) { if (e?.name !== 'AbortError') $('#shMsg').textContent = 'No se pudo abrir compartir. Usa WhatsApp o copia el enlace.'; } };
+  $('#shCopiar').onclick = async () => { try { await navigator.clipboard.writeText(texto + '\n' + url); $('#shMsg').textContent = 'Enlace copiado. Pégalo en el chat que quieras.'; } catch (e) { $('#shMsg').textContent = 'No pude copiarlo. Usa WhatsApp.'; } };
+}
+// ---- recibir
+let recibido = null; // {pk, err}
+async function leerEnlace(){
+  const m = /[#&]c=([A-Za-z0-9_-]+)/.exec(location.hash); if (!m) return false;
+  history.replaceState(null, '', location.pathname + location.search);
+  try { recibido = {pk: limpiarPaquete(await desempaquetar(m[1])), err: ''}; } catch (e) { recibido = {pk: null, err: 'No pude leer lo que te compartieron: ' + (/^(el|no) /.test(e?.message || '') ? e.message : 'el enlace está incompleto o dañado') + '. Pide que te lo envíen otra vez.'}; }
+  view = 'importar'; render(); scrollTo(0, 0); return true;
+}
+function vImportar(){
+  if (!recibido) return '<p class="mut">Nada que importar.</p>';
+  if (!recibido.pk) return `<div class="card note">${esc(recibido.err)}</div><button class="btn" data-a="impCerrar">Volver</button>`;
+  const pk = recibido.pk, nuevo = esNuevo();
+  let h = `<div class="mut small">Te compartieron ${TIPO_TXT[pk.t]}</div><h2 style="font-size:32px;margin:2px 0 8px">${esc(pk.nombre)}</h2>`;
+  if (pk.t === 'plan') h += `<div style="margin-bottom:8px">${resumenDias({dias: pk.dias, inicio: pk.inicio})}</div>`;
+  if (pk.t === 'ciclo') h += `<p class="small" style="margin:0 0 6px">${esc(pk.fase)} · ${pk.semanas.length} semanas · ${pk.planes.length} plan${pk.planes.length === 1 ? '' : 'es'}</p><div style="margin-bottom:8px">${pk.semanas.map((w, k) => `<span class="badge" style="margin:0 4px 4px 0;font-size:12px;${w.aj === 'descarga' ? 'background:' + colFase('Descarga') + ';color:#fff' : ''}">S${k + 1}${AJ_CORTO[w.aj] ? ' ' + AJ_CORTO[w.aj] : ''}</span>`).join('')}</div>`;
+  const lista = pk.rutinas.map(r => `<div class="card"><h3 style="font-size:22px">${esc(r.nombre)}</h3><ol class="small" style="margin:6px 0 0;padding-left:20px">${r.ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×${planTxt(e) ? ' · ' + esc(planTxt(e)) : ''}</li>`).join('')}</ol></div>`).join('');
+  h += `<div class="row" style="flex-direction:column;align-items:stretch;gap:8px;margin:4px 0 14px"><button class="btn ok big" data-a="impBiblio">Guardar en mi Biblioteca</button>${nuevo ? '' : `<button class="btn" data-a="impCargar">${pk.t === 'ciclo' ? 'Usar este ciclo ahora' : pk.t === 'plan' ? 'Agregar a mis planes ahora' : 'Agregar a mis rutinas ahora'}</button>`}<button class="link" data-a="impCerrar">No, gracias</button></div>`;
+  if (nuevo) h += `<p class="small mut">Primero se guarda en tu Biblioteca. Después de preparar la app, lo encuentras en Entrenar → Rutinas y plan → Biblioteca.</p>`;
+  return h + `<h3 style="font-size:22px;margin:8px 0 6px">Qué trae</h3>` + lista;
+}
+// lo que va a la Biblioteca, en el mismo formato que lo guardado por uno mismo
+function bibDePaquete(pk){
+  const base = {id: uid(), nombre: pk.nombre, guardado: hoy(), compartido: true};
+  if (pk.t === 'rut') return ['rutinas', {...pk.rutinas[0], ...base, nombre: pk.rutinas[0].nombre}];
+  if (pk.t === 'plan') return ['planes', {...base, inicio: pk.inicio, dias: pk.dias, rutinas: pk.rutinas}];
+  return ['ciclos', {...base, fase: pk.fase, semanas: pk.semanas, planes: pk.planes, rutinas: pk.rutinas}];
+}
+async function cargarCicloBib(c){
+  if (!planes) planes = {planes: [], activo: null};
+  const map = {}; for (const r of c.rutinas) map[r.nombre] = sumarRutina(r);
+  await guardarConf();
+  const ids = c.planes.map(p => { const id = uid(); planes.planes.push({id, nombre: nombreLibre(p.nombre, v => planes.planes.some(x => x.nombre === v)), dias: p.dias.map(d => d ? map[d] || null : null), inicio: p.inicio || 0}); return id; });
+  if (!planes.activo && ids[0]) planes.activo = ids[0];
+  await guardarPlanes();
+  const nc = nuevoCiclo({nombre: c.nombre, fase: c.fase, aj: c.semanas.map(w => w.aj)});
+  nc.semanas.forEach((w, k) => w.plan = c.semanas[k].plan == null ? null : ids[c.semanas[k].plan]);
+  edC = {i: -1, c: nc}; view = 'plan'; pTab = 'ciclos'; LS.set('gymreg.pTab', pTab);
+  msg = 'Agregué sus planes y rutinas. Revisa la fecha en que parte y aprieta Guardar ciclo.'; render(); scrollTo(0, 0);
+}
+function accionCompartir(a, d, i){
+  switch (a) {
+    case 'shRut': compartir(paqueteRut(rutinas()[i])); return true;
+    case 'shPlan': { const p = planes?.planes?.find(x => x.id === pSel); if (p) compartir(paquetePlan(p)); return true; }
+    case 'shCiclo': compartir(paqueteCiclo(ciclos.ciclos[i])); return true;
+    case 'shBibPlan': { const p = biblio.planes[i]; compartir({v: 1, t: 'plan', n: p.nombre, d: p.dias, i: p.inicio || 0, r: p.rutinas.map(rutCompacta)}); return true; }
+    case 'shBibRut': compartir(paqueteRut(biblio.rutinas[i])); return true;
+    case 'shBibCiclo': { const c = biblio.ciclos[i]; compartir({v: 1, t: 'ciclo', n: c.nombre, f: c.fase, s: c.semanas.map(w => [w.plan ?? -1, w.aj]), p: c.planes.map(p => ({n: p.nombre, d: p.dias, i: p.inicio || 0})), r: c.rutinas.map(rutCompacta)}); return true; }
+    case 'bGuardarCiclo': (async () => { const pk = limpiarPaquete(paqueteCiclo(ciclos.ciclos[i])); await cargarBiblio(); biblio.ciclos = biblio.ciclos || []; const [, it] = bibDePaquete(pk); delete it.compartido; const j = biblio.ciclos.findIndex(x => x.nombre === it.nombre); if (j >= 0) biblio.ciclos[j] = it; else biblio.ciclos.unshift(it); await guardarBiblio(); msg = 'Guardé ' + it.nombre + ' en tu biblioteca.'; render(); scrollTo(0, 0); })(); return true;
+    case 'bCargarMiCiclo': cargarCicloBib(biblio.ciclos[i]); return true;
+    case 'bBorrarMiCiclo': preguntar('¿Borrar ' + biblio.ciclos[i].nombre + ' de tu biblioteca? Tus ciclos actuales no cambian.', 'Borrar', async () => { biblio.ciclos.splice(i, 1); await guardarBiblio(); render(); }); return true;
+    case 'impCerrar': recibido = null; view = esNuevo() ? 'bienvenida' : 'entrenar'; render(); scrollTo(0, 0); return true;
+    case 'impBiblio': (async () => {
+      const pk = recibido.pk; await cargarBiblio(); biblio.ciclos = biblio.ciclos || [];
+      const [k, it] = bibDePaquete(pk); biblio[k].unshift(it); await guardarBiblio(); recibido = null;
+      if (esNuevo()) { view = 'bienvenida'; bienv = {cargando: false, error: ''}; msg = ''; render(); scrollTo(0, 0); return; }
+      msg = 'Guardé ' + it.nombre + ' en tu Biblioteca.'; view = 'plan'; pTab = 'biblio'; LS.set('gymreg.pTab', pTab); render(); scrollTo(0, 0);
+    })(); return true;
+    case 'impCargar': { const pk = recibido.pk; recibido = null; view = 'plan';
+      if (pk.t === 'rut') cargarRutBib(pk.rutinas[0]);
+      else if (pk.t === 'plan') cargarPlanBib({nombre: pk.nombre, dias: pk.dias, inicio: pk.inicio, rutinas: pk.rutinas});
+      else cargarCicloBib(pk);
+      return true; }
+  }
+  return false;
+}
+
 function vPlan(){
   if (edR) return vEditorRut();
   if (edC && pTab === 'ciclos') return (msg ? `<div class="card note">${esc(msg)}</div>` : '') + vEditorCiclo();
@@ -884,7 +1006,7 @@ function vSemana(){
     + `<label class="f" for="pIni">La semana parte el</label><select class="t" id="pIni">${DIAS.map((n, k) => `<option value="${k}"${k === iniPlan(p) ? ' selected' : ''}>${n}</option>`).join('')}</select><p class="small mut" style="margin:4px 0 10px">Tu semana va de ${DIAS[iniPlan(p)].toLowerCase()} a ${DIAS[(iniPlan(p) + 6) % 7].toLowerCase()}.</p>`
     + `<div class="dias">${ordenDias(p).map(k => [p.dias[k], k]).map(([d, k]) => `<label class="dia${k === diaHoy() ? ' hoy' : ''}"><b>${DIAS[k].slice(0, 3)}</b><select class="t" data-dia="${k}" aria-label="${DIAS[k]}"><option value="">Descanso</option>${rutinas().map(r => `<option${r.nombre === d ? ' selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select></label>`).join('')}</div>`
     + `<p class="small mut" style="margin:8px 0 0">${nE} día${nE === 1 ? '' : 's'} de entreno · ${7 - nE} de descanso</p>`
-    + `<div class="row"><button class="link" data-a="bGuardarPlan">Guardar en mi biblioteca</button><button class="link" data-a="pDup">Duplicar plan</button>${ps.length > 1 ? '<button class="link" data-a="pBorrar">Borrar plan</button>' : ''}</div></div>`;
+    + `<div class="row"><button class="link" data-a="shPlan">Compartir</button><button class="link" data-a="bGuardarPlan">Guardar en mi biblioteca</button><button class="link" data-a="pDup">Duplicar plan</button>${ps.length > 1 ? '<button class="link" data-a="pBorrar">Borrar plan</button>' : ''}</div></div>`;
   h += `<div class="card"><h3 style="font-size:24px">Series por músculo en la semana</h3><p class="small mut" style="margin:4px 0 8px">Lo que suma este plan, en series ponderadas (como en el Excel), frente a tu rango de cada músculo.</p><div id="volPlan"></div></div>`;
   setTimeout(pintarVolPlan, 0);
   return h;
@@ -896,7 +1018,7 @@ function vListaRut(){
   h += rutinas().map((r, i) => {
     const ser = r.ejercicios.reduce((a, e) => a + (num(e.series) || 0), 0);
     const dias = act ? ordenDias(act).filter(k => act.dias[k] === r.nombre).map(k => DIAS[k].slice(0, 3)) : [];
-    return `<div class="card"><h3 style="font-size:24px">${esc(r.nombre)}</h3><div class="small mut">${r.ejercicios.length} ejercicios · ${ser} series${dias.length ? ' · en tu plan: ' + dias.join(', ') : ''}</div><ol class="small" style="margin:6px 0 0;padding-left:20px">${r.ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×${planTxt(e) ? ' · ' + esc(planTxt(e)) : ''}</li>`).join('')}</ol><div class="row"><button class="link" data-a="rEditar" data-i="${i}">Editar</button><button class="link" data-a="rDupRut" data-i="${i}">Duplicar</button><button class="link" data-a="bGuardarRut" data-i="${i}">Guardar en biblioteca</button><button class="link" data-a="rBorrar" data-i="${i}">Borrar</button></div></div>`;
+    return `<div class="card"><h3 style="font-size:24px">${esc(r.nombre)}</h3><div class="small mut">${r.ejercicios.length} ejercicios · ${ser} series${dias.length ? ' · en tu plan: ' + dias.join(', ') : ''}</div><ol class="small" style="margin:6px 0 0;padding-left:20px">${r.ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×${planTxt(e) ? ' · ' + esc(planTxt(e)) : ''}</li>`).join('')}</ol><div class="row"><button class="link" data-a="rEditar" data-i="${i}">Editar</button><button class="link" data-a="rDupRut" data-i="${i}">Duplicar</button><button class="link" data-a="bGuardarRut" data-i="${i}">Guardar en biblioteca</button><button class="link" data-a="shRut" data-i="${i}">Compartir</button><button class="link" data-a="rBorrar" data-i="${i}">Borrar</button></div></div>`;
   }).join('');
   return h;
 }
@@ -943,7 +1065,7 @@ async function guardarRut(){
   edR = null; pTab = 'rutinas'; render(); scrollTo(0, 0);
 }
 function accionPlan(a, d, i){
-  if (accionBiblio(a, d, i) || accionCiclos(a, d, i)) return true;
+  if (accionBiblio(a, d, i) || accionCiclos(a, d, i) || accionCompartir(a, d, i)) return true;
   const p = planes?.planes?.find(x => x.id === pSel);
   switch (a) {
     case 'irPlan': msg = ''; view = 'plan'; render(); scrollTo(0, 0); return true;
@@ -1906,7 +2028,7 @@ async function empezarNuevo(){
 }
 function pantallaActual(){
   const n = {entrenar: draft ? 'Entrenar (sesión abierta)' : 'Entrenar', bandeja: 'Bandeja', progreso: 'Progreso · ' + (SECCIONES.find(s => s[0] === seccion)?.[1] || ''), diario: 'Registros' + (forma ? ' · ' + (FORMAS[forma]?.nom || forma) : ''),
-    bascula: 'Registros · Báscula', rutinas: 'Datos', plan: 'Rutinas y plan' + (edR ? ' · editando rutina' : ''), ajustes: 'Metas y ajustes', borrar: 'Empezar de cero', mapaEd: 'Mapa muscular', bienvenida: 'Bienvenida'};
+    importar: 'Recibir algo compartido', bascula: 'Registros · Báscula', rutinas: 'Datos', plan: 'Rutinas y plan' + (edR ? ' · editando rutina' : ''), ajustes: 'Metas y ajustes', borrar: 'Empezar de cero', mapaEd: 'Mapa muscular', bienvenida: 'Bienvenida'};
   return n[view] || view;
 }
 function abrirComentario(){
@@ -2232,6 +2354,7 @@ function arrancar(h){
   render(); estado();
   conectar();
 }
+addEventListener('hashchange', () => { if (db) leerEnlace(); });
 async function conectar(){
   const espera = setTimeout(() => { if (!confOk) { confOk = true; $('#sync').textContent = 'Sin conexión'; render(); } }, 10000);
   dl = LOCAL.downloads; db = LOCAL.db; ast = LOCAL.assets; smp = null;
@@ -2242,6 +2365,7 @@ async function conectar(){
     if (s.metadata.fromCache && !s.exists) return;
     clearTimeout(espera); confOk = true;
     conf = s.exists ? s.data() : null;
+    if (!conectar.enlace) { conectar.enlace = true; leerEnlace(); }
     if (esNuevo() && view === 'entrenar' && !draft) { setTimeout(() => { if (esNuevo() && view === 'entrenar' && !draft) { view = 'bienvenida'; render(); } }, 400); }
     if (view !== 'entrenar' || !draft) render();
   }, () => { clearTimeout(espera); confOk = true; render(); });
