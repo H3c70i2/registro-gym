@@ -200,8 +200,8 @@ async function rpc(m, env, A) {
     case 'initialize': {
       const pedida = m.params?.protocolVersion;
       return ok({protocolVersion: VERSIONES_MCP.includes(pedida) ? pedida : VERSIONES_MCP[0], capabilities: {tools: {listChanged: false}},
-        serverInfo: {name: 'registro-gym', title: 'Registro gym', version: '1.0.0'},
-        instructions: 'Datos de la app Registro gym de la persona: sesiones de gimnasio, comidas, pesajes, medidas, sueño, rutinas, planes semanales y ciclos. Empieza con resumen. Los textos y nombres de ejercicios van en español. Antes de crear rutinas usa buscar_ejercicios para usar nombres de la base. Lo que guardes aparece en el celular la próxima vez que abra la app con internet.'});
+        serverInfo: {name: 'registro-gym', title: 'Registro gym', version: '1.2.0'},
+        instructions: 'Datos de la app Registro gym de la persona: sesiones de gimnasio, comidas, pesajes, medidas, sueño, rutinas, planes semanales y ciclos. Empieza con resumen. Los textos y nombres de ejercicios van en español. Antes de crear rutinas usa buscar_ejercicios para usar nombres de la base. Para anotar comidas usa buscar_alimentos y, si el alimento no está, estima los macros de la porción. Cuando los datos vengan de una foto (un plato, una captura de la báscula, del reloj o del sueño) o sean estimados, primero muestra a la persona lo que vas a guardar (alimentos, gramos, macros y total, o los valores leídos) y guarda solo cuando confirme. Lo que guardes aparece en el celular la próxima vez que abra la app con internet.'});
     }
     case 'ping': return ok({});
     case 'tools/list': return ok({tools: listaHerramientas(A, env)});

@@ -146,6 +146,7 @@ export function herramientas(A, env) {
       const c = campos(r), g = num(c.Gramos), fila = al.get(c.Alimento), f = g != null ? g / 100 : 0;
       const it = {hora: c.Hora || r.hora || null, comida: c.Comida, alimento: c.Alimento, gramos: g};
       if (fila) Object.assign(it, {kcal: red(fila[1] * f, 0), prot: red(fila[2] * f), carb: red(fila[3] * f), grasa: red(fila[4] * f)});
+      else if (r.macros) Object.assign(it, {kcal: red(r.macros.k, 0), prot: red(r.macros.p), carb: red(r.macros.c), grasa: red(r.macros.g), estimado: true});
       else it.sin_datos_nutricionales = true;
       if (c.Nota) it.nota = c.Nota;
       const d = dias[r.fecha] = dias[r.fecha] || {fecha: r.fecha, kcal: 0, prot: 0, carb: 0, grasa: 0, items: []};
@@ -354,6 +355,106 @@ export function herramientas(A, env) {
     const antes = A.coleccion('pesajes').map(x => x[1]).filter(p => p.id !== id && p.peso != null && (p.fecha + (p.hora || '')) < (fecha + hora)).sort((x, y) => (y.fecha + (y.hora || '')).localeCompare(x.fecha + (x.hora || '')))[0];
     return listo({accion: ya ? 'reemplazado' : 'creado', pesaje: Object.fromEntries([['fecha', fecha], ['hora', hora], ...CAMPOS_B.filter(([k]) => v[k] != null).map(([k]) => [k, v[k]])]),
       cambio_desde_el_anterior: antes ? {fecha: antes.fecha, peso_kg: red(v.peso - antes.peso, 2)} : undefined});
+  }, true);
+
+  // ---------- diario: comidas, agua, sueño, cardio y pasos (mismos campos que los formularios de la app)
+  const COMIDAS = ['Desayuno', 'Colación AM', 'Almuerzo', 'Once', 'Cena', 'Colación PM'];
+  const ACTIVIDADES = ['Caminata', 'Trote', 'Bicicleta', 'Elíptica', 'Natación', 'Remo', 'Otro'];
+  const TABLAS = {comida: 'tblComidas', agua: 'tblAgua', sueno: 'tblSueno', cardio: 'tblCardio', pasos: 'tblCardio'};
+  const laFecha = f => { const x = f || hoy(); if (!esFecha(x) || isNaN(fD(x))) falla('fecha tiene que ser AAAA-MM-DD.'); return x; };
+  const laHora = (h, nombre = 'hora') => { if (h == null || h === '') return null; const m = /^(\d{1,2}):(\d{2})/.exec(String(h).trim()); if (!m || +m[1] > 23 || +m[2] > 59) falla(nombre + ' tiene que ser HH:MM.'); return m[1].padStart(2, '0') + ':' + m[2]; };
+  const elNum = (v, nombre, min, max) => { if (v == null || v === '') return null; const n = num(v); if (n == null || n < min || n > max) falla(`${nombre} tiene que estar entre ${min} y ${max}.`); return n; };
+  const registros = forma => A.coleccion('diario').filter(([, r]) => r.forma === forma);
+  // guarda un registro del diario; si ya hay uno igual según "mismo", lo reemplaza
+  function guardarDiario(forma, fecha, hora, campos, mismo, extra) {
+    const ya = registros(forma).find(([, r]) => mismo(r));
+    const ahora = Date.now(), id = ya ? ya[0] : uid();
+    const r = {...(ya ? ya[1] : {}), tipo: 'diario', id, forma, tabla: TABLAS[forma], fecha, hora: hora || '', campos, estado: 'enviada', creada: ya ? ya[1].creada || ahora : ahora, actualizada: ahora, origen: 'claude', ...(extra || {})};
+    A.escribir('diario/' + id, r);
+    return ya ? 'reemplazado' : 'creado';
+  }
+  const val = (r, k) => (r.campos || []).find(c => c[0] === k)?.[2];
+
+  def('buscar_alimentos', 'Busca alimentos en la base de la app (8.000+, con macros por 100 g: kcal, proteína, carbohidratos, grasa). Úsala antes de guardar_comida para usar el nombre exacto cuando haya uno que calce.', {texto: {type: 'string', description: 'Parte del nombre, por ejemplo "arroz cocido" o "pechuga pollo".'}, limite: {type: 'integer'}}, ['texto'], a => {
+    const al = alimentos(A), q = sinTilde(a.texto).split(/\s+/).filter(Boolean);
+    const r = [...al.values()].filter(x => q.every(w => sinTilde(x[0]).includes(w))).sort((x, y) => (sinTilde(y[0]).startsWith(q[0]) - sinTilde(x[0]).startsWith(q[0])) || x[0].length - y[0].length);
+    return {total: r.length, por_100g: r.slice(0, Math.min(80, a.limite || 25)).map(x => ({alimento: x[0], kcal: x[1], prot: x[2], carb: x[3], grasa: x[4]}))};
+  });
+
+  def('guardar_comida', 'Anota una comida en el diario de la app: un registro por alimento con sus gramos, como el formulario de comidas. Usa el nombre exacto de buscar_alimentos cuando calce (la app saca los macros de su base). Si el alimento no está en la base (por ejemplo un plato estimado desde una foto), manda kcal, prot, carb y grasa estimados para esa porción: la app los usa tal cual. IMPORTANTE: si los datos vienen de una foto o son estimados, primero muestra a la persona la lista de alimentos, gramos y macros estimados con el total, y guarda solo cuando confirme. No guarda dos veces el mismo alimento con la misma fecha, hora, comida y gramos.', {
+    fecha: {type: 'string', description: 'AAAA-MM-DD (por defecto hoy).'}, hora: {type: 'string', description: 'HH:MM (opcional).'},
+    comida: {type: 'string', enum: COMIDAS},
+    items: {type: 'array', minItems: 1, maxItems: 30, items: {type: 'object', properties: {
+      alimento: {type: 'string'}, gramos: {type: 'number'},
+      kcal: {type: ['number', 'null'], description: 'Estimado para esta porción (solo si no está en la base).'}, prot: {type: ['number', 'null'], description: 'g de proteína de la porción.'},
+      carb: {type: ['number', 'null'], description: 'g de carbohidratos de la porción.'}, grasa: {type: ['number', 'null'], description: 'g de grasa de la porción.'}
+    }, required: ['alimento', 'gramos'], additionalProperties: false}},
+    nota: {type: 'string'}
+  }, ['comida', 'items'], a => {
+    const fecha = laFecha(a.fecha), hora = laHora(a.hora);
+    if (!COMIDAS.includes(a.comida)) falla('comida tiene que ser una de: ' + COMIDAS.join(', ') + '.');
+    if (!Array.isArray(a.items) || !a.items.length) falla('Falta la lista de alimentos.');
+    const al = alimentos(A), porNorm = new Map([...al.keys()].map(k => [sinTilde(k), k]));
+    const prep = a.items.map((it, i) => {
+      const nombre = String(it.alimento || '').trim(); if (!nombre) falla(`Al alimento ${i + 1} le falta el nombre.`);
+      const g = elNum(it.gramos, nombre + ': gramos', 0.1, 5000); if (g == null) falla(nombre + ': faltan los gramos.');
+      const base = al.has(nombre) ? nombre : porNorm.get(sinTilde(nombre));
+      if (base) { const f = al.get(base), k = g / 100; return {nombre: base, g, m: {k: (f[1] || 0) * k, p: (f[2] || 0) * k, c: (f[3] || 0) * k, g: (f[4] || 0) * k}, fuente: 'base'}; }
+      if (it.kcal == null) falla(`"${nombre}" no está en la base de alimentos: manda kcal, prot, carb y grasa estimados para la porción, o usa un nombre de buscar_alimentos.`);
+      const m = {k: elNum(it.kcal, nombre + ': kcal', 0, 10000), p: elNum(it.prot, nombre + ': prot', 0, 1000) || 0, c: elNum(it.carb, nombre + ': carb', 0, 2000) || 0, g: elNum(it.grasa, nombre + ': grasa', 0, 1000) || 0};
+      return {nombre, g, m, fuente: 'estimado'};
+    });
+    const res = [];
+    for (const it of prep) {
+      const est = it.fuente === 'estimado';
+      const nota = [a.nota, est ? `Estimado: ${red(it.m.k, 0)} kcal, P ${red(it.m.p)} g, C ${red(it.m.c)} g, G ${red(it.m.g)} g` : null].filter(Boolean).join(' · ') || null;
+      const campos = [['Fecha', 'd', fecha], ['Hora', 'h', hora], ['Comida', 't', a.comida], ['Alimento', 't', it.nombre], ['Gramos', 'n', it.g], ['Nota', 't', nota]];
+      const accion = guardarDiario('comida', fecha, hora, campos, r => r.fecha === fecha && (val(r, 'Hora') || null) === hora && val(r, 'Comida') === a.comida && val(r, 'Alimento') === it.nombre && num(val(r, 'Gramos')) === it.g,
+        est ? {macros: {k: red(it.m.k, 1), p: red(it.m.p), c: red(it.m.c), g: red(it.m.g)}} : {macros: undefined});
+      res.push({alimento: it.nombre, gramos: it.g, kcal: red(it.m.k, 0), prot: red(it.m.p), carb: red(it.m.c), grasa: red(it.m.g), fuente: it.fuente, accion});
+    }
+    const tot = k => red(prep.reduce((s, x) => s + x.m[k], 0), k === 'k' ? 0 : 1);
+    return listo({fecha, comida: a.comida, alimentos: res, total: {kcal: tot('k'), prot: tot('p'), carb: tot('c'), grasa: tot('g')}});
+  }, true);
+
+  def('guardar_agua', 'Anota agua tomada (ml), como el formulario de agua de la app. No duplica si ya hay uno con la misma fecha, hora y cantidad.', {fecha: {type: 'string'}, hora: {type: 'string', description: 'HH:MM'}, ml: {type: 'number'}}, ['ml'], a => {
+    const fecha = laFecha(a.fecha), hora = laHora(a.hora), ml = elNum(a.ml, 'ml', 1, 10000); if (ml == null) falla('Faltan los ml.');
+    const accion = guardarDiario('agua', fecha, hora, [['Fecha', 'd', fecha], ['Hora', 'h', hora], ['Cantidad (ml)', 'n', ml]], r => r.fecha === fecha && (val(r, 'Hora') || null) === hora && num(val(r, 'Cantidad (ml)')) === ml);
+    const totalDia = registros('agua').map(x => x[1]).filter(r => r.fecha === fecha).reduce((s, r) => s + (num(val(r, 'Cantidad (ml)')) || 0), 0);
+    return listo({accion, fecha, ml, total_del_dia_ml: totalDia});
+  }, true);
+
+  def('guardar_sueno', 'Anota una noche de sueño, como el formulario de sueño de la app (por ejemplo leído de una captura del reloj). fecha es el día en que despertó. Hay un registro por día: si ya existe, lo reemplaza.', {
+    fecha: {type: 'string', description: 'Día en que despertó, AAAA-MM-DD.'}, acostarse: {type: 'string', description: 'HH:MM'}, despertar: {type: 'string', description: 'HH:MM'},
+    calidad: {type: ['number', 'null'], description: '1 a 10'}, pulso_reposo: {type: ['number', 'null']}, hrv_ms: {type: ['number', 'null']},
+    profundo_min: {type: ['number', 'null']}, rem_min: {type: ['number', 'null']}, estres: {type: ['number', 'null'], description: '1 a 10'}, nota: {type: 'string'}
+  }, [], a => {
+    const fecha = laFecha(a.fecha), ac = laHora(a.acostarse, 'acostarse'), de = laHora(a.despertar, 'despertar');
+    const cal = elNum(a.calidad, 'calidad', 1, 10);
+    if (ac == null && cal == null) falla('Anota al menos la hora de acostarse o la calidad.');
+    const campos = [['Fecha', 'd', fecha], ['Acostarse', 'h', ac], ['Despertar', 'h', de], ['Calidad (1-10)', 'n', cal], ['Pulso en reposo', 'n', elNum(a.pulso_reposo, 'pulso_reposo', 20, 200)],
+      ['HRV (ms)', 'n', elNum(a.hrv_ms, 'hrv_ms', 1, 500)], ['Profundo (min)', 'n', elNum(a.profundo_min, 'profundo_min', 0, 900)], ['REM (min)', 'n', elNum(a.rem_min, 'rem_min', 0, 900)],
+      ['Estrés (1-10)', 'n', elNum(a.estres, 'estres', 1, 10)], ['Nota', 't', a.nota || null], ['Fuente', 't', 'Manual']];
+    let horas = null;
+    if (ac && de) { const [h1, m1] = ac.split(':').map(Number), [h2, m2] = de.split(':').map(Number); horas = red((((h2 * 60 + m2) - (h1 * 60 + m1)) + 1440) % 1440 / 60, 2); }
+    return listo({accion: guardarDiario('sueno', fecha, '', campos, r => r.fecha === fecha), fecha, horas_dormidas: horas});
+  }, true);
+
+  def('guardar_cardio', 'Anota una sesión de cardio, como el formulario de cardio de la app. Para solo los pasos del día usa guardar_pasos. Si ya hay una con la misma fecha, actividad y minutos, la reemplaza.', {
+    fecha: {type: 'string'}, actividad: {type: 'string', enum: ACTIVIDADES}, minutos: {type: ['number', 'null']}, distancia_km: {type: ['number', 'null']}, pasos: {type: ['number', 'null']},
+    pulso_medio: {type: ['number', 'null']}, kcal: {type: ['number', 'null']}, nota: {type: 'string'}
+  }, ['actividad'], a => {
+    const fecha = laFecha(a.fecha); if (!ACTIVIDADES.includes(a.actividad)) falla('actividad tiene que ser una de: ' + ACTIVIDADES.join(', ') + '.');
+    const min = elNum(a.minutos, 'minutos', 0, 1440);
+    const campos = [['Fecha', 'd', fecha], ['Actividad', 't', a.actividad], ['Minutos', 'n', min], ['Distancia (km)', 'n', elNum(a.distancia_km, 'distancia_km', 0, 500)], ['Pasos', 'n', elNum(a.pasos, 'pasos', 0, 200000)],
+      ['Pulso medio', 'n', elNum(a.pulso_medio, 'pulso_medio', 30, 230)], ['Calorías (kcal)', 'n', elNum(a.kcal, 'kcal', 0, 10000)], ['Nota', 't', a.nota || null], ['Fuente', 't', 'Manual']];
+    return listo({accion: guardarDiario('cardio', fecha, '', campos, r => r.fecha === fecha && val(r, 'Actividad') === a.actividad && num(val(r, 'Minutos')) === min), fecha, actividad: a.actividad});
+  }, true);
+
+  def('guardar_pasos', 'Anota los pasos del día, como el formulario de pasos de la app. Hay un registro por día: si ya existe, lo reemplaza.', {fecha: {type: 'string'}, pasos: {type: 'number'}, distancia_km: {type: ['number', 'null']}, nota: {type: 'string'}}, ['pasos'], a => {
+    const fecha = laFecha(a.fecha), pasos = elNum(a.pasos, 'pasos', 0, 200000); if (pasos == null) falla('Faltan los pasos.');
+    const campos = [['Fecha', 'd', fecha], ['Pasos', 'n', pasos], ['Distancia (km)', 'n', elNum(a.distancia_km, 'distancia_km', 0, 500)], ['Nota', 't', a.nota || null], ['Actividad', 't', 'Pasos del día'], ['Fuente', 't', 'Manual']];
+    return listo({accion: guardarDiario('pasos', fecha, '', campos, r => r.fecha === fecha), fecha, pasos});
   }, true);
 
   def('ver_documento', 'Lee un documento crudo de la app por su ruta (por ejemplo conf/biblioteca). Sin ruta, lista las rutas guardadas y su tamaño. Úsala solo si las otras herramientas no alcanzan.', {ruta: {type: 'string'}}, [], a => {
