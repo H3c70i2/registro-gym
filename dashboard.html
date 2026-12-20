@@ -81,6 +81,16 @@ nav.jump a:hover{background:var(--surface-2);color:var(--ink)}
 .xs-hide{}
 @media (max-width:560px){.xs-hide{display:none}.wrap{padding:12px 12px 40px}}
 .card{background:var(--surface);border-radius:12px;box-shadow:0 0 0 1px var(--ring);padding:14px 16px;min-width:0}
+.basTop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px;align-items:center}
+.basTiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.basT{background:var(--surface-2);border-radius:10px;padding:8px 10px;min-width:0}
+.basT .l{font-size:12px;line-height:1.25;color:var(--ink-2);min-height:2.5em}
+.basT .v{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
+.basT .v small{font-size:12px;font-weight:400;color:var(--ink-2);margin-left:2px}
+.basT .d{font-size:11px;color:var(--ink-3)}
+.basComp{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.basLeg{flex:1;min-width:180px;font-size:13px}.basLeg div{display:flex;align-items:center;gap:8px;padding:3px 0}.basLeg i{width:10px;height:10px;border-radius:50%;flex:none}.basLeg b{margin-left:auto;font-variant-numeric:tabular-nums}
+@media (max-width:700px){.basTop{grid-template-columns:1fr}}
 .c12{grid-column:span 12}.c3{grid-column:span 3}.c8{grid-column:span 8}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}.c4{grid-column:span 4}
 @media (max-width:1000px){.c8,.c7,.c6,.c5,.c4{grid-column:span 12}.c3{grid-column:span 6}}
 @media (max-width:560px){.c3{grid-column:span 12}}
@@ -487,6 +497,7 @@ app.innerHTML=
    '<div class="card c4"><h2>Músculo</h2><div class="sub">kg · báscula</div><div class="chart" id="cMusc"></div></div>'+
  '</div></section>'+
  '<section id="s-comp"><h3 class="stitle">Composición</h3><div class="grid">'+
+   '<div class="card c12"><h2>Última medición de la báscula</h2><div class="sub" id="basSub">Como la muestra tu báscula</div><div id="basRep"></div></div>'+
    '<div class="card c3"><h2>Masa grasa</h2><div class="sub">kg · peso × grasa %</div><div class="chart" id="kGrasa"></div></div>'+
    '<div class="card c3"><h2>Masa magra</h2><div class="sub">kg · peso − masa grasa</div><div class="chart" id="kMagra"></div></div>'+
    '<div class="card c3"><h2>Cintura</h2><div class="sub">cm · cinta métrica</div><div class="chart" id="kCint"></div></div>'+
@@ -916,9 +927,74 @@ function renderRR(){
   document.getElementById('rrSub').textContent=t;
 }
 
+
+/* ---------- última medición de la báscula (como en la app de la báscula) ---------- */
+function renderBascula(){
+  var box=document.getElementById('basRep'); if(!box)return; box.innerHTML='';
+  var rs=bascula.filter(function(r){return num(r['Peso (kg)'])!=null});
+  if(!rs.length){box.innerHTML='<div class="sub">Aún no hay pesajes.</div>';return}
+  var u=rs[rs.length-1], peso=num(u['Peso (kg)']), alt=num(cfg('Altura (cm)')), h=alt?alt/100:null, imc=h?peso/(h*h):null;
+  var MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  var fx=function(d){return d.getDate()+' '+MESES[d.getMonth()]};
+  document.getElementById('basSub').textContent='Pesaje del '+u._d.getDate()+' de '+MESES[u._d.getMonth()]+' de '+u._d.getFullYear()+(u['Fuente']?' · '+u['Fuente']:'');
+  var CAT=[['Bajo',15,18.5,'var(--s1)'],['Saludable',18.5,25,'var(--good)'],['Sobrepeso',25,30,'var(--serious)'],['Obeso',30,40,'var(--crit)']];
+  var cat=imc==null?null:CAT.filter(function(c){return imc>=c[1]})[CAT.filter(function(c){return imc>=c[1]}).length-1]||CAT[0];
+  // medidor de peso: arco de 270°, tramos según IMC y tu altura
+  var top=document.createElement('div');top.className='basTop';box.appendChild(top);
+  var g=document.createElement('div');top.appendChild(g);
+  var W=220,H=180,cx=110,cy=100,R=78,svg=sv('svg',{viewBox:'0 0 '+W+' '+H,width:'100%',style:'max-width:260px;display:block;margin:0 auto',role:'img','aria-label':'Peso '+f1(peso)+' kg'+(cat?', '+cat[0]:'')},g);
+  var A0=135,A1=405,pt=function(a,r){var t=a*Math.PI/180;return [cx+r*Math.cos(t),cy+r*Math.sin(t)]};
+  var arco=function(a,b,col){var p=pt(a,R),q=pt(b,R);sv('path',{d:'M'+p[0]+' '+p[1]+' A'+R+' '+R+' 0 '+(b-a>180?1:0)+' 1 '+q[0]+' '+q[1],fill:'none',stroke:col,'stroke-width':10,'stroke-linecap':'round'},svg)};
+  if(h){
+    var lo=15,hi=35,ang=function(b){return A0+(Math.max(lo,Math.min(hi,b))-lo)/(hi-lo)*(A1-A0)};
+    CAT.forEach(function(c,i){arco(ang(c[1])+(i?2:0),ang(c[2])-(i<3?2:0),c[3])});
+    var a=ang(imc),m1=pt(a,R-12),m2=pt(a-5,R-24),m3=pt(a+5,R-24);
+    sv('path',{d:'M'+m1[0]+' '+m1[1]+' L'+m2[0]+' '+m2[1]+' L'+m3[0]+' '+m3[1]+'Z',fill:'var(--ink)'},svg);
+  } else arco(A0,A1,'var(--axis)');
+  svgText(svg,cx,cy+6,f1(peso),{'text-anchor':'middle','font-size':34,'font-weight':600,fill:'var(--ink)'});
+  svgText(svg,cx,cy+26,'kg',{'text-anchor':'middle','font-size':13,fill:'var(--ink-2)'});
+  if(cat)svgText(svg,cx,cy+62,cat[0],{'text-anchor':'middle','font-size':14,'font-weight':600,fill:'var(--ink)'});
+  var ley=document.createElement('div');ley.className='basLeg';ley.style.cssText='display:flex;flex-wrap:wrap;justify-content:center;gap:2px 12px;font-size:12px';
+  ley.innerHTML=h?CAT.map(function(c,i){var a=i?c[1]*h*h:null,b=i<3?c[2]*h*h:null;return '<div><i style="background:'+c[3]+'"></i>'+c[0]+' <span style="color:var(--ink-3)">'+(a==null?'< '+f1(b):b==null?'≥ '+f1(a):f1(a)+'–'+f1(b))+'</span></div>'}).join(''):'<div style="color:var(--ink-2)">Agrega tu altura en Metas y ajustes para ver si tu peso es bajo, saludable o alto.</div>';
+  g.appendChild(ley);
+  // indicadores
+  var prev=function(c){for(var i=rs.length-2;i>=0;i--)if(num(rs[i][c])!=null)return rs[i];return null};
+  var ex=function(c,v){var p=prev(c);if(v==null||!p)return '';var d=v-num(p[c]);return (Math.abs(d)<0.05?'= ':(d>0?'▲ ':'▼ ')+f1(Math.abs(d))+' ')+'vs '+fx(p._d)};
+  var col=function(k){return num(u[k])};
+  var pc=function(k){var v=col(k);return v==null?null:v};
+  var T=[
+    ['IMC',imc,'',imc!=null&&cat?cat[0]:'',null],
+    ['Grasa corporal',pc('Grasa (%)'),'%',null,'Grasa (%)'],
+    ['Músculo esquelético',col('Masa musculoesquelética (kg)'),'kg',null,'Masa musculoesquelética (kg)'],
+    ['Grasa visceral',col('Grasa visceral'),'nivel',null,'Grasa visceral'],
+    ['Metabolismo basal (TMB)',col('Basal (kcal)'),'kcal/d',null,'Basal (kcal)'],
+    ['Agua corporal',pc('Agua (%)'),'%',null,'Agua (%)'],
+    ['Masa ósea',col('Hueso (kg)'),'kg',null,'Hueso (kg)'],
+    ['Proteínas',pc('Proteína (%)'),'%',null,'Proteína (%)'],
+    ['Masa muscular',col('Músculo (kg)'),'kg',null,'Músculo (kg)']
+  ];
+  var tl=document.createElement('div');tl.className='basTiles';top.appendChild(tl);
+  tl.innerHTML=T.map(function(t){var v=t[1],ds=t[3]||(t[4]?ex(t[4],v):'');return '<div class="basT"><div class="l" title="'+t[0]+'">'+t[0]+'</div><div class="v">'+(v==null?'–':(t[2]==='kcal/d'?f0(v):f1(v)))+(v==null?'':'<small>'+t[2]+'</small>')+'</div><div class="d">'+(ds||'&nbsp;')+'</div></div>'}).join('');
+  // composición del cuerpo en kg
+  var gr=pc('Grasa (%)'),ag=pc('Agua (%)'),pr=pc('Proteína (%)'),os=col('Hueso (kg)');
+  var P=[['Agua',ag!=null?peso*ag/100:null,'var(--s1)'],['Proteínas',pr!=null?peso*pr/100:null,'var(--s3)'],['Grasa',gr!=null?peso*gr/100:null,'var(--s2)'],['Masa ósea',os,'var(--ink-3)']];
+  var hay=P.filter(function(x){return x[1]!=null});
+  var cp=document.createElement('div');cp.className='basComp';box.appendChild(cp);
+  if(hay.length<2){cp.innerHTML='<div class="sub">Para ver la composición en kg anota al menos agua, grasa y proteínas en el pesaje.</div>';return}
+  var tot=hay.reduce(function(a,x){return a+x[1]},0),dz=sv('svg',{viewBox:'0 0 120 120',width:120,height:120,role:'img','aria-label':'Composición del cuerpo en kg'}),R2=46,C=2*Math.PI*R2,acc=0;
+  cp.appendChild(dz);
+  sv('circle',{cx:60,cy:60,r:R2,fill:'none',stroke:'var(--grid)','stroke-width':16},dz);
+  hay.forEach(function(x){var l=x[1]/tot*C,seg=sv('circle',{cx:60,cy:60,r:R2,fill:'none',stroke:x[2],'stroke-width':16,'stroke-dasharray':Math.max(0,l-2)+' '+(C-Math.max(0,l-2)),'stroke-dashoffset':-acc,transform:'rotate(-90 60 60)'},dz);bindTip(seg,x[0],[{c:x[2],v:f1(x[1])+' kg',n:f0(x[1]/peso*100)+'% del peso'}]);acc+=l});
+  svgText(dz,60,58,f1(tot),{'text-anchor':'middle','font-size':16,'font-weight':600,fill:'var(--ink)'});
+  svgText(dz,60,74,'kg',{'text-anchor':'middle','font-size':11,fill:'var(--ink-2)'});
+  var lg=document.createElement('div');lg.className='basLeg';cp.appendChild(lg);
+  lg.innerHTML='<div style="font-weight:600">Composición del cuerpo</div>'+P.map(function(x){return '<div><i style="background:'+x[2]+'"></i>'+x[0]+'<b>'+(x[1]==null?'–':f1(x[1])+' kg')+'</b></div>'}).join('')+'<div style="color:var(--ink-3);font-size:12px">kg = agua + proteínas + grasa + masa ósea</div>';
+}
+
 /* ---------- composición ---------- */
 var antro=T('tblAntropometria').map(function(r){r._d=toDate(r['Fecha']);return r}).filter(function(r){return r._d}).sort(function(a,b){return a._d-b._d});
 function renderComp(){
+  renderBascula();
   var opt={h:160,x0:desde(),x1:hasta(),rightPad:48};
   var bs=bascula.filter(function(r){return enRango(r._d)&&num(r['Peso (kg)'])!=null&&num(r['Grasa (%)'])!=null});
   lineChart(document.getElementById('kGrasa'),Object.assign({series:[{name:'Masa grasa',color:'var(--s1)',pts:bs.map(function(r){return {x:r._d,y:num(r['Peso (kg)'])*num(r['Grasa (%)'])/100}}),dots:'small'}],unit:'kg'},opt));

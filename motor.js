@@ -137,9 +137,9 @@
     // báscula
     for (const p of app.pesajes || []) {
       if (yaEnExcel(p, tBase)) continue;
-      agregar('tblBascula', ['Fecha', 'Hora', 'Peso (kg)', 'Grasa (%)', 'Agua (%)', 'Músculo (kg)', 'Masa musculoesquelética (kg)', 'Grasa visceral'],
+      agregar('tblBascula', ['Fecha', 'Hora', 'Peso (kg)', 'Grasa (%)', 'Agua (%)', 'Músculo (kg)', 'Masa musculoesquelética (kg)', 'Hueso (kg)', 'Proteína (%)', 'Grasa visceral', 'Basal (kcal)'],
         {'Fecha': p.fecha, 'Hora': fraccion(p.hora), 'Peso (kg)': p.peso, 'Grasa (%)': p.grasa, 'Agua (%)': p.agua, 'Músculo (kg)': p.musculo,
-         'Masa musculoesquelética (kg)': p.mme, 'Grasa visceral': p.visceral});
+         'Masa musculoesquelética (kg)': p.mme, 'Hueso (kg)': p.hueso, 'Proteína (%)': p.proteina, 'Grasa visceral': p.visceral, 'Basal (kcal)': p.basal});
       nuevos.pesajes++;
     }
 
