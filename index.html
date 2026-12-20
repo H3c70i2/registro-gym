@@ -686,6 +686,8 @@ const masDias = (s, n) => { const d = fD(s); d.setDate(d.getDate() + n); return 
 const diasEntre = (a, b) => Math.round((fD(b) - fD(a)) / 864e5);
 const diaSem = s => (fD(s).getDay() + 6) % 7;
 const ddmm = s => s.slice(8, 10) + '/' + s.slice(5, 7);
+// plan de una semana del ciclo: se guarda por id, pero también se acepta el nombre (así lo dejan algunas versiones del conector)
+const planDe = ref => !ref ? null : planes?.planes?.find(x => x.id === ref) || planes?.planes?.find(x => x.nombre === ref) || planes?.planes?.find(x => normEj(x.nombre) === normEj(ref)) || null;
 const finCiclo = c => masDias(c.inicio, c.semanas.length * 7 - 1);
 const listaCiclos = () => [...(ciclos?.ciclos || [])].sort((a, b) => a.inicio.localeCompare(b.inicio));
 const cicloDe = f => listaCiclos().find(c => f >= c.inicio && f <= finCiclo(c)) || null;
@@ -704,7 +706,7 @@ const ajustarRut = (r, aj) => ({...r, ejercicios: r.ejercicios.map(e => ajustarE
 function semanaCiclo(f){
   const c = cicloDe(f || hoy()); if (!c) return null;
   const i = Math.floor(diasEntre(c.inicio, f || hoy()) / 7), w = c.semanas[i] || {};
-  return {c, i, n: c.semanas.length, w, p: planes?.planes?.find(x => x.id === w.plan) || null};
+  return {c, i, n: c.semanas.length, w, p: planDe(w.plan) || null};
 }
 // el plan que manda hoy: la semana del ciclo si hay uno corriendo; si no, el plan activo
 function planHoy(){
@@ -714,7 +716,7 @@ function planHoy(){
 }
 const txtSemCiclo = s => `${esc(s.c.nombre)} · semana ${s.i + 1} de ${s.n}${s.c.fase ? ' · ' + esc(s.c.fase) : ''}`;
 function seriesPlan(id, aj){
-  const p = planes?.planes?.find(x => x.id === id); if (!p) return 0;
+  const p = planDe(id); if (!p) return 0;
   let n = 0; for (const d of p.dias) { const r = d && rutinas().find(x => x.nombre === d); if (r) for (const e of ajustarRut(r, aj).ejercicios) n += num(e.series) || 0; }
   return n;
 }
@@ -760,7 +762,7 @@ function datosCiclo(c){
     ses++;
     for (const e of s.ejercicios || []) for (const x of e.series || []) if (x.hecha && x.tipo !== 'Calentamiento') { ser++; ton += (x.peso || 0) * (x.reps || 0); }
   }
-  for (let k = 0; k < dias; k++) { const f = masDias(c.inicio, k), w = c.semanas[Math.floor(k / 7)], p = planes?.planes?.find(x => x.id === w?.plan); if (p?.dias[diaSem(f)]) plan++; }
+  for (let k = 0; k < dias; k++) { const f = masDias(c.inicio, k), w = c.semanas[Math.floor(k / 7)], p = planDe(w?.plan); if (p?.dias[diaSem(f)]) plan++; }
   const ps = [...pesajes.values()].filter(p => p.peso != null && p.fecha >= c.inicio && p.fecha <= hasta).sort((a, b) => a.fecha.localeCompare(b.fecha));
   return {ses, plan, cumple: plan ? Math.round(ses / plan * 100) : null, serSem: ser / sem, tonSem: ton / sem, peso: ps.length > 1 ? ps[ps.length - 1].peso - ps[0].peso : null, sem, terminado: fin < hoy()};
 }
@@ -817,7 +819,7 @@ function accionCiclos(a, d, i){
     case 'ciVolSalir': volC = null; render(); scrollTo(0, 0); return true;
     case 'ciAnio': mesVer += +d.d; render(); return true;
     case 'ciNuevo': msg = ''; edC = {i: -1, c: nuevoCiclo()}; render(); scrollTo(0, 0); return true;
-    case 'ciEditar': msg = ''; edC = {i, c: limpio(ciclos.ciclos[i])}; render(); scrollTo(0, 0); return true;
+    case 'ciEditar': msg = ''; edC = {i, c: limpio(ciclos.ciclos[i])}; edC.c.semanas.forEach(w => { if (w.plan) w.plan = planDe(w.plan)?.id ?? w.plan; }); render(); scrollTo(0, 0); return true;
     case 'ciDup': { const c = limpio(ciclos.ciclos[i]); c.id = uid(); c.nombre += ' (copia)'; c.inicio = proximoInicio(); edC = {i: -1, c}; msg = 'Revisa la fecha de la copia y aprieta Guardar.'; render(); scrollTo(0, 0); return true; }
     case 'ciBorrar': preguntar('¿Borrar el ciclo ' + ciclos.ciclos[i].nombre + '? Tus planes, rutinas y sesiones no se borran.', 'Borrar', async () => { ciclos.ciclos.splice(i, 1); await guardarCiclos(); render(); }); return true;
     case 'ciCancelar': edC = null; msg = ''; render(); scrollTo(0, 0); return true;
@@ -899,9 +901,9 @@ const rutCompacta = r => ({n: r.nombre, e: r.ejercicios.map(e => [e.ej, num(e.se
 function paqueteRut(r){ return {v: 1, t: 'rut', n: r.nombre, r: [rutCompacta(r)]}; }
 function paquetePlan(p){ const rs = [...new Set(p.dias.filter(Boolean))].map(n => rutinas().find(r => r.nombre === n)).filter(Boolean); return {v: 1, t: 'plan', n: p.nombre, d: p.dias.map(x => x || null), i: iniPlan(p), r: rs.map(rutCompacta)}; }
 function paqueteCiclo(c){
-  const ids = [...new Set(c.semanas.map(w => w.plan).filter(Boolean))], ps = ids.map(id => planes?.planes?.find(x => x.id === id)).filter(Boolean);
+  const ids = [...new Set(c.semanas.map(w => w.plan).filter(Boolean))], ps = [...new Set(ids.map(planDe).filter(Boolean))];
   const nr = new Set(); ps.forEach(p => p.dias.forEach(d => d && nr.add(d)));
-  return {v: 1, t: 'ciclo', n: c.nombre, f: c.fase, s: c.semanas.map(w => [ps.findIndex(p => p.id === w.plan), w.aj || 'normal']), p: ps.map(p => ({n: p.nombre, d: p.dias.map(x => x || null), i: iniPlan(p)})), r: [...nr].map(n => rutinas().find(r => r.nombre === n)).filter(Boolean).map(rutCompacta)};
+  return {v: 1, t: 'ciclo', n: c.nombre, f: c.fase, s: c.semanas.map(w => [ps.indexOf(planDe(w.plan)), w.aj || 'normal']), p: ps.map(p => ({n: p.nombre, d: p.dias.map(x => x || null), i: iniPlan(p)})), r: [...nr].map(n => rutinas().find(r => r.nombre === n)).filter(Boolean).map(rutCompacta)};
 }
 // lo que llega de otra persona se revisa y se acota antes de usarlo
 const txtOk = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
@@ -1014,7 +1016,7 @@ const avisoEquipo = (r, l) => { const n = sinEquipo(r, l).length; return n ? `<d
 // ---------- volumen programado de un ciclo: series ponderadas por músculo en cada semana, con el ajuste de esa semana
 let volC = null; // {id, k}
 function volSemanaCiclo(c, k){
-  const w = c.semanas[k] || {}, p = planes?.planes?.find(x => x.id === w.plan), o = {};
+  const w = c.semanas[k] || {}, p = planDe(w.plan), o = {};
   for (const d of p?.dias || []) { const r = d && rutinas().find(x => x.nombre === d); if (!r) continue; for (const [g, v] of Object.entries(volRutina(ajustarRut(r, w.aj)))) o[g] = (o[g] || 0) + v; }
   return o;
 }
@@ -1041,7 +1043,7 @@ function pintarVolCiclo(){
   const c = ciclos?.ciclos?.find(x => x.id === volC.id); if (!c) return;
   // por qué una semana podría quedar en 0: plan que no está, rutinas que no están o ejercicios sin músculos
   const sinPlan = [], sinRut = new Set(), sinEj = new Set();
-  c.semanas.forEach((w, k) => { if (!w.plan) return; const p = planes?.planes?.find(x => x.id === w.plan); if (!p) { sinPlan.push(k + 1); return; }
+  c.semanas.forEach((w, k) => { if (!w.plan) return; const p = planDe(w.plan); if (!p) { sinPlan.push(k + 1); return; }
     for (const d of p.dias) { if (!d) continue; const r = rutinas().find(x => x.nombre === d); if (!r) { sinRut.add(d); continue; } for (const e of r.ejercicios) if (!musculosDe(e.ej).length) sinEj.add(e.ej); } });
   const diag = [];
   if (!motorCalc) diag.push('No encuentro las reglas de músculos (motor de cálculo) en este celular, por eso no puedo repartir las series. Cárgalas en Datos con motor_calculo.json.');
@@ -1062,7 +1064,7 @@ function pintarVolCiclo(){
   if (act > 0 || act === 0) t += `<tr><td style="padding:5px 6px;border-top:1px solid var(--line);position:sticky;left:0;background:var(--card,#f2f2f2)">Total hecho</td>${c.semanas.map((_, k) => `<td style="${td}">${k <= Math.min(act, n - 1) ? f1(tot(hechoSemanaCiclo(c, k))) : ''}</td>`).join('')}<td style="border-top:1px solid var(--line)"></td></tr>`;
   t += `</tbody></table></div></div>`;
   // semana elegida
-  const k = volC.k, w = c.semanas[k], p = planes?.planes?.find(x => x.id === w.plan), a = masDias(c.inicio, k * 7), v = V[k];
+  const k = volC.k, w = c.semanas[k], p = planDe(w.plan), a = masDias(c.inicio, k * 7), v = V[k];
   let s = `<div class="card"><h3 style="font-size:22px">Semana ${k + 1} · ${ddmm(a)} al ${ddmm(masDias(a, 6))}</h3><p class="small mut" style="margin:2px 0 8px">Plan ${p ? '<b>' + esc(p.nombre) + '</b>' : '<b>descanso</b>'}${AJ_CORTO[w.aj] ? ' · ' + AJ_CORTO[w.aj] : ''} · ${f1(tot(v))} series programadas</p>` + barrasVol(v) + leyendaVol() + mapaSvg(v);
   if (k <= act) {
     const hh = hechoSemanaCiclo(c, k), filas = gs.filter(g => v[g] || hh[g]);
