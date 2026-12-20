@@ -559,6 +559,7 @@ function barrasVol(vals){
 }
 const leyendaVol = () => `<div class="ley small mut"><span><i class="bar lo"></i>Bajo tu mínimo</span><span><i class="bar ok"></i>En rango</span><span><i class="bar hi"></i>Sobre tu máximo</span><span><i class="band"></i>Tu rango</span></div>`;
 function pintarVolPlan(){
+  if ($('#volCic')) pintarVolCiclo();
   const el = $('#volPlan'); if (!el) return;
   const p = planes?.planes?.find(x => x.id === pSel);
   const v = volPlan(p);
@@ -759,13 +760,13 @@ function vCiclos(){
   if (!ciclosOk) return '<p class="mut">Cargando…</p>';
   const sh = semanaCiclo(), lista = listaCiclos();
   let h = '';
-  if (sh) h += `<div class="card" style="border-left:8px solid ${colFase(sh.c.fase)}"><div class="mut small">Ciclo en curso</div><h3 style="font-size:26px;margin:2px 0">${esc(sh.c.nombre)}</h3><div>Semana <b>${sh.i + 1} de ${sh.n}</b>${sh.c.fase ? ' · ' + esc(sh.c.fase) : ''} · termina el ${fechaTxt(finCiclo(sh.c))}</div><div class="small" style="margin-top:4px">Esta semana: ${sh.p ? 'plan <b>' + esc(sh.p.nombre) + '</b>' : '<b>descanso</b>'}${AJ_CORTO[sh.w.aj] ? ' · ' + AJ_CORTO[sh.w.aj] : ''}</div></div>`;
+  if (sh) h += `<div class="card" style="border-left:8px solid ${colFase(sh.c.fase)}"><div class="mut small">Ciclo en curso</div><h3 style="font-size:26px;margin:2px 0">${esc(sh.c.nombre)}</h3><div>Semana <b>${sh.i + 1} de ${sh.n}</b>${sh.c.fase ? ' · ' + esc(sh.c.fase) : ''} · termina el ${fechaTxt(finCiclo(sh.c))}</div><div class="small" style="margin-top:4px">Esta semana: ${sh.p ? 'plan <b>' + esc(sh.p.nombre) + '</b>' : '<b>descanso</b>'}${AJ_CORTO[sh.w.aj] ? ' · ' + AJ_CORTO[sh.w.aj] : ''}</div><div class="row" style="margin-top:6px"><button class="btn" data-a="ciVol" data-i="${ciclos.ciclos.indexOf(sh.c)}">Ver volumen programado</button></div></div>`;
   const prox = lista.find(c => c.inicio > hoy());
   if (prox) { const d = diasEntre(hoy(), prox.inicio); h += `<p class="small" style="margin:4px 0 10px">Próximo ciclo: <b>${esc(prox.nombre)}</b> parte el ${fechaTxt(prox.inicio)}, en ${d < 7 ? d + ' día' + (d === 1 ? '' : 's') : Math.round(d / 7) + ' semana' + (Math.round(d / 7) === 1 ? '' : 's')}.</p>`; }
   h += `<div class="card"><div class="row" style="justify-content:space-between;margin:0"><button class="chip" data-a="ciAnio" data-d="-12" aria-label="12 meses antes">‹</button><div style="text-align:center"><h3 style="font-size:24px">Mi año</h3><div class="small mut">${tituloVentana()}</div></div><button class="chip" data-a="ciAnio" data-d="12" aria-label="12 meses después">›</button></div>${lineaAnio()}</div>`;
   h += `<button class="btn big" data-a="ciNuevo">+ Nuevo ciclo</button><p class="small mut" style="margin:6px 0 12px">Un ciclo dura las semanas que quieras. Cada semana usa uno de tus planes y puede ir más suave o más fuerte. En la Biblioteca hay ciclos listos.</p>`;
   h += lista.map(c => { const i = ciclos.ciclos.indexOf(c), act = sh?.c === c, pas = finCiclo(c) < hoy();
-    return `<div class="card" style="border-left:8px solid ${colFase(c.fase)}"><div class="row" style="justify-content:space-between;margin:0"><h3 style="font-size:22px">${esc(c.nombre)}</h3><span class="badge${act ? ' des' : ''}">${act ? 'En curso' : pas ? 'Terminado' : 'Por venir'}</span></div><div class="small mut">${esc(c.fase || '')} · ${c.semanas.length} semanas · ${fechaTxt(c.inicio)} al ${fechaTxt(finCiclo(c))}</div><div style="margin-top:6px">${c.semanas.map((w, k) => `<span title="Semana ${k + 1}" style="display:inline-block;width:14px;height:14px;border-radius:3px;margin:0 3px 3px 0;background:${w.aj === 'descarga' ? colFase('Descarga') : w.plan ? colFase(c.fase) : '#e2e8f0'};opacity:${w.aj === 'serie' || w.aj === 'rir' ? 1 : .75}"></span>`).join('')}</div><div class="row"><button class="link" data-a="ciEditar" data-i="${i}">Editar</button><button class="link" data-a="ciDup" data-i="${i}">Duplicar</button><button class="link" data-a="shCiclo" data-i="${i}">Compartir</button><button class="link" data-a="bGuardarCiclo" data-i="${i}">Guardar en biblioteca</button><button class="link" data-a="ciBorrar" data-i="${i}">Borrar</button></div></div>`; }).join('');
+    return `<div class="card" style="border-left:8px solid ${colFase(c.fase)}"><div class="row" style="justify-content:space-between;margin:0"><h3 style="font-size:22px">${esc(c.nombre)}</h3><span class="badge${act ? ' des' : ''}">${act ? 'En curso' : pas ? 'Terminado' : 'Por venir'}</span></div><div class="small mut">${esc(c.fase || '')} · ${c.semanas.length} semanas · ${fechaTxt(c.inicio)} al ${fechaTxt(finCiclo(c))}</div><div style="margin-top:6px">${c.semanas.map((w, k) => `<span title="Semana ${k + 1}" style="display:inline-block;width:14px;height:14px;border-radius:3px;margin:0 3px 3px 0;background:${w.aj === 'descarga' ? colFase('Descarga') : w.plan ? colFase(c.fase) : '#e2e8f0'};opacity:${w.aj === 'serie' || w.aj === 'rir' ? 1 : .75}"></span>`).join('')}</div><div class="row"><button class="link" data-a="ciVol" data-i="${i}">Ver volumen</button><button class="link" data-a="ciEditar" data-i="${i}">Editar</button><button class="link" data-a="ciDup" data-i="${i}">Duplicar</button><button class="link" data-a="shCiclo" data-i="${i}">Compartir</button><button class="link" data-a="bGuardarCiclo" data-i="${i}">Guardar en biblioteca</button><button class="link" data-a="ciBorrar" data-i="${i}">Borrar</button></div></div>`; }).join('');
   const comp = lista.filter(c => c.inicio <= hoy()).slice(-4);
   if (comp.length) {
     h += `<div class="card"><h3 style="font-size:24px">Comparar ciclos</h3><p class="small mut" style="margin:2px 0 8px">Con lo que anotaste en la app. Series efectivas: sin calentamiento.</p><div style="overflow-x:auto"><table class="small" style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:4px"></th>${comp.map(c => `<th style="text-align:right;padding:4px;border-bottom:3px solid ${colFase(c.fase)}">${esc(c.nombre)}</th>`).join('')}</tr></thead><tbody>`;
@@ -802,6 +803,9 @@ function accionCiclos(a, d, i){
       const otro = ciclos.ciclos.find(x => x.id !== c.id && c.inicio <= finCiclo(x) && finCiclo(c) >= x.inicio);
       if (otro) { c.inicio = viejo; msg = 'No se puede partir hoy: se cruzaría con el ciclo ' + otro.nombre + '.'; render(); return true; }
       guardarCiclos().then(() => { msg = 'Tu ciclo ' + c.nombre + ' parte hoy. Cada semana del ciclo partirá el ' + DIAS[diaHoy()].toLowerCase() + '.'; render(); scrollTo(0, 0); }); return true; }
+    case 'ciVol': { const c = ciclos.ciclos[i]; const sh = semanaCiclo(); volC = {id: c.id, k: sh?.c === c ? sh.i : 0}; edC = null; msg = ''; view = 'plan'; pTab = 'ciclos'; LS.set('gymreg.pTab', pTab); render(); scrollTo(0, 0); return true; }
+    case 'ciVolSem': volC.k = i; { const y = scrollY; render(); scrollTo(0, y); } return true;
+    case 'ciVolSalir': volC = null; render(); scrollTo(0, 0); return true;
     case 'ciAnio': mesVer += +d.d; render(); return true;
     case 'ciNuevo': msg = ''; edC = {i: -1, c: nuevoCiclo()}; render(); scrollTo(0, 0); return true;
     case 'ciEditar': msg = ''; edC = {i, c: limpio(ciclos.ciclos[i])}; render(); scrollTo(0, 0); return true;
@@ -857,7 +861,7 @@ function tarjetaCiclo(){
   return `<div class="card" style="margin-top:16px;border-left:8px solid ${colFase(c.fase)}"><div class="row" style="justify-content:space-between;margin:0"><div class="mut small">Tu ciclo${c.fase ? ' · ' + esc(c.fase) : ''}</div><button class="link" data-a="irCiclos" style="min-height:0;padding:0">Ver ciclos</button></div><h3 style="font-size:24px;margin:2px 0 6px">${esc(c.nombre)}</h3>`
     + `<div style="display:flex;gap:3px;margin:4px 0 8px">${seg}</div>`
     + `<div style="display:flex;gap:10px">${[[(sh.i + 1) + '/' + sh.n, 'semana'], [hechas + '/' + plan, 'sesiones esta semana'], [pct + '%', 'del ciclo']].map(([v, t]) => `<div style="flex:1;min-width:0"><div style="font-family:'Barlow Condensed';font-weight:700;font-size:28px;line-height:1">${v}</div><div class="mut small" style="line-height:1.2">${t}</div></div>`).join('')}</div>`
-    + `<div class="small" style="margin-top:8px">Esta semana: ${sh.p ? 'plan <b>' + esc(sh.p.nombre) + '</b>' : '<b>descanso</b>'}${AJ_CORTO[sh.w.aj] ? ' · <b>' + AJ_CORTO[sh.w.aj] + '</b>' : ''}. ${sh.w.aj === 'descarga' ? 'Semana suave: menos series y más reserva.' : jd >= 0 ? 'Próxima descarga: semana ' + (jd + 1) + ' (' + ddmm(masDias(c.inicio, jd * 7)) + ').' : 'Termina el ' + fechaTxt(finCiclo(c)) + '.'}</div></div>`;
+    + `<div class="small" style="margin-top:8px">Esta semana: ${sh.p ? 'plan <b>' + esc(sh.p.nombre) + '</b>' : '<b>descanso</b>'}${AJ_CORTO[sh.w.aj] ? ' · <b>' + AJ_CORTO[sh.w.aj] + '</b>' : ''}. ${sh.w.aj === 'descarga' ? 'Semana suave: menos series y más reserva.' : jd >= 0 ? 'Próxima descarga: semana ' + (jd + 1) + ' (' + ddmm(masDias(c.inicio, jd * 7)) + ').' : 'Termina el ' + fechaTxt(finCiclo(c)) + '.'}</div><button class="link" data-a="ciVol" data-i="${ciclos.ciclos.indexOf(c)}" style="padding:0;min-height:0;margin-top:6px">Ver volumen de esta semana →</button></div>`;
 }
 const CIC_PRE = [
   {nombre: 'Hipertrofia 12 semanas', fase: 'Hipertrofia', nota: 'Sube de a poco el volumen y la intensidad. Descarga cada 4 semanas.', aj: ['normal', 'normal', 'serie', 'descarga', 'normal', 'serie', 'serie', 'descarga', 'serie', 'rir', 'rir', 'descarga']},
@@ -998,8 +1002,61 @@ function faltaEquipo(ej, gym){ const e = equipoDe(ej), lst = equipoAj(); if (!gy
 const sinEquipo = (r, l) => { const g = gymDe(l); return g ? (r?.ejercicios || []).filter(e => faltaEquipo(e.ej, g)) : []; };
 const avisoEquipo = (r, l) => { const n = sinEquipo(r, l).length; return n ? `<div class="small" style="color:#b45309;font-weight:600;margin:2px 0 4px">⚠ ${n} ejercicio${n === 1 ? '' : 's'} sin equipo en ${esc(l)}</div>` : ''; };
 
+// ---------- volumen programado de un ciclo: series ponderadas por músculo en cada semana, con el ajuste de esa semana
+let volC = null; // {id, k}
+function volSemanaCiclo(c, k){
+  const w = c.semanas[k] || {}, p = planes?.planes?.find(x => x.id === w.plan), o = {};
+  for (const d of p?.dias || []) { const r = d && rutinas().find(x => x.nombre === d); if (!r) continue; for (const [g, v] of Object.entries(volRutina(ajustarRut(r, w.aj)))) o[g] = (o[g] || 0) + v; }
+  return o;
+}
+// lo hecho esa semana: series marcadas como hechas, sin calentamiento, repartidas por músculo igual que lo programado
+function hechoSemanaCiclo(c, k){
+  const a = masDias(c.inicio, k * 7), b = masDias(a, 6), o = {};
+  for (const s of sesiones.values()) {
+    if (s.estado === 'borrador' || s.fecha < a || s.fecha > b) continue;
+    for (const e of s.ejercicios || []) { const n = (e.series || []).filter(x => x.hecha && x.tipo !== 'Calentamiento').length; if (n) for (const [g, f] of musculosDe(e.ej)) o[g] = (o[g] || 0) + n * f; }
+  }
+  return o;
+}
+function vVolCiclo(){
+  const c = ciclos?.ciclos?.find(x => x.id === volC.id);
+  if (!c) { volC = null; return vCiclos(); }
+  cargarLims(); cargarMapa();
+  const sh = semanaCiclo(), act = sh?.c === c ? sh.i : -1;
+  let h = `<button class="link" data-a="ciVolSalir" style="padding-left:0">← Ciclos</button><h3 style="font-size:28px;margin:2px 0">Volumen de ${esc(c.nombre)}</h3><p class="small mut" style="margin:0 0 10px">${esc(c.fase || '')} · ${c.semanas.length} semanas · ${fechaTxt(c.inicio)} al ${fechaTxt(finCiclo(c))}. Series ponderadas por músculo, ya con el ajuste de cada semana (+1 serie, RIR −1 o descarga).</p>`;
+  h += `<div class="chips" style="margin-bottom:10px">${c.semanas.map((w, k) => `<button class="chip small" data-a="ciVolSem" data-i="${k}" aria-pressed="${k === volC.k}" style="${w.aj === 'descarga' ? 'border-color:' + colFase('Descarga') : ''}">S${k + 1}${k === act ? ' · hoy' : ''}</button>`).join('')}</div>`;
+  return h + `<div id="volCic"><p class="mut">Cargando…</p></div>`;
+}
+function pintarVolCiclo(){
+  const el = $('#volCic'); if (!el || !volC) return;
+  const c = ciclos?.ciclos?.find(x => x.id === volC.id); if (!c) return;
+  const n = c.semanas.length, V = c.semanas.map((_, k) => volSemanaCiclo(c, k)), sh = semanaCiclo(), act = sh?.c === c ? sh.i : (finCiclo(c) < hoy() ? n : -1);
+  const gs = (LIMS?.orden || []).filter(g => LIMS.g[g].con || V.some(v => v[g]));
+  for (const v of V) for (const g of Object.keys(v)) if (!gs.includes(g) && v[g]) gs.push(g);
+  const fondo = st => ({ok: 'rgba(34,197,94,.28)', lo: 'rgba(59,108,240,.24)', hi: 'rgba(239,68,68,.28)', sin: 'transparent', na: 'transparent'})[st];
+  const td = 'padding:5px 4px;text-align:right;font-variant-numeric:tabular-nums;border-top:1px solid var(--line)';
+  let t = `<div class="card"><h3 style="font-size:22px">Músculo por semana</h3><p class="small mut" style="margin:2px 0 8px">Verde: en tu rango · azul: bajo tu mínimo · rojo: sobre tu máximo. Toca una semana para ver el detalle.</p><div style="overflow-x:auto"><table class="small" style="border-collapse:collapse;min-width:100%"><thead><tr><th style="text-align:left;padding:4px 6px;position:sticky;left:0;background:var(--card,#f2f2f2)">Músculo</th>`
+    + c.semanas.map((w, k) => `<th style="padding:4px 6px;text-align:right;white-space:nowrap"><button class="link" data-a="ciVolSem" data-i="${k}" style="min-height:0;padding:0;font-weight:${k === volC.k ? 800 : 600};${k === volC.k ? 'text-decoration:underline' : ''}">S${k + 1}</button>${w.aj === 'descarga' ? '<div style="font-weight:400;font-size:10px" class="mut">desc.</div>' : AJ_CORTO[w.aj] ? '<div style="font-weight:400;font-size:10px" class="mut">' + AJ_CORTO[w.aj] + '</div>' : ''}</th>`).join('')
+    + `<th style="padding:4px 6px;text-align:right" class="mut">Rango</th></tr></thead><tbody>`;
+  t += gs.map(g => { const L = LIMS?.g?.[g]; return `<tr><td style="padding:5px 4px;border-top:1px solid var(--line);position:sticky;left:0;background:var(--card,#f2f2f2);max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(g)}">${esc(g)}</td>${V.map((v, k) => { const x = v[g] || 0, st = estadoG(g, x); return `<td style="${td};background:${fondo(st)}${k === volC.k ? ';box-shadow:inset 2px 0 0 var(--ink),inset -2px 0 0 var(--ink);font-weight:700' : ''}" title="${esc(g)} · semana ${k + 1}: ${f1(x)} series">${x ? f1(x) : '·'}</td>`; }).join('')}<td style="${td}" class="mut">${L?.con && L.min != null ? L.min + '–' + (L.max ?? '') : '—'}</td></tr>`; }).join('');
+  const tot = v => Object.values(v).reduce((a, b) => a + b, 0);
+  t += `<tr><td style="padding:5px 6px;border-top:2px solid var(--line);position:sticky;left:0;background:var(--card,#f2f2f2)"><b>Total programado</b></td>${V.map(v => `<td style="${td};border-top:2px solid var(--line)"><b>${f1(tot(v))}</b></td>`).join('')}<td style="border-top:2px solid var(--line)"></td></tr>`;
+  if (act > 0 || act === 0) t += `<tr><td style="padding:5px 6px;border-top:1px solid var(--line);position:sticky;left:0;background:var(--card,#f2f2f2)">Total hecho</td>${c.semanas.map((_, k) => `<td style="${td}">${k <= Math.min(act, n - 1) ? f1(tot(hechoSemanaCiclo(c, k))) : ''}</td>`).join('')}<td style="border-top:1px solid var(--line)"></td></tr>`;
+  t += `</tbody></table></div></div>`;
+  // semana elegida
+  const k = volC.k, w = c.semanas[k], p = planes?.planes?.find(x => x.id === w.plan), a = masDias(c.inicio, k * 7), v = V[k];
+  let s = `<div class="card"><h3 style="font-size:22px">Semana ${k + 1} · ${ddmm(a)} al ${ddmm(masDias(a, 6))}</h3><p class="small mut" style="margin:2px 0 8px">Plan ${p ? '<b>' + esc(p.nombre) + '</b>' : '<b>descanso</b>'}${AJ_CORTO[w.aj] ? ' · ' + AJ_CORTO[w.aj] : ''} · ${f1(tot(v))} series programadas</p>` + barrasVol(v) + leyendaVol() + mapaSvg(v);
+  if (k <= act) {
+    const hh = hechoSemanaCiclo(c, k), filas = gs.filter(g => v[g] || hh[g]);
+    s += `<h4 style="margin:14px 0 4px">Hecho frente a programado</h4><p class="small mut" style="margin:0 0 6px">Series que marcaste hechas esa semana, sin calentamiento.</p><table class="small" style="width:100%;border-collapse:collapse"><tr class="mut"><td></td><td style="text-align:right;padding:3px 6px">Hecho</td><td style="text-align:right;padding:3px 6px">Programado</td><td style="text-align:right;padding:3px 6px">%</td></tr>`
+      + filas.map(g => { const x = hh[g] || 0, y = v[g] || 0; return `<tr><td style="padding:4px 6px;border-top:1px solid var(--line)">${esc(g)}</td><td style="${td}">${f1(x)}</td><td style="${td}">${f1(y)}</td><td style="${td}">${y ? Math.round(x / y * 100) + '%' : '—'}</td></tr>`; }).join('') + `</table>`;
+  }
+  el.innerHTML = (LIMS?.cargando ? '<p class="mut small">Cargando tus rangos…</p>' : '') + t + s + '</div>';
+}
+
 function vPlan(){
   if (edR) return vEditorRut();
+  if (volC && pTab === 'ciclos' && !edC) { setTimeout(pintarVolCiclo, 0); return vVolCiclo(); }
   if (edC && pTab === 'ciclos') return (msg ? `<div class="card note">${esc(msg)}</div>` : '') + vEditorCiclo();
   asegurarPlanes(); cargarLims(); cargarMapa();
   let h = `<button class="link" data-a="irEntrenar" style="padding-left:0">← Entrenar</button><h2 style="font-size:32px;margin:2px 0 12px">Rutinas y plan</h2>`;
@@ -1086,7 +1143,7 @@ function accionPlan(a, d, i){
   switch (a) {
     case 'irPlan': msg = ''; view = 'plan'; render(); scrollTo(0, 0); return true;
     case 'irEntrenar': msg = ''; view = 'entrenar'; render(); scrollTo(0, 0); return true;
-    case 'pTab': msg = ''; pTab = d.v; LS.set('gymreg.pTab', pTab); render(); return true;
+    case 'pTab': msg = ''; volC = null; pTab = d.v; LS.set('gymreg.pTab', pTab); render(); return true;
     case 'pElegir': msg = ''; pSel = d.v; LS.set('gymreg.pSel', pSel); render(); return true;
     case 'pNuevo': { const id = uid(); planes.planes.push({id, nombre: 'Plan ' + (planes.planes.length + 1), dias: Array(7).fill(null)}); if (!planes.activo) planes.activo = id; pSel = id; guardarPlanes(); render(); $('#pNom')?.select(); return true; }
     case 'pDup': { if (!p) return true; const id = uid(); planes.planes.push({id, nombre: p.nombre + ' (copia)', dias: [...p.dias], inicio: iniPlan(p)}); pSel = id; guardarPlanes(); render(); return true; }
