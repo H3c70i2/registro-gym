@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dashboard Fitness</title>
@@ -196,6 +197,28 @@ details.tv .scroll{max-height:260px;margin-top:6px}
 .noData{max-width:560px;margin:80px auto;text-align:center;color:var(--ink-2)}
 .noData h1{color:var(--ink);font-size:20px}
 @media print{.filters,.iconbtn,nav.jump{display:none}.card,.tile{break-inside:avoid}}
+
+/* ---- Brasa dentro de la app: oscuro cálido, tarjetas de vidrio, naranja como color principal ---- */
+html.embed[class],html.embed[class]:where([data-theme]){color-scheme:dark;
+  --plane:transparent;--surface:rgba(255,236,220,.06);--surface-2:rgba(255,236,220,.09);
+  --ink:#f6ece4;--ink-2:#b49d8d;--ink-3:#8d7868;
+  --grid:rgba(255,220,190,.10);--axis:rgba(255,220,190,.22);--ring:rgba(255,220,190,.12);
+  --s1:#ff8a45;--s2:#f2c48d;--s3:#6fd892;--s1-wash:rgba(255,138,69,.14);--band:rgba(255,236,220,.08);
+  --good:#6fd892;--up:#6fd892;--down:#ff6b6b;
+  --q0:rgba(255,236,220,.06);--q1:#4a2616;--q2:#6e3518;--q3:#9a4719;--q4:#cc5d1c;--q5:#ff7a2f;--q6:#ffb27e;
+  --lv0:rgba(255,236,220,.08);--lv1:#5a2c16;--lv2:#8a4019;--lv3:#c0561c;--lv4:#ff7a2f;--lv5:#ffb27e;
+  --accent:#ff8a45}
+html.embed body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:transparent}
+html.embed .card{border-radius:24px;padding:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06);border:1px solid var(--ring)}
+html.embed .card h2{font-family:Sora,sans-serif;font-weight:600;font-size:17px}
+html.embed .basT{border-radius:16px}
+html.embed .basT .v{font-family:Sora,sans-serif}
+html.embed .seg{border-radius:999px;padding:3px}
+html.embed .seg button{border-radius:999px;padding:6px 12px}
+html.embed .seg button[aria-pressed="true"]{background:linear-gradient(180deg,#ff8a45,#e85d16);color:#fff;box-shadow:0 4px 14px rgba(255,110,40,.3)}
+html.embed select.sel,html.embed .weekbox button{border-radius:999px;background:var(--surface-2)}
+html.embed select.sel option{background:#2a1a12;color:#f6ece4}
+html.embed .filters{background:transparent}
 </style>
 </head>
 <body>
@@ -787,7 +810,7 @@ function renderMapa(){
   var box=document.getElementById('mapa');box.innerHTML='';
   var data=volSem[S.sem]||{}, key=S.vista;
   var W=Math.min(box.clientWidth||400,680), s=sv('svg',{width:W,height:W*864/1152,viewBox:'0 0 1152 864',role:'img','aria-label':'Mapa muscular de la semana'},box);
-  s.style.background='#0f172a';s.style.borderRadius='12px';
+  s.style.background='rgba(0,0,0,.28)';s.style.borderRadius='12px';
   sv('image',{href:LAMINA,x:0,y:0,width:1152,height:864},s).style.filter='grayscale(.8) brightness(.55)'; /* base */
   MUSC.forEach(function(m){ /* primero los colores, atrás */
     var gr=grupoMapa(m[0]), val=(data[gr]||{})[key]||0, st=estado(gr,val);
