@@ -302,12 +302,17 @@ function vInicio(){
   h += `<label class="f">¿Dónde entrenas hoy?</label><div class="chips">${lugares.map(l => `<button class="chip" data-a="lugar" data-v="${esc(l)}" aria-pressed="${l === lugar}">${esc(l)}</button>`).join('')}</div>`;
   const hp = planActivo(), rh = rutinaDeHoy();
   if (hp && !otro) {
-    if (rh) h += `<div class="card hoyToca"><div class="mut small">Hoy ${DIAS[diaHoy()].toLowerCase()} toca · plan ${esc(hp.nombre)}</div><h2 style="font-size:30px;margin:2px 0 4px">${esc(rh)}</h2><ol class="small mut" style="margin:0 0 10px;padding-left:20px">${rutinas().find(r => r.nombre === rh).ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×</li>`).join('')}</ol><button class="btn ok big" data-a="empezar" data-v="${esc(rh)}">Empezar ${esc(rh)}</button></div>`;
-    else h += `<div class="card note" style="margin-top:16px">Hoy ${DIAS[diaHoy()].toLowerCase()} es <b>descanso</b> en tu plan ${esc(hp.nombre)}. Si igual quieres entrenar, elige una rutina abajo.</div>`;
+    const pend = pendientesSemana(hp), hechas = hechasSemana(hp);
+    const otras = rutinas().filter(r => r.nombre !== rh);
+    const chipsOtras = otras.length ? `<div class="mut small" style="margin:12px 0 6px">¿Prefieres otra hoy? Empieza la que quieras:</div><div class="chips">${otras.map(r => `<button class="chip" data-a="empezar" data-v="${esc(r.nombre)}">${esc(r.nombre)}${hechas[r.nombre] ? ' ✓' : ''}</button>`).join('')}</div>` : '';
+    const txtPend = pend.length ? `<div class="small" style="margin-top:10px">Te quedó pendiente esta semana: ${pend.map(x => `<b>${esc(x.n)}</b> (${DIAS[x.k].toLowerCase()})`).join(', ')}.</div>` : '';
+    if (rh) h += `<div class="card hoyToca"><div class="mut small">Sugerida para hoy ${DIAS[diaHoy()].toLowerCase()} · plan ${esc(hp.nombre)}${hechas[rh] ? ' · ya la hiciste el ' + nomDia(hechas[rh][0]) : ''}</div><h2 style="font-size:30px;margin:2px 0 4px">${esc(rh)}</h2><ol class="small mut" style="margin:0 0 10px;padding-left:20px">${rutinas().find(r => r.nombre === rh).ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×</li>`).join('')}</ol><button class="btn ok big" data-a="empezar" data-v="${esc(rh)}">Empezar ${esc(rh)}</button>${txtPend}${chipsOtras}</div>`;
+    else h += `<div class="card note" style="margin-top:16px">Hoy ${DIAS[diaHoy()].toLowerCase()} es <b>descanso</b> en tu plan ${esc(hp.nombre)}. Si igual quieres entrenar, empieza la rutina que quieras.${txtPend}${chipsOtras}</div>`;
   }
   h += `<div class="row" style="justify-content:space-between;margin:22px 0 10px"><h2 style="font-size:30px">${rh ? 'Otra rutina' : 'Elige la rutina de hoy'}</h2><button class="link" data-a="irPlan">${hp ? 'Rutinas y plan' : 'Armar mi semana'}</button></div>`;
   if (!conf) h += `<p class="mut">${confOk ? 'Aún no hay rutinas. Toca Armar mi semana para crear una, o carga un respaldo en la pestaña Datos.' : 'Buscando tus rutinas…'}</p>`;
-  h += rutinas().map(r => `<button class="card rut" data-a="empezar" data-v="${esc(r.nombre)}"><h2>${esc(r.nombre)}</h2><ol>${r.ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×</li>`).join('')}</ol></button>`).join('');
+  const hs = hp ? hechasSemana(hp) : {};
+  h += rutinas().map(r => `<button class="card rut" data-a="empezar" data-v="${esc(r.nombre)}"><h2>${esc(r.nombre)}</h2>${hs[r.nombre] ? `<div class="small" style="color:var(--ok);font-weight:600;margin:-2px 0 4px">✓ Hecha esta semana (${hs[r.nombre].map(nomDia).join(', ')})</div>` : ''}<ol>${r.ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×</li>`).join('')}</ol></button>`).join('');
   h += `<button class="btn alt big" data-a="empezar" data-v="">Sesión libre (sin rutina)</button>`;
   return h;
 }
@@ -444,6 +449,28 @@ const diaHoy = () => (new Date().getDay() + 6) % 7;
 const f1 = v => String(Math.round((v || 0) * 10) / 10).replace('.', ',');
 let planes = null, planesOk = false, pTab = LS.get('gymreg.pTab') || 'semana', pSel = LS.get('gymreg.pSel'), edR = null, LIMS = null, MAPA = null;
 const planActivo = () => planes?.planes?.find(p => p.id === planes.activo) || null;
+// la semana del plan puede partir cualquier día (p.inicio: 0 = lunes … 6 = domingo); p.dias sigue guardado de lunes a domingo
+const iniPlan = p => p?.inicio ?? 0;
+const ordenDias = p => [0,1,2,3,4,5,6].map(i => (iniPlan(p) + i) % 7);
+function semanaPlan(p){
+  const off = (diaHoy() - iniPlan(p) + 7) % 7, d = new Date(); d.setDate(d.getDate() - off);
+  return {off, desde: d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())};
+}
+// rutinas hechas en la semana del plan que va corriendo: {nombre: [fechas]}
+function hechasSemana(p){
+  const {desde} = semanaPlan(p), o = {};
+  for (const s of sesiones.values()) if (s.estado !== 'borrador' && s.rutina && s.fecha >= desde && s.fecha <= hoy()) (o[s.rutina] = o[s.rutina] || []).push(s.fecha);
+  return o;
+}
+// días de esta semana del plan (antes de hoy) cuya rutina aún no se hace
+function pendientesSemana(p){
+  if (!p) return [];
+  const {off} = semanaPlan(p), quedan = {}, out = [];
+  for (const [n, fs] of Object.entries(hechasSemana(p))) quedan[n] = fs.length;
+  for (let i = 0; i < off; i++) { const k = (iniPlan(p) + i) % 7, n = p.dias[k]; if (!n) continue; if (quedan[n] > 0) quedan[n]--; else out.push({n, k}); }
+  return out.filter(x => rutinas().some(r => r.nombre === x.n));
+}
+const nomDia = f => DIAS[(new Date(f + 'T12:00').getDay() + 6) % 7].toLowerCase();
 function rutinaDeHoy(){ const p = planActivo(); if (!p) return undefined; const n = p.dias[diaHoy()]; return n && rutinas().some(r => r.nombre === n) ? n : null; }
 function musculosDe(ej){
   if (motorCalc) return MOTOR.relDe(ej, motorCalc).filter(x => x[1] > 0).map(([g, f]) => [g, f]);
@@ -551,7 +578,8 @@ function vSemana(){
   const act = p.id === planes.activo, nE = p.dias.filter(Boolean).length;
   h += `<div class="card"><label class="f" for="pNom" style="margin-top:0">Nombre del plan</label><input class="t" id="pNom" value="${esc(p.nombre)}" maxlength="40">`
     + `<div class="row" style="margin:10px 0 4px">${act ? '<span class="badge des">★ Plan activo: es el que usa Entrenar y Progreso</span>' : '<button class="btn" data-a="pActivar">Usar este plan</button>'}</div>`
-    + `<div class="dias">${p.dias.map((d, k) => `<label class="dia${k === diaHoy() ? ' hoy' : ''}"><b>${DIAS[k].slice(0, 3)}</b><select class="t" data-dia="${k}" aria-label="${DIAS[k]}"><option value="">Descanso</option>${rutinas().map(r => `<option${r.nombre === d ? ' selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select></label>`).join('')}</div>`
+    + `<label class="f" for="pIni">La semana parte el</label><select class="t" id="pIni">${DIAS.map((n, k) => `<option value="${k}"${k === iniPlan(p) ? ' selected' : ''}>${n}</option>`).join('')}</select><p class="small mut" style="margin:4px 0 10px">Tu semana va de ${DIAS[iniPlan(p)].toLowerCase()} a ${DIAS[(iniPlan(p) + 6) % 7].toLowerCase()}.</p>`
+    + `<div class="dias">${ordenDias(p).map(k => [p.dias[k], k]).map(([d, k]) => `<label class="dia${k === diaHoy() ? ' hoy' : ''}"><b>${DIAS[k].slice(0, 3)}</b><select class="t" data-dia="${k}" aria-label="${DIAS[k]}"><option value="">Descanso</option>${rutinas().map(r => `<option${r.nombre === d ? ' selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select></label>`).join('')}</div>`
     + `<p class="small mut" style="margin:8px 0 0">${nE} día${nE === 1 ? '' : 's'} de entreno · ${7 - nE} de descanso</p>`
     + `<div class="row"><button class="link" data-a="pDup">Duplicar plan</button>${ps.length > 1 ? '<button class="link" data-a="pBorrar">Borrar plan</button>' : ''}</div></div>`;
   h += `<div class="card"><h3 style="font-size:24px">Series por músculo en la semana</h3><p class="small mut" style="margin:4px 0 8px">Lo que suma este plan, en series ponderadas (como en el Excel), frente a tu rango de cada músculo.</p><div id="volPlan"></div></div>`;
@@ -564,7 +592,7 @@ function vListaRut(){
   if (!rutinas().length) h += `<p class="mut">Todavía no tienes rutinas.</p>`;
   h += rutinas().map((r, i) => {
     const ser = r.ejercicios.reduce((a, e) => a + (num(e.series) || 0), 0);
-    const dias = act ? act.dias.map((d, k) => d === r.nombre ? DIAS[k].slice(0, 3) : null).filter(Boolean) : [];
+    const dias = act ? ordenDias(act).filter(k => act.dias[k] === r.nombre).map(k => DIAS[k].slice(0, 3)) : [];
     return `<div class="card"><h3 style="font-size:24px">${esc(r.nombre)}</h3><div class="small mut">${r.ejercicios.length} ejercicios · ${ser} series${dias.length ? ' · en tu plan: ' + dias.join(', ') : ''}</div><ol class="small" style="margin:6px 0 0;padding-left:20px">${r.ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×${planTxt(e) ? ' · ' + esc(planTxt(e)) : ''}</li>`).join('')}</ol><div class="row"><button class="link" data-a="rEditar" data-i="${i}">Editar</button><button class="link" data-a="rDupRut" data-i="${i}">Duplicar</button><button class="link" data-a="rBorrar" data-i="${i}">Borrar</button></div></div>`;
   }).join('');
   return h;
@@ -619,7 +647,7 @@ function accionPlan(a, d, i){
     case 'pTab': msg = ''; pTab = d.v; LS.set('gymreg.pTab', pTab); render(); return true;
     case 'pElegir': msg = ''; pSel = d.v; LS.set('gymreg.pSel', pSel); render(); return true;
     case 'pNuevo': { const id = uid(); planes.planes.push({id, nombre: 'Plan ' + (planes.planes.length + 1), dias: Array(7).fill(null)}); if (!planes.activo) planes.activo = id; pSel = id; guardarPlanes(); render(); $('#pNom')?.select(); return true; }
-    case 'pDup': { if (!p) return true; const id = uid(); planes.planes.push({id, nombre: p.nombre + ' (copia)', dias: [...p.dias]}); pSel = id; guardarPlanes(); render(); return true; }
+    case 'pDup': { if (!p) return true; const id = uid(); planes.planes.push({id, nombre: p.nombre + ' (copia)', dias: [...p.dias], inicio: iniPlan(p)}); pSel = id; guardarPlanes(); render(); return true; }
     case 'pActivar': planes.activo = pSel; guardarPlanes(); msg = 'Ahora tu plan activo es ' + p.nombre + '.'; render(); return true;
     case 'pBorrar': preguntar('¿Borrar el plan ' + p.nombre + '? Tus rutinas no se borran.', 'Borrar', () => { planes.planes = planes.planes.filter(x => x.id !== p.id); if (planes.activo === p.id) planes.activo = planes.planes[0]?.id || null; pSel = planes.activo; guardarPlanes(); render(); }); return true;
     case 'rNueva': msg = ''; edR = {i: -1, r: {nombre: '', ejercicios: []}}; render(); scrollTo(0, 0); return true;
@@ -648,6 +676,7 @@ document.addEventListener('change', ev => {
   if (view !== 'plan' || !planes) return;
   const p = planes.planes.find(x => x.id === pSel); if (!p) return;
   if (t.dataset.dia != null) { p.dias[+t.dataset.dia] = t.value || null; guardarPlanes(); render(); }
+  else if (t.id === 'pIni') { p.inicio = +t.value; guardarPlanes(); render(); }
   else if (t.id === 'pNom') { p.nombre = t.value.trim() || p.nombre; guardarPlanes(); render(); }
 });
 document.addEventListener('input', ev => {
