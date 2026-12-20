@@ -477,8 +477,17 @@ function pendientesSemana(p){
 }
 const nomDia = f => DIAS[(new Date(f + 'T12:00').getDay() + 6) % 7].toLowerCase();
 function rutinaDeHoy(){ const p = planHoy(); if (!p) return undefined; const n = p.dias[diaHoy()]; return n && rutinas().some(r => r.nombre === n) ? n : null; }
+// nombre de ejercicio sin mayúsculas, tildes ni espacios de más, para encontrarlo aunque venga escrito un poco distinto
+const normEj = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9ñ]+/g, ' ').trim();
+let motorIdx = null, motorIdxDe = null;
+function ejEnMotor(ej){
+  if (!motorCalc) return null;
+  if (motorCalc.rel?.[ej] || motorCalc.prin?.[ej]) return ej;
+  if (motorIdxDe !== motorCalc) { motorIdx = new Map(); for (const k of [...Object.keys(motorCalc.prin || {}), ...Object.keys(motorCalc.rel || {})]) motorIdx.set(normEj(k), k); motorIdxDe = motorCalc; }
+  return motorIdx.get(normEj(ej)) || null;
+}
 function musculosDe(ej){
-  if (motorCalc) return MOTOR.relDe(ej, motorCalc).filter(x => x[1] > 0).map(([g, f]) => [g, f]);
+  if (motorCalc) { const k = ejEnMotor(ej); return k ? MOTOR.relDe(k, motorCalc).filter(x => x[1] > 0).map(([g, f]) => [g, f]) : []; }
   const g = dashMeta?.ejercicios?.[ej]?.[0]; return g ? [[g, 1]] : [];
 }
 function volRutina(r){
@@ -1030,6 +1039,15 @@ function vVolCiclo(){
 function pintarVolCiclo(){
   const el = $('#volCic'); if (!el || !volC) return;
   const c = ciclos?.ciclos?.find(x => x.id === volC.id); if (!c) return;
+  // por qué una semana podría quedar en 0: plan que no está, rutinas que no están o ejercicios sin músculos
+  const sinPlan = [], sinRut = new Set(), sinEj = new Set();
+  c.semanas.forEach((w, k) => { if (!w.plan) return; const p = planes?.planes?.find(x => x.id === w.plan); if (!p) { sinPlan.push(k + 1); return; }
+    for (const d of p.dias) { if (!d) continue; const r = rutinas().find(x => x.nombre === d); if (!r) { sinRut.add(d); continue; } for (const e of r.ejercicios) if (!musculosDe(e.ej).length) sinEj.add(e.ej); } });
+  const diag = [];
+  if (!motorCalc) diag.push('No encuentro las reglas de músculos (motor de cálculo) en este celular, por eso no puedo repartir las series. Cárgalas en Datos con motor_calculo.json.');
+  if (sinPlan.length) diag.push('Semana' + (sinPlan.length > 1 ? 's ' : ' ') + sinPlan.join(', ') + ': usa' + (sinPlan.length > 1 ? 'n' : '') + ' un plan que no está en este celular. Puede que aún no se haya sincronizado: abre la app con internet y espera un momento.');
+  if (sinRut.size) diag.push('Estas rutinas del plan no están en este celular: ' + [...sinRut].join(', ') + '.');
+  if (sinEj.size) diag.push('Estos ejercicios no están en tu base de músculos, así que no suman volumen: ' + [...sinEj].join(', ') + '. Cámbialos por uno de la lista al editar la rutina.');
   const n = c.semanas.length, V = c.semanas.map((_, k) => volSemanaCiclo(c, k)), sh = semanaCiclo(), act = sh?.c === c ? sh.i : (finCiclo(c) < hoy() ? n : -1);
   const gs = (LIMS?.orden || []).filter(g => LIMS.g[g].con || V.some(v => v[g]));
   for (const v of V) for (const g of Object.keys(v)) if (!gs.includes(g) && v[g]) gs.push(g);
@@ -1051,7 +1069,7 @@ function pintarVolCiclo(){
     s += `<h4 style="margin:14px 0 4px">Hecho frente a programado</h4><p class="small mut" style="margin:0 0 6px">Series que marcaste hechas esa semana, sin calentamiento.</p><table class="small" style="width:100%;border-collapse:collapse"><tr class="mut"><td></td><td style="text-align:right;padding:3px 6px">Hecho</td><td style="text-align:right;padding:3px 6px">Programado</td><td style="text-align:right;padding:3px 6px">%</td></tr>`
       + filas.map(g => { const x = hh[g] || 0, y = v[g] || 0; return `<tr><td style="padding:4px 6px;border-top:1px solid var(--line)">${esc(g)}</td><td style="${td}">${f1(x)}</td><td style="${td}">${f1(y)}</td><td style="${td}">${y ? Math.round(x / y * 100) + '%' : '—'}</td></tr>`; }).join('') + `</table>`;
   }
-  el.innerHTML = (LIMS?.cargando ? '<p class="mut small">Cargando tus rangos…</p>' : '') + t + s + '</div>';
+  el.innerHTML = (LIMS?.cargando ? '<p class="mut small">Cargando tus rangos…</p>' : '') + (diag.length ? `<div class="card note"><b>Ojo</b><ul class="small" style="margin:4px 0 0;padding-left:18px">${diag.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '') + t + s + '</div>';
 }
 
 function vPlan(){
