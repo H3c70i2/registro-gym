@@ -59,8 +59,8 @@
       return {
         id: path.split('/').pop(), path,
         async get(){ return snapDoc(path, await tx('docs', 'readonly', s => req(s.get(path)))); },
-        async set(v){ await tx('docs', 'readwrite', s => { s.put(copia(v), path); }); avisar(path); },
-        async delete(){ await tx('docs', 'readwrite', s => { s.delete(path); }); avisar(path); },
+        async set(v){ await tx('docs', 'readwrite', s => { s.put(copia(v), path); }); avisar(path); nube.marcar(path); },
+        async delete(){ await tx('docs', 'readwrite', s => { s.delete(path); }); avisar(path); nube.marcar(path); },
         onSnapshot(cb, err){ return oir(oyDoc, path, cb, () => this.get()); }
       };
     },
@@ -127,7 +127,7 @@
   }
   async function importar(r, {reemplazar} = {}){
     if (!r || r.app !== 'registro-gym' || !Array.isArray(r.docs)) throw new Error('no es un respaldo de Registro gym');
-    if (reemplazar) await tx('docs', 'readwrite', s => { s.clear(); });
+    if (reemplazar) { const ks = await tx('docs', 'readonly', s => req(s.getAllKeys())); await tx('docs', 'readwrite', s => { s.clear(); }); for (const k of ks) nube.marcar(k, true); }
     let n = 0, f = 0;
     await tx('docs', 'readwrite', s => { for (const [k, v] of r.docs) { if (typeof k === 'string' && k.includes('/')) { s.put(v, k); n++; } } });
     for (const [id, type, b64] of r.fotos || []) {
@@ -135,6 +135,8 @@
       for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
       await tx('fotos', 'readwrite', s => { s.put(new Blob([u], {type}), id); }); f++;
     }
+    for (const [k] of r.docs) if (typeof k === 'string' && k.includes('/')) nube.marcar(k, true);
+    nube.programar(1000);
     const cols = new Set(r.docs.map(([k]) => String(k).slice(0, String(k).lastIndexOf('/'))));
     for (const k of r.docs.map(([k]) => k)) for (const cb of oyDoc.get(k) || []) db.doc(k).get().then(cb);
     for (const c of cols) if (oyCol.get(c)?.size) leerColeccion(c).then(x => { for (const cb of oyCol.get(c)) cb(snapCol(x)); });
@@ -145,7 +147,114 @@
     try { if (navigator.storage?.persist && !(await navigator.storage.persisted())) return await navigator.storage.persist(); return !!(await navigator.storage?.persisted?.()); } catch (e) { return false; }
   }
 
-  window.LOCAL = {db, assets, downloads, exportar, importar, persistir, hidratarFotos};
+
+  // ---- sincronizar con un servidor propio (opcional, apagado si no se configura).
+  // Solo lo usa quien tiene su propio servidor (por ejemplo para conectar sus datos con Claude).
+  // La dirección y la clave quedan solo en este celular (localStorage), nunca en los respaldos ni en el código.
+  // Gana la escritura más nueva de cada documento. Las fotos no se suben.
+  const NUBE = 'gymreg.nube', NUBE_PEND = 'gymreg.nube.pend';
+  const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const nube = {
+    estado(){ const c = lsGet(NUBE); return c ? {url: c.url, ultima: c.ultima || null, error: c.error || null, pendientes: Object.keys(lsGet(NUBE_PEND) || {}).length, sincronizando: !!this._corre} : null; },
+    activa(){ return !!lsGet(NUBE)?.url; },
+    marcar(path, viejo){
+      if (!this.activa() || typeof path !== 'string') return;
+      const p = lsGet(NUBE_PEND) || {}; p[path] = viejo ? 1 : Date.now(); lsSet(NUBE_PEND, p);
+      if (!viejo) this.programar();
+    },
+    programar(ms = 8000){ clearTimeout(this._t); if (this.activa()) this._t = setTimeout(() => this.sincronizar().catch(() => {}), ms); },
+    async _pedir(ruta, o = {}){
+      const c = lsGet(NUBE);
+      const r = await fetch(c.url + ruta, {...o, headers: {Authorization: 'Bearer ' + c.clave, 'Content-Type': 'application/json'}, cache: 'no-store'});
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'El servidor respondió ' + r.status);
+      return j;
+    },
+    async conectar(url, clave){
+      url = String(url || '').trim().replace(/\/+$/, '');
+      if (!/^(https:\/\/[^/\s]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$)/.test(url)) throw new Error('La dirección tiene que partir con https://');
+      if (String(clave || '').length < 12) throw new Error('La clave tiene al menos 12 caracteres.');
+      const r = await fetch(url + '/api/estado', {headers: {Authorization: 'Bearer ' + clave}, cache: 'no-store'}).catch(() => null);
+      if (!r) throw new Error('No pude llegar al servidor. Revisa la dirección y tu internet.');
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'El servidor respondió ' + r.status);
+      lsSet(NUBE, {url, clave, ver: 0});
+      // la primera vez: lo que ya está en el servidor gana; lo demás del celular se sube
+      const ks = await tx('docs', 'readonly', s => req(s.getAllKeys()));
+      const p = {}; for (const k of ks) p[k] = 1; lsSet(NUBE_PEND, p);
+      return this.sincronizar();
+    },
+    desconectar(){ clearTimeout(this._t); lsSet(NUBE, null); lsSet(NUBE_PEND, null); },
+    sincronizar(){
+      if (!this.activa()) return Promise.resolve(null);
+      if (this._corre) { this._otra = true; return this._corre; }
+      this._corre = (async () => {
+        const cambiados = new Set();
+        try {
+          await this._bajar(cambiados);
+          const rech = await this._subir();
+          if (rech) await this._bajar(cambiados);
+          const c = lsGet(NUBE); if (c) { c.ultima = Date.now(); c.error = null; lsSet(NUBE, c); }
+        } catch (e) {
+          const c = lsGet(NUBE); if (c) { c.error = navigator.onLine === false ? 'Sin internet' : String(e?.message || e); lsSet(NUBE, c); }
+        } finally {
+          this._corre = null;
+          if (cambiados.size) { for (const p of cambiados) avisar(p); dispatchEvent(new CustomEvent('nube-cambios', {detail: [...cambiados]})); }
+          dispatchEvent(new CustomEvent('nube-estado'));
+          if (this._otra) { this._otra = false; this.programar(500); }
+        }
+        return this.estado();
+      })();
+      return this._corre;
+    },
+    async _bajar(cambiados){
+      for (let vueltas = 0; vueltas < 50; vueltas++) {
+        const c = lsGet(NUBE); if (!c) return;
+        const r = await this._pedir('/api/cambios?desde=' + (c.ver || 0));
+        const pend = lsGet(NUBE_PEND) || {};
+        for (const d of r.docs || []) {
+          if (typeof d.p !== 'string' || !d.p.includes('/')) continue;
+          if (pend[d.p] && pend[d.p] > d.t) continue; // lo del celular es más nuevo: se sube después
+          const local = await tx('docs', 'readonly', s => req(s.get(d.p)));
+          if (JSON.stringify(local ?? null) !== JSON.stringify(d.v ?? null)) {
+            await tx('docs', 'readwrite', s => { if (d.v == null) s.delete(d.p); else s.put(d.v, d.p); });
+            cambiados.add(d.p);
+          }
+          if (pend[d.p]) { const q = lsGet(NUBE_PEND) || {}; if (q[d.p] === pend[d.p]) { delete q[d.p]; lsSet(NUBE_PEND, q); } }
+        }
+        const c2 = lsGet(NUBE); if (!c2) return;
+        c2.ver = r.ver || c2.ver; lsSet(NUBE, c2);
+        if (!r.mas) return;
+      }
+    },
+    async _subir(){
+      let rech = 0;
+      const pend = lsGet(NUBE_PEND) || {}, rutas = Object.keys(pend);
+      let lote = [], bytes = 0;
+      const enviar = async () => {
+        if (!lote.length) return;
+        const r = await this._pedir('/api/subir', {method: 'POST', body: JSON.stringify({docs: lote})});
+        rech += (r.rechazados || []).length;
+        const q = lsGet(NUBE_PEND) || {};
+        for (const d of lote) if (q[d.p] === pend[d.p]) delete q[d.p];
+        lsSet(NUBE_PEND, q); lote = []; bytes = 0;
+      };
+      for (const p of rutas) {
+        const v = await tx('docs', 'readonly', s => req(s.get(p)));
+        const t = JSON.stringify(v ?? null);
+        if (bytes && bytes + t.length > 3e6) await enviar();
+        lote.push({p, v: v ?? null, t: pend[p]}); bytes += t.length;
+      }
+      await enviar();
+      return rech;
+    }
+  };
+  addEventListener('online', () => nube.programar(1000));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') nube.programar(300); });
+  if (nube.activa()) nube.programar(1500);
+
+  window.LOCAL = {db, assets, downloads, exportar, importar, persistir, hidratarFotos, nube};
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     // siempre revisa si hay una versión nueva de la app y, si la hay, recarga sola
     const habia = !!navigator.serviceWorker.controller;

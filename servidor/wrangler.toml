@@ -1,0 +1,17 @@
+# Servidor propio de Registro gym: guarda una copia de los datos de la app
+# y los entrega a Claude como conector (MCP). La clave NO va aquí: se guarda
+# como secreto CLAVE en el panel de Cloudflare.
+name = "registro-gym-servidor"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+[vars]
+ZONA = "America/Santiago"
+
+[[durable_objects.bindings]]
+name = "DATOS"
+class_name = "Datos"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Datos"]

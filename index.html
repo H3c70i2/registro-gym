@@ -1792,6 +1792,7 @@ function vAjustes(){
     + `<p class="small mut" style="margin:6px 0 0">Una serie suma al volumen si no es calentamiento, sus reps están entre “cuenta desde” y “cuenta hasta”, y su RIR no pasa del máximo. El 1RM se estima solo con series de hasta esas reps.</p></div>`;
   h += `<div class="card"><h3 style="font-size:24px">Excel</h3><p class="small mut" style="margin:4px 0 8px">Solo si llevas tus datos también en el libro Registro Fitness: muestra la Bandeja para pasarle tus registros.</p><div class="chips"><button class="chip" data-a="ajExcelSi" data-v="1" aria-pressed="${usaExcel()}">Uso el Excel</button><button class="chip" data-a="ajExcelSi" data-v="0" aria-pressed="${!usaExcel()}">No lo uso</button></div></div>`;
   h += `<button class="btn big" data-a="ajGuardar">Guardar ajustes</button>${ajustes && dashMeta ? '<button class="link" data-a="ajExcel">Volver a los valores del Excel</button>' : ''}`;
+  h += vNube();
   setTimeout(pintarAjMetas, 0);
   return h;
 }
@@ -1807,7 +1808,60 @@ function pintarAjMetas(){
   el.innerHTML = m.kcal == null ? '<p class="small mut">Faltan tu peso, altura o fecha de nacimiento para calcular tus metas.</p>'
     : `<div class="sum" style="margin:12px 0 0;grid-template-columns:repeat(2,minmax(0,1fr))"><div><div class="num">${n0(m.kcal)}</div><div class="mut small">kcal al día</div></div><div><div class="num">${n0(m.p)} g</div><div class="mut small">proteína</div></div><div><div class="num">${n0(m.c)} g</div><div class="mut small">carbohidratos</div></div><div><div class="num">${n0(m.g)} g</div><div class="mut small">grasa</div></div></div><p class="small mut" style="margin:6px 0 0">Gasto basal ${n0(m.basal)} kcal × ${String(ajTmp.actividad).replace('.', ',')} ${ajTmp.ajuste ? (ajTmp.ajuste > 0 ? '+ ' : '− ') + n0(Math.abs(ajTmp.ajuste)) : ''} · con ${f1(m.peso)} kg y ${m.edad} años. Los carbohidratos son lo que queda de calorías.</p>`;
 }
+// ---------- conectar con mi servidor (opcional): copia los datos a un servidor propio para usarlos con Claude
+let nubeMsg = '', nubeOcupado = false;
+if (new URLSearchParams(location.search).has('servidor')) LS.set('gymreg.nube.ver', true);
+const haceTxt = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'recién' : m < 60 ? 'hace ' + m + ' min' : m < 1440 ? 'hace ' + Math.round(m / 60) + ' h' : 'hace ' + Math.round(m / 1440) + ' días'; };
+function vNube(){
+  const N = window.LOCAL?.nube; if (!N) return '';
+  const e = N.estado();
+  if (!e && !LS.get('gymreg.nube.ver')) return ''; // escondido: solo aparece si abres la app una vez con ?servidor al final de la dirección
+  let h = `<div class="card" id="nubeCard" style="margin-top:24px"><h3 style="font-size:24px">Conectar con mi servidor</h3>`;
+  if (nubeMsg) h += `<p class="small note" style="margin:6px 0">${esc(nubeMsg)}</p>`;
+  if (!e) return h + `<p class="small mut" style="margin:4px 0 10px">Opcional. Solo si tienes tu propio servidor de Registro gym, por ejemplo para que Claude vea tus datos y te arme rutinas. Si no tienes uno, déjalo así: todo sigue guardado solo en este celular.</p>`
+    + `<label class="f" for="nubeUrl" style="margin-top:0">Dirección del servidor</label><input class="t" id="nubeUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://registro-gym-servidor….workers.dev">`
+    + `<label class="f" for="nubeClave">Clave</label><input class="t" id="nubeClave" type="password" autocomplete="off">`
+    + `<div class="row" style="margin-top:10px"><button class="btn" data-a="nubeConectar" ${nubeOcupado ? 'disabled' : ''}>${nubeOcupado ? 'Conectando…' : 'Conectar'}</button></div></div>`;
+  return h + `<p class="small" style="margin:4px 0">Conectado a <b>${esc(new URL(e.url).host)}</b>.</p><ul class="small mut" style="margin:0 0 10px;padding-left:20px">`
+    + `<li>Última vez: ${e.sincronizando ? 'sincronizando…' : e.ultima ? haceTxt(e.ultima) : 'todavía no'}</li>`
+    + (e.pendientes ? `<li>${e.pendientes} cambio${e.pendientes === 1 ? '' : 's'} por subir</li>` : '')
+    + (e.error ? `<li style="color:var(--red2, #b91c1c)">Último error: ${esc(e.error)}</li>` : '')
+    + `<li>Se sincroniza solo al abrir la app y después de cada cambio. Las fotos no se suben.</li></ul>`
+    + `<div class="row"><button class="btn alt" data-a="nubeSync" ${e.sincronizando ? 'disabled' : ''}>Sincronizar ahora</button><button class="link" data-a="nubeSalir">Desconectar</button></div></div>`;
+}
+const pintarNube = () => { const el = $('#nubeCard'); if (el && view === 'ajustes') el.outerHTML = vNube(); };
+addEventListener('nube-estado', pintarNube);
+// lo que llegó del servidor (por ejemplo una rutina que armó Claude): volver a leerlo
+addEventListener('nube-cambios', ev => {
+  if (!db) return;
+  const ps = ev.detail || [], hay = p => ps.includes(p);
+  const listo = () => { datosVer++; if (!(view === 'entrenar' && draft) && view !== 'ajustes') render(); };
+  if (hay('conf/planes')) db.doc('conf/planes').get().then(x => { planes = x.exists ? x.data() : null; planesOk = true; listo(); }).catch(() => {});
+  if (hay('conf/ciclos')) db.doc('conf/ciclos').get().then(x => { ciclos = x.exists ? x.data() : null; ciclosOk = true; listo(); }).catch(() => {});
+  if (hay('conf/ajustes')) db.doc('conf/ajustes').get().then(x => { ajustes = x.exists ? x.data() : null; LIMS = null; listo(); }).catch(() => {});
+  if (hay('conf/mapa')) db.doc('conf/mapa').get().then(x => { mapaApp = x.exists ? x.data() : null; if (MAPA?.base) MAPA.musc = mapaApp?.musc || MAPA.base; listo(); }).catch(() => {});
+  if (hay('conf/motor')) db.doc('conf/motor').get().then(x => { motorCalc = x.exists ? x.data() : null; listo(); }).catch(() => {});
+  if (hay('conf/biblioteca')) biblio = null;
+  if (ps.some(p => p.startsWith('alimentos/'))) alim = null;
+  if (ps.some(p => p.startsWith('dash/'))) db.doc('dash/meta').get().then(x => { dashMeta = x.exists ? x.data() : null; dashFrame = null; LIMS = null; listo(); }).catch(() => {});
+});
+async function accionNube(a){
+  const N = window.LOCAL?.nube; if (!N) return false;
+  switch (a) {
+    case 'nubeConectar': {
+      const url = $('#nubeUrl')?.value, clave = $('#nubeClave')?.value;
+      nubeOcupado = true; nubeMsg = ''; pintarNube();
+      try { const e = await N.conectar(url, clave); nubeMsg = e?.error ? 'Conectado, pero falló la primera sincronización: ' + e.error : 'Listo: tus datos quedaron copiados en tu servidor.'; }
+      catch (e) { nubeMsg = e?.message || String(e); }
+      nubeOcupado = false; pintarNube(); return true;
+    }
+    case 'nubeSync': nubeMsg = ''; N.sincronizar().then(pintarNube); pintarNube(); return true;
+    case 'nubeSalir': preguntar('¿Desconectar este celular de tu servidor? Tus datos siguen en el celular; lo que ya se subió queda en el servidor.', 'Desconectar', () => { N.desconectar(); nubeMsg = 'Desconectado. Tus datos quedan solo en este celular.'; render(); }); return true;
+  }
+  return false;
+}
 async function accionAjustes(a, d){
+  if (await accionNube(a)) return true;
   switch (a) {
     case 'irAjustes': ajMsg = ''; ajTmp = null; view = 'ajustes'; render(); scrollTo(0, 0); return true;
     case 'irDatos': leerAj(); ajTmp = null; view = 'rutinas'; render(); scrollTo(0, 0); return true;
@@ -1999,7 +2053,7 @@ async function accionMapaEd(a, d, i){
 }
 
 // ---------- usuario nuevo, Excel opcional y comentarios
-const VERSION = '2026.12.19';
+const VERSION = '2026.12.20';
 const COMENTARIOS = {whatsapp: '', correo: ''};   // número (solo dígitos, con código de país) o correo de destino; vacío = la persona elige a quién
 const usaExcel = () => LS.get('gymreg.excel') ?? true;
 let bienv = {cargando: false, error: ''};
