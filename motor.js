@@ -149,7 +149,8 @@
       const v = {}; for (const [c, , x] of r.campos || []) v[c] = x;
       if (r.forma === 'comida') {
         const a = alim && alim.get(v['Alimento']), g = num(v['Gramos']);
-        const m = i => a && g != null && a[i] != null ? a[i] * g / 100 : null;
+        const e = r.macros, ek = [null, 'k', 'p', 'c', 'g'];   // macros estimados del registro si el alimento no está en la base
+        const m = i => a && g != null && a[i] != null ? a[i] * g / 100 : !a && e && e[ek[i]] != null ? +e[ek[i]] : null;
         agregar('tblComidas', ['Fecha', 'Calorías (kcal)', 'Proteína (g)', 'Carbohidratos (g)', 'Grasa (g)'],
           {'Fecha': v['Fecha'] || r.fecha, 'Calorías (kcal)': m(1), 'Proteína (g)': m(2), 'Carbohidratos (g)': m(3), 'Grasa (g)': m(4)});
       } else if (r.forma === 'sueno') {

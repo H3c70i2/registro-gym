@@ -1360,7 +1360,7 @@ function resumenReg(r){
     case 'molestia': return [v('Zona'), v('Dolor (1-10)') != null ? 'dolor ' + v('Dolor (1-10)') : '', v('Estado')].filter(Boolean).join(' · ');
     case 'foto': return v('Vista') || '';
     case 'medidas': { const n = r.campos.filter(c => c[1] === 'n' && c[2] != null).length; return n + ' medidas' + (v('Peso (kg) *') != null ? ' · ' + v('Peso (kg) *') + ' kg' : ''); }
-    case 'comida': { const m = macros(v('Alimento'), v('Gramos')); return [v('Comida'), v('Alimento'), v('Gramos') + ' g', m ? Math.round(m.k) + ' kcal' : ''].filter(Boolean).join(' · '); }
+    case 'comida': { const m = macrosDe(r); return [v('Comida'), v('Alimento'), v('Gramos') + ' g', m ? Math.round(m.k) + ' kcal' : ''].filter(Boolean).join(' · '); }
   }
   return '';
 }
@@ -1487,6 +1487,12 @@ async function cargarAlim2(){
   alimCargando = false;
   if (forma === 'comida') { const b = $('#cBus'); if (b) buscarAlim(b.value); totalesCom(); }
 }
+// macros de un registro de comida: de la base de alimentos, o los estimados que trae el registro (por ejemplo, un plato que anotó Claude desde una foto)
+function macrosDe(r){
+  const m = macros(r.campos?.find(c => c[0] === 'Alimento')?.[2], r.campos?.find(c => c[0] === 'Gramos')?.[2]);
+  if (m) return m;
+  const e = r.macros; return e && e.k != null ? {k: +e.k || 0, p: +e.p || 0, c: +e.c || 0, g: +e.g || 0} : null;
+}
 function macros(nombre, g){
   const r = alim?.get(nombre); if (!r || g == null) return null;
   const f = g / 100;
@@ -1495,7 +1501,7 @@ function macros(nombre, g){
 function comidaHoy(){
   let k = 0, p = 0;
   for (const r of listaDiario()) if (r.forma === 'comida' && r.fecha === hoy()) {
-    const m = macros(r.campos.find(c => c[0] === 'Alimento')?.[2], r.campos.find(c => c[0] === 'Gramos')?.[2]);
+    const m = macrosDe(r);
     if (m) { k += m.k; p += m.p; }
   }
   return {k: Math.round(k), p: Math.round(p)};
@@ -1636,7 +1642,7 @@ function indicComida(){
   const m = metas(), f = com?.fecha || hoy();
   const ya = {k: 0, p: 0, c: 0, g: 0}, por = {};
   for (const r of listaDiario()) if (r.forma === 'comida' && r.fecha === f) {
-    const x = macros(campo(r, 'Alimento'), campo(r, 'Gramos')); if (!x) continue;
+    const x = macrosDe(r); if (!x) continue;
     for (const k in ya) ya[k] += x[k];
     const t = campo(r, 'Comida') || 'Otra'; (por[t] = por[t] || []).push([campo(r, 'Alimento'), campo(r, 'Gramos'), x.k]);
   }
@@ -2078,7 +2084,7 @@ async function accionMapaEd(a, d, i){
 }
 
 // ---------- usuario nuevo, Excel opcional y comentarios
-const VERSION = '2026.12.20';
+const VERSION = '2026.12.20b';
 const COMENTARIOS = {whatsapp: '', correo: ''};   // número (solo dígitos, con código de país) o correo de destino; vacío = la persona elige a quién
 const usaExcel = () => LS.get('gymreg.excel') ?? true;
 let bienv = {cargando: false, error: ''};

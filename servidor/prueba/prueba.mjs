@@ -98,11 +98,27 @@ t = await tool('guardar_pesaje', {fecha: hoy, hora: '7:45', peso: 77.9, grasa: 2
 t = await tool('guardar_pesaje', {fecha: hoy, hora: '07:45', peso: 77.8}); assert.equal(t.j.accion, 'reemplazado');
 t = await tool('guardar_pesaje', {peso: 5}); assert.ok(t.err);
 t = await tool('ver_pesajes'); assert.equal(t.j.total, 2);
+if (rutaBase) {
+  t = await tool('buscar_alimentos', {texto: 'arroz cocido'}); assert.ok(t.j.total > 0); console.log('  alimentos:', JSON.stringify(t.j.por_100g.slice(0, 2)));
+  const arroz = t.j.por_100g[0].alimento;
+  t = await tool('guardar_comida', {fecha: hoy, hora: '13:30', comida: 'Almuerzo', items: [{alimento: arroz, gramos: 150}, {alimento: 'Porotos con riendas (plato casero)', gramos: 350, kcal: 420, prot: 21, carb: 60, grasa: 9}]});
+  assert.ok(!t.err, JSON.stringify(t.j)); console.log('  comida:', JSON.stringify(t.j));
+  t = await tool('guardar_comida', {fecha: hoy, hora: '13:30', comida: 'Almuerzo', items: [{alimento: arroz, gramos: 150}]}); assert.equal(t.j.alimentos[0].accion, 'reemplazado');
+  t = await tool('guardar_comida', {comida: 'Cena', items: [{alimento: 'Cosa sin datos', gramos: 100}]}); assert.ok(t.err);
+  t = await tool('ver_comidas', {desde: hoy}); const d = t.j.dias[0]; console.log('  día:', d.kcal, 'kcal,', d.items.length, 'items'); assert.equal(d.items.length, 3); assert.ok(d.items.some(x => x.estimado));
+}
+t = await tool('guardar_agua', {fecha: hoy, hora: '10:00', ml: 500}); assert.equal(t.j.total_del_dia_ml, 500);
+t = await tool('guardar_agua', {fecha: hoy, hora: '10:00', ml: 500}); assert.equal(t.j.accion, 'reemplazado');
+t = await tool('guardar_sueno', {fecha: hoy, acostarse: '23:40', despertar: '7:10', calidad: 7, pulso_reposo: 55}); assert.equal(t.j.horas_dormidas, 7.5); assert.equal(t.j.accion, 'reemplazado');
+t = await tool('guardar_cardio', {fecha: hoy, actividad: 'Trote', minutos: 30, distancia_km: 5}); assert.equal(t.j.accion, 'creado');
+t = await tool('guardar_pasos', {fecha: hoy, pasos: 9500}); assert.equal(t.j.accion, 'creado');
+t = await tool('guardar_cardio', {actividad: 'Patinaje'}); assert.ok(t.err);
+t = await tool('ver_diario', {forma: 'sueno'}); assert.equal(t.j.total, 1); assert.equal(t.j.registros[0].Despertar, '07:10');
 paso('herramientas de escritura');
 
 // 4. la app ve lo que escribió Claude
 r = await pide('/api/cambios?desde=' + verApp, {headers: H});
-const rutas = r.j.docs.map(d => d.p).sort(); console.log('  la app baja:', rutas.join(', ')); assert.deepEqual(rutas.filter(p => !p.startsWith('pesajes/')), ['conf/ciclos', 'conf/planes', 'conf/rutinas']); assert.equal(rutas.filter(p => p.startsWith('pesajes/')).length, 1);
+const rutas = r.j.docs.map(d => d.p).sort(); console.log('  la app baja:', rutas.join(', ')); assert.deepEqual(rutas.filter(p => p.startsWith('conf/')), ['conf/ciclos', 'conf/planes', 'conf/rutinas']); assert.ok(rutas.filter(p => p.startsWith('diario/')).length >= 5); assert.equal(rutas.filter(p => p.startsWith('pesajes/')).length, 1);
 const rut = r.j.docs.find(d => d.p === 'conf/rutinas').v; assert.ok(rut.rutinas.some(x => x.nombre === 'Fuerza A1')); assert.ok(rut.ejercicios.length > 10);
 paso('la app recibe los cambios de Claude');
 console.log(`\nTodo bien: ${ok} pasos.`);
