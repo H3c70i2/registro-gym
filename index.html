@@ -6,16 +6,71 @@
 <title>Registro gym</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1a110d">
+<script>
+// Apariencia: el mismo estilo (vidrio, píldoras, degradado) con distintas paletas, en modo oscuro o claro.
+window.TEMA = (() => {
+  const paletas = {
+    brasa: {nombre: 'Brasa',
+      oscuro: {bg:'#1a110d', g1:'#5a2a12', g2:'#4a220f', ink:'#f6ece4', mut:'#b49d8d', acc:'#ff7a2f', acc2:'#e85d16', acctxt:'#fff', s2:'#f2c48d'},
+      claro:  {bg:'#fbf4ef', g1:'#ffd6bd', g2:'#ffe4d2', ink:'#2b1a10', mut:'#7b6152', acc:'#ea5f17', acc2:'#c94a0b', acctxt:'#fff', s2:'#a86a2c'}},
+    lima: {nombre: 'Lima',
+      oscuro: {bg:'#0c0e08', g1:'#2d3b08', g2:'#1d2606', ink:'#f1f5e6', mut:'#9aa385', acc:'#c8f53a', acc2:'#a6d415', acctxt:'#151b00', s2:'#7fd1c7'},
+      claro:  {bg:'#f6f8ee', g1:'#e2f3a6', g2:'#edf6cf', ink:'#1c2410', mut:'#5f6a4c', acc:'#5c8a00', acc2:'#476c00', acctxt:'#fff', s2:'#2f8f84'}},
+    oceano: {nombre: 'Océano',
+      oscuro: {bg:'#07141a', g1:'#0d3b4a', g2:'#0a2a35', ink:'#e8f4f6', mut:'#8fb0b8', acc:'#2ec4d6', acc2:'#1597ad', acctxt:'#04141a', s2:'#9fd8a8'},
+      claro:  {bg:'#eff7f9', g1:'#c6ecf3', g2:'#def2f6', ink:'#0e2229', mut:'#4f6c75', acc:'#0b8ea3', acc2:'#087183', acctxt:'#fff', s2:'#3c7f9a'}},
+    rubi: {nombre: 'Rubí',
+      oscuro: {bg:'#16090c', g1:'#4d1020', g2:'#370b16', ink:'#f8e9ec', mut:'#bf97a0', acc:'#ff4566', acc2:'#d81d45', acctxt:'#fff', s2:'#f2b8c6'},
+      claro:  {bg:'#fbf1f3', g1:'#ffd0da', g2:'#ffe3e9', ink:'#2a0f15', mut:'#7c5560', acc:'#d0173f', acc2:'#a80f30', acctxt:'#fff', s2:'#9b4a5e'}}
+  };
+  const estado = {ok: {oscuro: '#6fd892', claro: '#15803d'}, bad: {oscuro: '#ff6b6b', claro: '#c0262d'}};
+  const CLAVE = 'gymreg.tema', oscuroSO = matchMedia('(prefers-color-scheme: dark)');
+  let t = {p: 'brasa', m: 'auto'};
+  try { t = Object.assign(t, JSON.parse(localStorage.getItem(CLAVE)) || {}); } catch (e) {}
+  if (!paletas[t.p]) t.p = 'brasa';
+  const modo = () => t.m === 'claro' || (t.m === 'auto' && !oscuroSO.matches) ? 'claro' : 'oscuro';
+  const colores = () => Object.assign({}, paletas[t.p][modo()], {ok: estado.ok[modo()], bad: estado.bad[modo()]});
+  function aplicar(){
+    const r = document.documentElement, c = colores();
+    r.dataset.modo = modo(); r.dataset.paleta = t.p;
+    for (const k of ['bg', 'g1', 'g2', 'ink', 'mut', 'acc', 'acc2', 'acctxt', 'ok', 'bad']) r.style.setProperty('--' + k, c[k]);
+    const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = c.bg;
+  }
+  function poner(x){ Object.assign(t, x); try { localStorage.setItem(CLAVE, JSON.stringify(t)); } catch (e) {} aplicar(); }
+  // El dashboard de Progreso va en un iframe: le pasa los mismos colores.
+  function paraDash(html){
+    const c = colores(), cl = modo() === 'claro', mix = (a, p, b) => `color-mix(in srgb,${a} ${p}%,${b})`;
+    const q = [6, 22, 38, 55, 75, 100].map(p => mix(c.acc, p, c.bg));
+    const css = `<style>html.embed[class]{color-scheme:${cl ? 'light' : 'dark'};--plane:transparent;
+--surface:${cl ? 'rgba(255,255,255,.62)' : mix(c.ink, 6, 'transparent')};--surface-2:${cl ? 'rgba(255,255,255,.8)' : mix(c.ink, 9, 'transparent')};
+--ink:${c.ink};--ink-2:${c.mut};--ink-3:${mix(c.mut, 75, c.bg)};--grid:${mix(c.ink, 10, 'transparent')};--axis:${mix(c.ink, 22, 'transparent')};--ring:${mix(c.ink, 12, 'transparent')};
+--s1:${c.acc};--s2:${c.s2};--s3:${c.ok};--s1-wash:${mix(c.acc, 14, 'transparent')};--band:${mix(c.ink, 8, 'transparent')};
+--good:${c.ok};--up:${c.ok};--down:${c.bad};--accent:${c.acc};
+--q0:${mix(c.ink, 6, 'transparent')};--q1:${q[1]};--q2:${q[2]};--q3:${q[3]};--q4:${q[4]};--q5:${q[5]};--q6:${mix(c.acc, 60, c.ink)};
+--lv0:${mix(c.ink, 8, 'transparent')};--lv1:${q[1]};--lv2:${q[2]};--lv3:${q[3]};--lv4:${q[5]};--lv5:${mix(c.acc, 60, c.ink)}}
+html.embed .seg button[aria-pressed="true"]{background:linear-gradient(180deg,${c.acc},${c.acc2});color:${c.acctxt};box-shadow:0 4px 14px ${mix(c.acc, 30, 'transparent')}}
+html.embed select.sel option{background:${cl ? '#fff' : c.bg};color:${c.ink}}</style>`;
+    return html.replace('</head>', css + '</head>');
+  }
+  oscuroSO.addEventListener('change', () => { if (t.m === 'auto') { aplicar(); window.dispatchEvent(new Event('temaCambio')); } });
+  aplicar();
+  return {paletas, poner, paraDash, actual: () => ({...t}), modo};
+})();
+</script>
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icono-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;
---bg:#1a110d;--ink:#f6ece4;--mut:#b49d8d;
---red:#ff7a2f;--red2:#ff9a5c;--card:rgba(255,236,220,.06);--line:rgba(255,220,190,.12);
---ok:#6fd892;--chip:rgba(255,236,220,.08);--acc-soft:rgba(255,122,47,.16);--glass:blur(18px);
---grad:linear-gradient(180deg,#ff8a45,#e85d16);--glow:0 8px 24px rgba(255,110,40,.32)}
+--bg:#1a110d;--g1:#5a2a12;--g2:#4a220f;--ink:#f6ece4;--mut:#b49d8d;--acc:#ff7a2f;--acc2:#e85d16;--acctxt:#fff;
+--ok:#6fd892;--bad:#ff6b6b;--glass:blur(18px)}
+:root,:root[data-modo=oscuro]{--card:color-mix(in srgb,var(--ink) 6%,transparent);--line:color-mix(in srgb,var(--ink) 13%,transparent);--chip:color-mix(in srgb,var(--ink) 8%,transparent);
+ --field:rgba(0,0,0,.25);--navbg:color-mix(in srgb,var(--g1) 55%,rgba(0,0,0,.35));--barbg:color-mix(in srgb,var(--bg) 85%,transparent);--dlgcard:color-mix(in srgb,var(--bg) 90%,var(--ink));--plate:rgba(0,0,0,.28)}
+:root[data-modo=claro]{color-scheme:light;--card:rgba(255,255,255,.62);--line:color-mix(in srgb,var(--ink) 12%,transparent);--chip:rgba(255,255,255,.72);
+ --field:rgba(255,255,255,.8);--navbg:rgba(255,255,255,.72);--barbg:color-mix(in srgb,var(--bg) 85%,transparent);--dlgcard:#fff;--plate:#20242b}
+:root{--red:var(--acc);--red2:var(--acc);--acc-soft:color-mix(in srgb,var(--acc) 16%,transparent);--grad:linear-gradient(180deg,var(--acc),var(--acc2));
+ --glow:0 8px 24px color-mix(in srgb,var(--acc) 32%,transparent)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
 h1,h2,h3,.num{font-family:Sora,Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
@@ -92,7 +147,7 @@ textarea.t{min-height:80px}
 .vbn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vbt{position:relative;height:16px;background:var(--line);border-radius:4px;overflow:hidden}
 .vbt i,.ley i{position:absolute;top:0;bottom:0;left:0;border-radius:4px}
-.vb .band,.ley .band{background:rgba(255,236,220,.18);border-radius:0}
+.vb .band,.ley .band{background:color-mix(in srgb,var(--ink) 18%,transparent);border-radius:0}
 .bar.ok{background:#22c55e}.bar.lo{background:#3b6cf0}.bar.hi{background:#ef4444}.bar.sin{background:#94a3b8}.bar.na{background:transparent}
 .vbv{text-align:end;font-variant-numeric:tabular-nums}
 .vbs{text-align:center;font-weight:700}.vbs.ok{color:#16a34a}.vbs.lo{color:#3b6cf0}.vbs.hi{color:#ef4444}.vbs.na,.vbs.sin{color:var(--mut)}
@@ -101,7 +156,7 @@ textarea.t{min-height:80px}
 .ley i{position:static;display:inline-block;width:14px;height:10px}
 .link:disabled{opacity:.35}
 .indic{border-left:6px solid var(--serie)}
-:root{--serie:#ff8a45;--serie2:rgba(255,138,69,.35)}
+:root{--serie:var(--acc);--serie2:color-mix(in srgb,var(--acc) 35%,transparent)}
 .med{margin:0 0 10px}
 .medT{display:flex;justify-content:space-between;gap:8px;font-size:14px}
 .medT .mas{color:var(--mut)}
@@ -136,9 +191,9 @@ pre{white-space:pre-wrap;font-size:12px;max-height:180px;overflow:auto;backgroun
 @media(prefers-reduced-motion:no-preference){.btn,.chip{transition:transform .08s}.btn:active,.chip:active{transform:scale(.97)}}
 
 /* ---------- Brasa: oscuro cálido, tarjetas de vidrio, un solo color de acción ---------- */
-html{background:#1a110d}
+html{background:var(--bg)}
 body{font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif;min-height:100vh;padding-bottom:120px;
- background:radial-gradient(120% 55% at 90% -5%,#5a2a12 0%,rgba(26,17,13,0) 60%),radial-gradient(90% 45% at -10% 105%,#4a220f 0%,rgba(26,17,13,0) 65%),#1a110d;background-attachment:fixed}
+ background:radial-gradient(120% 55% at 90% -5%,var(--g1) 0%,transparent 60%),radial-gradient(90% 45% at -10% 105%,var(--g2) 0%,transparent 65%),var(--bg);background-attachment:fixed}
 h1,h2,h3,.num{font-weight:600;letter-spacing:-.01em;line-height:1.15}
 header{background:transparent;color:var(--ink);padding:18px 16px 0}
 .top h1{font-size:22px}
@@ -146,35 +201,35 @@ header{background:transparent;color:var(--ink);padding:18px 16px 0}
 .pill{font-size:11px;background:var(--card);border:1px solid var(--line);color:var(--mut);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass)}
 #btnFb{color:var(--ink)!important;border:1px solid var(--line)!important}
 nav#nav{position:fixed;z-index:8;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:calc(100% - 28px);max-width:480px;margin:0;gap:4px;padding:6px;border-radius:999px;
- background:rgba(48,28,18,.72);border:1px solid var(--line);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);box-shadow:0 12px 30px rgba(0,0,0,.45)}
+ background:var(--navbg);border:1px solid var(--line);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);box-shadow:0 12px 30px rgba(0,0,0,.45)}
 nav#nav button{border:0;border-radius:999px;color:var(--mut);opacity:1;padding:0 2px;min-height:48px;font-size:13px;letter-spacing:-.01em}
-nav#nav button[aria-current=true]{background:var(--grad);color:#fff;box-shadow:var(--glow)}
+nav#nav button[aria-current=true]{background:var(--grad);color:var(--acctxt);box-shadow:var(--glow)}
 body:has(#foot:not([hidden])) nav#nav{bottom:calc(96px + env(safe-area-inset-bottom))}
 body:has(#foot:not([hidden])){padding-bottom:200px}
 .card{border-radius:24px;padding:16px;border:1px solid var(--line);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 .rut{border:1px solid var(--line);border-left:1px solid var(--line)}
 .rut h2{font-size:24px}
-.hoyToca{border:1px solid rgba(255,122,47,.45);background:radial-gradient(100% 90% at 100% 0%,rgba(255,122,47,.18),rgba(255,122,47,0) 60%),var(--card);box-shadow:0 10px 30px rgba(255,110,40,.12),inset 0 1px 0 rgba(255,255,255,.06)}
+.hoyToca{border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);background:radial-gradient(100% 90% at 100% 0%,color-mix(in srgb,var(--acc) 18%,transparent),transparent 60%),var(--card);box-shadow:0 10px 30px color-mix(in srgb,var(--acc) 12%,transparent),inset 0 1px 0 rgba(255,255,255,.06)}
 .chip{border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink)}
-.chip[aria-pressed=true]{background:var(--grad);color:#fff;border-color:transparent;box-shadow:var(--glow)}
-.btn{border-radius:999px;background:var(--grad);box-shadow:var(--glow);font-weight:700}
+.chip[aria-pressed=true]{background:var(--grad);color:var(--acctxt);border-color:transparent;box-shadow:var(--glow)}
+.btn{border-radius:999px;background:var(--grad);color:var(--acctxt);box-shadow:var(--glow);font-weight:700}
 .btn.ok{background:var(--grad)}
-.btn.alt{background:var(--chip);border:1px solid var(--line);box-shadow:none}
+.btn.alt{background:var(--chip);color:var(--ink);border:1px solid var(--line);box-shadow:none}
 .btn:disabled{box-shadow:none}
 .link{color:var(--red)}
-input.t,select.t,textarea.t{border:1px solid var(--line);border-radius:16px;background:rgba(0,0,0,.25)}
+input.t,select.t,textarea.t{border:1px solid var(--line);border-radius:16px;background:var(--field)}
 input.t:focus,select.t:focus,textarea.t:focus{outline:0;border-color:var(--red);box-shadow:0 0 0 3px var(--acc-soft)}
-select.t option{background:#2a1a12;color:var(--ink)}
+select.t option{background:var(--dlgcard);color:var(--ink)}
 .sum div{border-radius:18px;background:var(--card);border:1px solid var(--line)}
 .st button{background:var(--chip);border:1px solid var(--line)}
-.st input{background:rgba(0,0,0,.25);border:1px solid var(--line)}
-.ed{background:rgba(0,0,0,.2);border:1px solid var(--red);border-radius:20px}
-.foot{background:rgba(26,17,13,.85);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
-.subnav{background:rgba(26,17,13,.8);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-.badge{background:var(--chip)}.badge.env{background:var(--acc-soft);color:#ffa772}.badge.des{background:rgba(111,216,146,.18);color:var(--ok)}
+.st input{background:var(--field);border:1px solid var(--line)}
+.ed{background:var(--field);border:1px solid var(--red);border-radius:20px}
+.foot{background:var(--barbg);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.subnav{background:var(--barbg);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.badge{background:var(--chip)}.badge.env{background:var(--acc-soft);color:var(--acc)}.badge.des{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
 .note{border-left:3px solid var(--red)}
 .dlg{background:rgba(10,6,4,.6)}
-.dlg .card{background:rgba(40,24,16,.96);border-radius:28px 28px 0 0}
+.dlg .card{background:var(--dlgcard);border-radius:28px 28px 0 0}
 pre{background:rgba(0,0,0,.3)}
 :focus-visible{outline-color:var(--red)}
 </style>
@@ -207,6 +262,14 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
 const fmt = v => v == null ? '' : String(Math.round(v * 100) / 100);
 const fechaTxt = f => { if (!f) return ''; const [y,m,d] = f.split('-'); return d + '/' + m + '/' + y; };
+// ---------- apariencia: paleta de colores y modo claro u oscuro (se guarda en el celular)
+function tarjetaTema(){
+  const t = TEMA.actual();
+  const pal = Object.entries(TEMA.paletas).map(([k, p]) => `<button class="chip" data-a="temaP" data-v="${k}" aria-pressed="${t.p === k}" style="display:inline-flex;align-items:center;gap:8px"><i style="width:16px;height:16px;border-radius:50%;background:linear-gradient(135deg,${p.oscuro.acc},${p.oscuro.g1})"></i>${p.nombre}</button>`).join('');
+  const modos = [['auto', 'Automático'], ['oscuro', 'Oscuro'], ['claro', 'Claro']].map(([k, n]) => `<button class="chip" data-a="temaM" data-v="${k}" aria-pressed="${t.m === k}">${n}</button>`).join('');
+  return `<div class="card" style="margin-top:12px"><h3 style="font-size:18px">Apariencia</h3><div class="small mut" style="margin:2px 0 8px">Colores de la app</div><div class="chips">${pal}</div><div class="small mut" style="margin:12px 0 8px">Modo${t.m === 'auto' ? ' · sigue al celular' : ''}</div><div class="chips">${modos}</div></div>`;
+}
+addEventListener('temaCambio', () => { dashFrame = null; render(); });
 const LS = {
   get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
   set(k,v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
@@ -482,6 +545,7 @@ function vBandeja(){
 function vRutinas(){
   let h = `<h2 style="font-size:26px">Tus datos</h2>`;
   if (msg) { h += `<div class="card note">${esc(msg)}</div>`; }
+  h += tarjetaTema();
   h += `<button class="card rut" data-a="irAjustes" style="margin-top:12px"><h2 style="font-size:21px">Metas y ajustes</h2><div class="small mut">Calorías, proteína, agua, sueño, pasos, series por músculo y cómo se calculan. ${ajustes ? 'Guardados en la app.' : 'Hoy usan los valores del Excel.'}</div></button>`;
   const ds = diasSinRespaldo();
   h += `<div class="card"><h3 style="font-size:20px">Respaldo</h3><p class="small mut" style="margin:4px 0 10px">Todo lo que anotas se guarda en este celular, también sin internet. Si pierdes o cambias el teléfono, lo recuperas con un respaldo. Guárdalo en tu nube (Drive u OneDrive) con <b>Compartir</b>, una vez por semana.</p>`
@@ -603,7 +667,7 @@ const ICONO = {na:'○', sin:'–', lo:'▼', ok:'✓', hi:'▲'}, COLMAPA = {ok
 function grupoMapa(n){ if (LIMS?.g?.[n] || !/^Deltoides|^Hombros/.test(n)) return n; return 'Hombros'; }
 function mapaSvg(vals){
   if (!MAPA?.musc) return MAPA?.error ? '' : '<p class="mut small">Cargando el mapa…</p>';
-  return `<svg viewBox="0 0 1152 864" role="img" aria-label="Mapa muscular del plan" style="display:block;width:100%;height:auto;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:20px;margin-top:10px"><image href="${MAPA.lam}" width="1152" height="864" style="filter:grayscale(.8) brightness(.55)"/>${MAPA.musc.map(m => { const g = grupoMapa(m[0]), v = vals[g] || 0; return `<path d="${m[2]}" fill="${COLMAPA[estadoG(g, v)]}"><title>${esc(g)}: ${f1(v)} series</title></path>`; }).join('')}<image href="${MAPA.lam}" width="1152" height="864" opacity=".5" style="filter:grayscale(.7);pointer-events:none"/></svg>`;
+  return `<svg viewBox="0 0 1152 864" role="img" aria-label="Mapa muscular del plan" style="display:block;width:100%;height:auto;background:var(--plate);border:1px solid var(--line);border-radius:20px;margin-top:10px"><image href="${MAPA.lam}" width="1152" height="864" style="filter:grayscale(.8) brightness(.55)"/>${MAPA.musc.map(m => { const g = grupoMapa(m[0]), v = vals[g] || 0; return `<path d="${m[2]}" fill="${COLMAPA[estadoG(g, v)]}"><title>${esc(g)}: ${f1(v)} series</title></path>`; }).join('')}<image href="${MAPA.lam}" width="1152" height="864" opacity=".5" style="filter:grayscale(.7);pointer-events:none"/></svg>`;
 }
 function barrasVol(vals){
   const gs = (LIMS?.orden || []).filter(g => LIMS.g[g].con || vals[g]);
@@ -791,7 +855,7 @@ function lineaAnio(){
   const {ini, finV} = ventanaAnio(), tot = diasEntre(ini, finV), W = 340, X = f => Math.max(0, Math.min(W, diasEntre(ini, f) / tot * W));
   const LM = 'EFMAMJJASOND';
   let g = '';
-  for (let k = 0; k < 12; k++) { const d = fD(ini); d.setMonth(d.getMonth() + k); const f = ymdD(d), x = X(f), x2 = X(ymdD(new Date(d.getFullYear(), d.getMonth() + 1, 1, 12))); g += `<line x1="${x}" y1="16" x2="${x}" y2="70" stroke="rgba(255,220,190,.18)" stroke-width="1"/><text x="${(x + x2) / 2}" y="11" text-anchor="middle" font-size="10" fill="#b49d8d"${d.getMonth() === 0 ? ' font-weight="700"' : ''}>${d.getMonth() === 0 ? "'" + String(d.getFullYear()).slice(2) : LM[d.getMonth()]}</text>`; }
+  for (let k = 0; k < 12; k++) { const d = fD(ini); d.setMonth(d.getMonth() + k); const f = ymdD(d), x = X(f), x2 = X(ymdD(new Date(d.getFullYear(), d.getMonth() + 1, 1, 12))); g += `<line x1="${x}" y1="16" x2="${x}" y2="70" style="stroke:var(--line)" stroke-width="1"/><text x="${(x + x2) / 2}" y="11" text-anchor="middle" font-size="10" style="fill:var(--mut)"${d.getMonth() === 0 ? ' font-weight="700"' : ''}>${d.getMonth() === 0 ? "'" + String(d.getFullYear()).slice(2) : LM[d.getMonth()]}</text>`; }
   const usadas = new Set();
   for (const c of listaCiclos()) {
     const f = finCiclo(c); if (f < ini || c.inicio >= finV) continue;
@@ -800,7 +864,7 @@ function lineaAnio(){
     const x1 = X(c.inicio), x2 = X(masDias(f, 1));
     if (x2 - x1 > 34) g += `<text x="${(x1 + x2) / 2}" y="68" text-anchor="middle" font-size="10" font-weight="600" fill="#fff">${esc(c.nombre.length > Math.floor((x2 - x1) / 6) ? c.nombre.slice(0, Math.max(3, Math.floor((x2 - x1) / 6) - 1)) + '…' : c.nombre)}</text>`;
   }
-  if (hoy() >= ini && hoy() < finV) { const x = X(hoy()); g += `<line x1="${x}" y1="16" x2="${x}" y2="60" stroke="#ff7a2f" stroke-width="2"/><text x="${Math.min(W - 14, Math.max(14, x))}" y="80" text-anchor="middle" font-size="10" font-weight="700" fill="#ff7a2f">hoy</text>`; }
+  if (hoy() >= ini && hoy() < finV) { const x = X(hoy()); g += `<line x1="${x}" y1="16" x2="${x}" y2="60" style="stroke:var(--acc)" stroke-width="2"/><text x="${Math.min(W - 14, Math.max(14, x))}" y="80" text-anchor="middle" font-size="10" font-weight="700" style="fill:var(--acc)">hoy</text>`; }
   const ley = FASES.filter(([f]) => usadas.has(f)).map(([f, c]) => `<span class="small" style="display:inline-flex;align-items:center;gap:5px;margin-right:12px"><span style="width:12px;height:12px;border-radius:3px;background:${c}"></span>${f}</span>`).join('');
   return `<svg viewBox="0 0 ${W} 84" role="img" aria-label="Ciclos de ${tituloVentana()}" style="width:100%;height:auto;display:block">${g}</svg><div style="margin-top:6px">${ley || '<span class="small mut">Aún no hay ciclos en este año.</span>'}</div>`;
 }
@@ -2229,7 +2293,7 @@ function vMapaEd(){
   h += `<div class="chips" style="margin-bottom:8px">${grupos.map(g => `<button class="chip small" data-a="mEdGrupo" data-v="${esc(g)}" aria-pressed="${s?.g === g}"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${COLGRUPO[g] || '#ccc'};margin-right:6px"></i>${esc(g)}</button>`).join('')}</div>`;
   if (s) { const otras = edM.piezas.map((x, i) => [x, i]).filter(([x]) => x.g === s.g); h += `<div class="chips" style="margin-bottom:8px">${otras.map(([x, i]) => `<button class="chip small" data-a="mEdPieza" data-i="${i}" aria-pressed="${i === edM.sel}">${esc(x.n)}</button>`).join('')}</div>`; }
   h += `<div class="row" style="margin-bottom:8px"><button class="btn alt" data-a="mEdZoom" data-d="-1" aria-label="Alejar" style="min-width:48px">−</button><span class="small">Lupa ×${edM.zoom}</span><button class="btn alt" data-a="mEdZoom" data-d="1" aria-label="Acercar" style="min-width:48px">+</button><button class="btn alt" data-a="mEdDeshacer" ${edM.hist.length ? '' : 'disabled'}>Deshacer</button>${edM.pt != null ? '<button class="btn alt" data-a="mEdBorrarPt">Borrar punto</button>' : ''}</div>`;
-  h += `<div id="mEdBox" style="overflow:auto;max-height:70vh;border-radius:20px;background:rgba(0,0,0,.28);border:1px solid var(--line);-webkit-overflow-scrolling:touch"><div id="mEdIn" style="width:${edM.zoom * 100}%"></div></div>`;
+  h += `<div id="mEdBox" style="overflow:auto;max-height:70vh;border-radius:20px;background:var(--plate);border:1px solid var(--line);-webkit-overflow-scrolling:touch"><div id="mEdIn" style="width:${edM.zoom * 100}%"></div></div>`;
   h += `<div style="height:12px"></div><button class="btn big" data-a="mEdGuardar" ${edM.cambios ? '' : 'disabled'}>Guardar el mapa</button>`;
   h += `<div class="row"><button class="link" data-a="mEdOriginal">Volver al mapa original</button></div>`;
   return h;
@@ -2523,7 +2587,7 @@ function vProgreso(m){
       f.title = 'Progreso';
       f.setAttribute('scrolling', 'no');
       f.style.cssText = 'display:block;width:100%;height:70vh;border:0;background:transparent';
-      f.srcdoc = p.replace('/*__DATOS__*/null', JSON.stringify(d).replace(/</g, '\\u003c')).replace('/*__EMBED__*/false', JSON.stringify({seccion}));
+      f.srcdoc = TEMA.paraDash(p).replace('/*__DATOS__*/null', JSON.stringify(d).replace(/</g, '\\u003c')).replace('/*__EMBED__*/false', JSON.stringify({seccion}));
       f.dataset.info = textoOrigen(d);
       dashFrame = f; dashVer = ver;
       if (view === 'progreso') { $('#dashBox')?.append(f); $('#dashInfo').textContent = f.dataset.info; }
@@ -2649,6 +2713,8 @@ document.addEventListener('click', async ev => {
     case 'nuevoP': bas = null; if (smp === null) { view = 'diario'; basMsg = ''; } render(); break;
     case 'borrarP': preguntar('¿Borrar este pesaje? Se borra de este celular; si ya está en el Excel, allá no se borra.', 'Borrar', async () => { pesajes.delete(d.id); delete pend[d.id]; LS.set('gymreg.pend', pend); render(); if (db) try { await db.doc('pesajes/' + d.id).delete(); } catch(e){} }); break;
     case 'seccion': irSeccion(d.v); break;
+    case 'temaP': TEMA.poner({p: d.v}); dashFrame = null; render(); break;
+    case 'temaM': TEMA.poner({m: d.v}); dashFrame = null; render(); break;
     case 'irExcel': view = 'rutinas'; render(); scrollTo(0,0); break;
     case 'sinTimer': timer = null; pie(); break;
   }
