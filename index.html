@@ -1085,6 +1085,223 @@ function nuevoCiclo(base){
   const aj = base?.aj || ['normal', 'normal', 'serie', 'descarga'];
   return {id: uid(), nombre: base?.nombre || 'Ciclo ' + ((ciclos?.ciclos?.length || 0) + 1), fase: base?.fase || 'Hipertrofia', inicio: proximoInicio(), semanas: aj.map(a => ({plan: pa, aj: a}))};
 }
+// ---------- armador de mesociclos: borrador y funciones de datos
+// El armador edita un borrador. Nada se escribe en conf/rutinas, conf/planes ni conf/ciclos hasta guardarArmador().
+// arm = {i, c (copia del ciclo), P {id: copia de plan tocado o nuevo}, R {nombre: copia de rutina tocada o nueva},
+//        k (semana activa), dia (0 = lunes … 6 = domingo, como plan.dias), tab, volAbierto, ajAbierto, swap}
+// Las pestañas Rutinas y Plan semanal leen solo lo guardado: nunca ven el borrador.
+let arm = null;
+const COL_VOL = {lo: '#3b6cf0', ok: '#6FD892', hi: '#FF6B6B'};
+function abrirArmador(i, c){
+  c.semanas.forEach(w => { if (w.plan) w.plan = planDe(w.plan)?.id ?? w.plan; });
+  arm = {i, c, P: {}, R: {}, k: 0, dia: null, tab: 'armar', volAbierto: false, ajAbierto: false, swap: null};
+  const sh = semanaCiclo(); if (sh && sh.c.id === c.id) arm.k = sh.i;
+  const p = armPlanSemana(); arm.dia = armOrden().find(d => p?.dias?.[d]) ?? armOrden()[0];
+  edC = {i, c}; // el editor de ciclos actual trabaja sobre el mismo borrador mientras llega la vista nueva
+  return arm;
+}
+function cerrarArmador(){ arm = null; edC = null; }
+// lectores: primero el borrador, después lo guardado
+const aPlan = ref => !ref ? null : arm?.P?.[ref] || planDe(ref);
+const aRut = n => !n ? null : arm?.R?.[n] || rutinas().find(x => x.nombre === n) || null;
+const usadoPlanArm = v => [...(planes?.planes || []), ...Object.values(arm?.P || {})].some(x => x.nombre === v);
+const usadoRutArm = v => rutinas().some(x => x.nombre === v) || !!arm?.R?.[v];
+// copia al primer cambio (copy-on-write)
+function tocarPlan(id){
+  if (!arm.P[id]) { const p = planDe(id); if (!p) return null; arm.P[id] = limpio(p); }
+  return arm.P[id];
+}
+function tocarRut(n){
+  if (!arm.R[n]) { const r = rutinas().find(x => x.nombre === n); if (!r) return null; arm.R[n] = limpio(r); }
+  return arm.R[n];
+}
+// orden de la barra de días: parte el día en que parte el ciclo (igual que planHoy), nunca fijo lunes a domingo
+const armOrden = () => { const ini = diaSem(arm.c.inicio); return [0, 1, 2, 3, 4, 5, 6].map(i => (ini + i) % 7); };
+const armSemana = (k = arm.k) => arm.c.semanas[k] || null;
+const armPlanSemana = (k = arm.k) => aPlan(armSemana(k)?.plan);
+function planNuevoArm(nombre){
+  const id = uid();
+  arm.P[id] = {id, nombre: nombreLibre(nombre || arm.c.nombre || 'Plan', usadoPlanArm), dias: Array(7).fill(null), inicio: diaSem(arm.c.inicio)};
+  return arm.P[id];
+}
+// plan editable de la semana k: si la semana es descanso, crea un plan vacío solo para ella
+function armPlanEditable(k = arm.k){
+  const w = armSemana(k); if (!w) return null;
+  let p = w.plan && tocarPlan(w.plan);
+  if (!p) { p = planNuevoArm(arm.c.nombre); w.plan = p.id; }
+  return p;
+}
+const armRutDia = (d = arm.dia, k = arm.k) => aRut(armPlanSemana(k)?.dias?.[d]);
+// rutina con el ajuste de la semana aplicado (lo que se muestra en grande)
+const armAjustada = (r, k = arm.k) => r ? ajustarRut(r, armSemana(k)?.aj) : null;
+// ---- volumen
+function volSemanaArm(k = arm.k){
+  const w = armSemana(k), p = aPlan(w?.plan), o = {};
+  for (const d of p?.dias || []) { const r = aRut(d); if (!r) continue; for (const [g, v] of Object.entries(volRutina(ajustarRut(r, w.aj)))) o[g] = (o[g] || 0) + v; }
+  return o;
+}
+// músculos para el panel: los con límite primero (en el orden de tus rangos) y después los que suman algo
+function volVivoArm(k = arm.k){
+  const v = volSemanaArm(k), gs = (LIMS?.orden || []).filter(g => LIMS.g[g].con || v[g]);
+  for (const g of Object.keys(v)) if (!gs.includes(g) && v[g]) gs.push(g);
+  return gs.map(g => { const L = LIMS?.g?.[g], st = estadoG(g, v[g] || 0); return {g, v: v[g] || 0, st, min: L?.min ?? null, max: L?.max ?? null, col: COL_VOL[st] || null}; });
+}
+// ---- alcance de un cambio (planes y rutinas son compartidos)
+const rangoSem = ks => { const o = []; for (let j = 0; j < ks.length; j++) { let e = j; while (ks[e + 1] === ks[e] + 1) e++; o.push(e > j + 1 ? 'S' + ks[j] + '–S' + ks[e] : e === j + 1 ? 'S' + ks[j] + ', S' + ks[e] : 'S' + ks[j]); j = e; } return o.join(', '); };
+function alcancePlan(id){
+  const semanas = arm.c.semanas.map((w, k) => w.plan === id ? k + 1 : 0).filter(Boolean);
+  const otros = (ciclos?.ciclos || []).filter(c => c.id !== arm.c.id && c.semanas.some(w => (planDe(w.plan)?.id ?? w.plan) === id)).map(c => c.nombre);
+  return {semanas, ciclos: otros, activo: planes?.activo === id};
+}
+function alcancePlanTxt(id, k = arm.k){
+  if (!id) return '';
+  const a = alcancePlan(id), t = [];
+  if (a.semanas.length > 1 || a.semanas[0] !== k + 1) t.push('Afecta ' + rangoSem(a.semanas));
+  if (a.ciclos.length) t.push('también ' + (a.ciclos.length === 1 ? 'el ciclo ' + a.ciclos[0] : a.ciclos.length + ' ciclos más'));
+  if (a.activo) t.push('también el plan activo');
+  return t.join(' · ');
+}
+function alcanceRut(n){
+  const ps = [...(planes?.planes || []).filter(p => !arm.P[p.id]), ...Object.values(arm.P)].filter(p => p.dias.includes(n));
+  const semanas = arm.c.semanas.map((w, k) => aPlan(w.plan)?.dias?.includes(n) ? k + 1 : 0).filter(Boolean);
+  const enCiclo = new Set(arm.c.semanas.map(w => w.plan));
+  return {semanas, planes: ps.map(p => p.nombre), fuera: ps.filter(p => !enCiclo.has(p.id)).map(p => p.nombre)};
+}
+function alcanceRutTxt(n, k = arm.k){
+  if (!n) return '';
+  const a = alcanceRut(n), t = [];
+  if (a.semanas.length > 1 || a.semanas[0] !== k + 1) t.push('Afecta ' + rangoSem(a.semanas));
+  if (a.fuera.length) t.push('también ' + (a.fuera.length === 1 ? 'el plan ' + a.fuera[0] : a.fuera.length + ' planes fuera del ciclo'));
+  return t.join(' · ');
+}
+// ---- acciones sobre la semana y el plan
+function separarPlan(k = arm.k, desde = false){
+  const w = armSemana(k), p = aPlan(w?.plan); if (!p) return null;
+  const id = uid(), viejo = w.plan;
+  arm.P[id] = {...limpio(p), id, nombre: nombreLibre(p.nombre + ' (S' + (k + 1) + (desde ? '+' : '') + ')', usadoPlanArm)};
+  arm.c.semanas.forEach((x, j) => { if (j === k || (desde && j > k && x.plan === viejo)) x.plan = id; });
+  return arm.P[id];
+}
+function elegirPlanSemana(id, k = arm.k){ const w = armSemana(k); if (w) w.plan = id || null; }
+function asignarDia(d, n, k = arm.k){ const p = armPlanEditable(k); if (p) p.dias[d] = n || null; }
+// mueve la rutina del día d al vecino (dir −1 o +1, en el orden del ciclo) intercambiándolos; devuelve el día nuevo
+function moverDia(d, dir, k = arm.k){
+  const o = armOrden(), pos = o.indexOf(d), q = o[pos + dir];
+  if (q == null) return d;
+  const p = armPlanEditable(k); [p.dias[d], p.dias[q]] = [p.dias[q], p.dias[d]];
+  return q;
+}
+// "Torso A" → "Torso B", "Pierna B" → "Pierna C", si no "… B"; sin chocar con otro nombre
+function nombreB(n){
+  const m = /^(.*\s)([A-Ya-y])$/.exec(n);
+  const base = m ? m[1] + String.fromCharCode(m[2].toUpperCase().charCodeAt(0) + 1) : n + ' B';
+  return nombreLibre(base, usadoRutArm);
+}
+// copia la rutina del día d en el siguiente día de descanso de la semana (en el orden del ciclo).
+// Sin descanso libre devuelve {sinDescanso: true} y no cambia nada; con reemplazar = true la deja en el mismo día.
+function duplicarComoB(d = arm.dia, reemplazar = false, k = arm.k){
+  const n = armPlanSemana(k)?.dias?.[d], r = aRut(n);
+  if (!r) return {error: 'Ese día es descanso: no hay rutina que duplicar.'};
+  const o = armOrden(), pos = o.indexOf(d), p0 = armPlanSemana(k);
+  const destino = reemplazar ? d : [...o.slice(pos + 1), ...o.slice(0, pos)].find(x => !p0.dias[x]);
+  if (destino == null) return {sinDescanso: true};
+  const nn = nombreB(n), p = armPlanEditable(k);
+  arm.R[nn] = {...limpio(r), nombre: nn};
+  p.dias[destino] = nn;
+  return {nombre: nn, dia: destino};
+}
+// copia la rutina del día solo para este día (el plan sigue siendo el de la semana)
+function separarRut(d = arm.dia, k = arm.k){
+  const n = armPlanSemana(k)?.dias?.[d], r = aRut(n); if (!r) return null;
+  const nn = nombreLibre(n + ' (' + (arm.c.nombre || 'ciclo') + ')', usadoRutArm), p = armPlanEditable(k);
+  arm.R[nn] = {...limpio(r), nombre: nn}; p.dias[d] = nn;
+  return nn;
+}
+// ---- editor de rutina: −/+ cambian el valor base (vale para todas las semanas; el ajuste de cada semana se aplica encima)
+const PASO_EJ = {series: [1, 1, 20], reps: [1, 1, 50], rmin: [1, 1, 50], rmax: [1, 1, 50], rir: [1, 0, 6], desc: [15, 0, 600]};
+function pasoEj(n, j, campo, dir){
+  const r = tocarRut(n), e = r?.ejercicios?.[j]; if (!e || !PASO_EJ[campo]) return null;
+  const [s, lo, hi] = PASO_EJ[campo], cl = v => Math.max(lo, Math.min(hi, v));
+  if (campo === 'reps') { const a = num(e.rmin) ?? num(e.rmax) ?? 8, b = num(e.rmax) ?? a; e.rmin = cl(a + dir * s); e.rmax = cl(b + dir * s); }
+  else if (campo === 'rir' && e.rir == null) e.rir = 2;
+  else if (campo === 'desc' && e.desc == null) e.desc = 90;
+  else { e[campo] = cl((num(e[campo]) ?? (campo === 'series' ? 1 : lo)) + dir * s); if (e.rmin != null && e.rmax != null && e.rmin > e.rmax) { if (campo === 'rmin') e.rmax = e.rmin; else e.rmin = e.rmax; } }
+  return e;
+}
+function cambiarEj(n, j, ej){ const e = tocarRut(n)?.ejercicios?.[j]; if (!e || !ej) return null; e.ej = ej; e.carga = null; return e; }
+function moverEj(n, j, dir){ const es = tocarRut(n)?.ejercicios, q = j + dir; if (!es || q < 0 || q >= es.length) return j; [es[j], es[q]] = [es[q], es[j]]; return q; }
+function quitarEj(n, j){ const es = tocarRut(n)?.ejercicios; if (es) es.splice(j, 1); }
+function agregarEj(n, ej){
+  const es = tocarRut(n)?.ejercicios; if (!es || !ej) return null; const u = es[es.length - 1];
+  es.push({ej, series: 3, rmin: u?.rmin ?? 8, rmax: u?.rmax ?? 12, carga: null, rir: u?.rir ?? 2, desc: u?.desc ?? 90, tec: null, nota: null});
+  return es.length - 1;
+}
+// ---- equivalentes para el swap: mismo músculo principal y reparto parecido (coseno), con equipo disponible en el gym
+function equivalentes(ej, gym, cuantos = 3){
+  const a = musculosDe(ej); if (!a.length) return [];
+  const va = Object.fromEntries(a), prin = a.reduce((x, y) => y[1] > x[1] ? y : x)[0], na = Math.hypot(...a.map(x => x[1]));
+  const out = [];
+  for (const x of conf?.ejercicios || []) {
+    if (normEj(x) === normEj(ej) || (gym && faltaEquipo(x, gym))) continue;
+    const b = musculosDe(x); if (!b.length) continue;
+    if (b.reduce((p, q) => q[1] > p[1] ? q : p)[0] !== prin) continue;
+    const s = b.reduce((t, [g, f]) => t + f * (va[g] || 0), 0) / (na * Math.hypot(...b.map(y => y[1])));
+    out.push([x, s]);
+  }
+  return out.sort((p, q) => q[1] - p[1]).slice(0, cuantos).map(x => x[0]);
+}
+// ---- vista previa del mesociclo: una fila por semana
+function previaCiclo(){
+  const filas = arm.c.semanas.map((w, k) => {
+    const p = aPlan(w.plan); let series = 0, rs = 0, rn = 0, dias = 0;
+    for (const d of p?.dias || []) { const r = aRut(d); if (!r) continue; dias++; for (const e of ajustarRut(r, w.aj).ejercicios) { const n = num(e.series) || 0; series += n; if (e.rir != null) { rs += e.rir * n; rn += n; } } }
+    const vol = Object.values(volSemanaArm(k)).reduce((a, b) => a + b, 0);
+    return {k, aj: w.aj || 'normal', plan: p?.nombre || null, dias, series, vol, rir: rn ? rs / rn : null};
+  });
+  const b = filas[0]?.vol || 0;
+  filas.forEach(f => f.delta = b ? (f.vol - b) / b : null);
+  return filas;
+}
+// ---- cambios pendientes (lo que de verdad difiere de lo guardado)
+function cambiosArm(){
+  const rut = Object.entries(arm.R).filter(([n, r]) => { const o = rutinas().find(x => x.nombre === n); return !o || JSON.stringify(o) !== JSON.stringify(r); }).map(x => x[1]);
+  const pla = Object.values(arm.P).filter(p => { const o = planes?.planes?.find(x => x.id === p.id); return !o || JSON.stringify(o) !== JSON.stringify(p); });
+  const o = ciclos?.ciclos?.find(x => x.id === arm.c.id), cic = !o || JSON.stringify(o) !== JSON.stringify(arm.c);
+  return {rutinas: rut, planes: pla, ciclo: cic, n: rut.length + pla.length + (cic ? 1 : 0)};
+}
+// ---- guardar: valida todo primero y después escribe rutinas → planes → ciclo.
+// Si algo falla a mitad, quedan a lo más rutinas o planes sin usar, nunca un ciclo que apunta a algo que no existe.
+// Cada copia se mezcla por nombre o id sobre la lista actual, para no pisar lo que llegó de otro dispositivo.
+async function guardarArmador(){
+  const c = arm.c; c.nombre = c.nombre.trim();
+  const ch = cambiosArm();
+  const otro = (ciclos?.ciclos || []).find(x => x.id !== c.id && c.inicio <= finCiclo(x) && finCiclo(c) >= x.inicio);
+  const vacia = ch.rutinas.find(r => !r.ejercicios.length);
+  const err = !c.nombre ? 'Ponle un nombre al ciclo.' : !/^\d{4}-\d{2}-\d{2}$/.test(c.inicio) ? 'Elige la fecha en que parte.'
+    : otro ? 'Se cruza con el ciclo ' + otro.nombre + ' (' + fechaTxt(otro.inicio) + ' al ' + fechaTxt(finCiclo(otro)) + '). Cambia la fecha o las semanas.'
+    : vacia ? 'La rutina ' + vacia.nombre + ' quedó sin ejercicios.' : '';
+  if (err) return {ok: false, error: err};
+  for (const r of ch.rutinas) for (const e of r.ejercicios) { if (!(num(e.series) > 0)) e.series = 1; if (e.rmin != null && e.rmax != null && e.rmin > e.rmax) [e.rmin, e.rmax] = [e.rmax, e.rmin]; }
+  try {
+    if (ch.rutinas.length) {
+      if (!conf) conf = {version: 1, actualizado: hoy(), rutinas: [], ejercicios: [], lugares: ['Gym trabajo', 'Gym casa', 'Otro'], tipos: ['Efectiva', 'Calentamiento', 'Dropset', 'Al fallo']};
+      for (const r of ch.rutinas) { const j = conf.rutinas.findIndex(x => x.nombre === r.nombre); if (j >= 0) conf.rutinas[j] = limpio(r); else conf.rutinas.push(limpio(r)); }
+      await guardarConf();
+    }
+    if (ch.planes.length) {
+      if (!planes) planes = {planes: [], activo: null};
+      for (const p of ch.planes) { const j = planes.planes.findIndex(x => x.id === p.id); if (j >= 0) planes.planes[j] = limpio(p); else planes.planes.push(limpio(p)); }
+      if (!planes.activo) planes.activo = ch.planes[0].id;
+      await guardarPlanes();
+    }
+    if (!ciclos) ciclos = {ciclos: []};
+    const j = ciclos.ciclos.findIndex(x => x.id === c.id); if (j >= 0) ciclos.ciclos[j] = limpio(c); else ciclos.ciclos.push(limpio(c));
+    await guardarCiclos();
+    { const n = new Date(), m = (+c.inicio.slice(0, 4) - n.getFullYear()) * 12 + (+c.inicio.slice(5, 7) - 1) - (n.getMonth() - 1); mesVer = Math.floor(m / 12) * 12; }
+  } catch (e) { return {ok: false, error: 'No se pudo guardar: ' + (e?.message || e)}; }
+  const nom = c.nombre; cerrarArmador();
+  return {ok: true, nombre: nom, rutinas: ch.rutinas.length, planes: ch.planes.length};
+}
 // ---- vista de ciclos
 const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 function ventanaAnio(){
@@ -1163,7 +1380,7 @@ function vEditorCiclo(){
 }
 function accionCiclos(a, d, i){
   switch (a) {
-    case 'irCiclos': msg = ''; view = 'plan'; pTab = 'ciclos'; LS.set('gymreg.pTab', pTab); edC = null; render(); scrollTo(0, 0); return true;
+    case 'irCiclos': msg = ''; view = 'plan'; pTab = 'ciclos'; LS.set('gymreg.pTab', pTab); cerrarArmador(); render(); scrollTo(0, 0); return true;
     case 'ciHoy': { const c = ciclos.ciclos.find(x => x.id === d.v); if (!c) return true;
       const viejo = c.inicio; c.inicio = hoy();
       const otro = ciclos.ciclos.find(x => x.id !== c.id && c.inicio <= finCiclo(x) && finCiclo(c) >= x.inicio);
@@ -1174,26 +1391,21 @@ function accionCiclos(a, d, i){
         const rh = rutinaDeHoy() || siguienteRut(planHoy());
         if (rh && !draft) { view = 'entrenar'; empezar(rh); verEditor(); return; }
         msg = txt; render(); scrollTo(0, 0); }); return true; }
-    case 'ciVol': { const c = ciclos.ciclos[i]; const sh = semanaCiclo(); volC = {id: c.id, k: sh?.c === c ? sh.i : 0}; edC = null; msg = ''; view = 'plan'; pTab = 'ciclos'; LS.set('gymreg.pTab', pTab); render(); scrollTo(0, 0); return true; }
+    case 'ciVol': { const c = ciclos.ciclos[i]; const sh = semanaCiclo(); volC = {id: c.id, k: sh?.c === c ? sh.i : 0}; cerrarArmador(); msg = ''; view = 'plan'; pTab = 'ciclos'; LS.set('gymreg.pTab', pTab); render(); scrollTo(0, 0); return true; }
     case 'ciVolSem': volC.k = i; { const y = scrollY; render(); scrollTo(0, y); } return true;
     case 'ciVolSalir': volC = null; render(); scrollTo(0, 0); return true;
     case 'ciAnio': mesVer += +d.d; render(); return true;
-    case 'ciNuevo': msg = ''; edC = {i: -1, c: nuevoCiclo()}; render(); scrollTo(0, 0); return true;
-    case 'ciEditar': msg = ''; edC = {i, c: limpio(ciclos.ciclos[i])}; edC.c.semanas.forEach(w => { if (w.plan) w.plan = planDe(w.plan)?.id ?? w.plan; }); render(); scrollTo(0, 0); return true;
-    case 'ciDup': { const c = limpio(ciclos.ciclos[i]); c.id = uid(); c.nombre += ' (copia)'; c.inicio = proximoInicio(); edC = {i: -1, c}; msg = 'Revisa la fecha de la copia y aprieta Guardar.'; render(); scrollTo(0, 0); return true; }
+    case 'ciNuevo': msg = ''; abrirArmador(-1, nuevoCiclo()); render(); scrollTo(0, 0); return true;
+    case 'ciEditar': msg = ''; abrirArmador(i, limpio(ciclos.ciclos[i])); render(); scrollTo(0, 0); return true;
+    case 'ciDup': { const c = limpio(ciclos.ciclos[i]); c.id = uid(); c.nombre += ' (copia)'; c.inicio = proximoInicio(); abrirArmador(-1, c); msg = 'Revisa la fecha de la copia y aprieta Guardar.'; render(); scrollTo(0, 0); return true; }
     case 'ciBorrar': preguntar('¿Borrar el ciclo ' + ciclos.ciclos[i].nombre + '? Tus planes, rutinas y sesiones no se borran.', 'Borrar', async () => { ciclos.ciclos.splice(i, 1); await guardarCiclos(); render(); }); return true;
-    case 'ciCancelar': edC = null; msg = ''; render(); scrollTo(0, 0); return true;
+    case 'ciCancelar': cerrarArmador(); msg = ''; render(); scrollTo(0, 0); return true;
     case 'ciGuardar': (async () => {
-      const c = edC.c; c.nombre = c.nombre.trim();
-      const otro = (ciclos?.ciclos || []).find(x => x.id !== c.id && c.inicio <= finCiclo(x) && finCiclo(c) >= x.inicio);
-      const err = !c.nombre ? 'Ponle un nombre al ciclo.' : !/^\d{4}-\d{2}-\d{2}$/.test(c.inicio) ? 'Elige la fecha en que parte.' : otro ? 'Se cruza con el ciclo ' + otro.nombre + ' (' + fechaTxt(otro.inicio) + ' al ' + fechaTxt(finCiclo(otro)) + '). Cambia la fecha o las semanas.' : '';
-      if (err) { msg = err; render(); scrollTo(0, 0); return; }
-      if (!ciclos) ciclos = {ciclos: []};
-      const j = ciclos.ciclos.findIndex(x => x.id === c.id); if (j >= 0) ciclos.ciclos[j] = c; else ciclos.ciclos.push(c);
-      await guardarCiclos(); { const n = new Date(), m = (+c.inicio.slice(0, 4) - n.getFullYear()) * 12 + (+c.inicio.slice(5, 7) - 1) - (n.getMonth() - 1); mesVer = Math.floor(m / 12) * 12; }
-      msg = 'Ciclo ' + c.nombre + ' guardado.'; edC = null; render(); scrollTo(0, 0);
+      const r = await guardarArmador();
+      msg = r.ok ? 'Ciclo ' + r.nombre + ' guardado.' + (r.rutinas || r.planes ? ' También guardé ' + [r.rutinas ? r.rutinas + ' rutina' + (r.rutinas === 1 ? '' : 's') : '', r.planes ? r.planes + ' plan' + (r.planes === 1 ? '' : 'es') : ''].filter(Boolean).join(' y ') + '.' : '') : r.error;
+      render(); scrollTo(0, 0);
     })(); return true;
-    case 'bCargarCic': { const b = CIC_PRE[i]; edC = {i: -1, c: nuevoCiclo(b)}; pTab = 'ciclos'; LS.set('gymreg.pTab', pTab); msg = 'Revisa la fecha y el plan de cada semana, y aprieta Guardar ciclo.'; render(); scrollTo(0, 0); return true; }
+    case 'bCargarCic': { const b = CIC_PRE[i]; abrirArmador(-1, nuevoCiclo(b)); pTab = 'ciclos'; LS.set('gymreg.pTab', pTab); msg = 'Revisa la fecha y el plan de cada semana, y aprieta Guardar ciclo.'; render(); scrollTo(0, 0); return true; }
   }
   return false;
 }
@@ -1210,6 +1422,7 @@ document.addEventListener('change', ev => {
   else if (t.dataset.cplan != null) c.semanas[+t.dataset.cplan].plan = t.value || null;
   else if (t.dataset.caj != null) c.semanas[+t.dataset.caj].aj = t.value;
   else return;
+  if (arm && arm.k >= c.semanas.length) arm.k = c.semanas.length - 1;
   const y = scrollY; render(); scrollTo(0, y);
 });
 // avance del ciclo en Entrenar
@@ -1330,7 +1543,7 @@ async function cargarCicloBib(c){
   await guardarPlanes();
   const nc = nuevoCiclo({nombre: c.nombre, fase: c.fase, aj: c.semanas.map(w => w.aj)});
   nc.semanas.forEach((w, k) => w.plan = c.semanas[k].plan == null ? null : ids[c.semanas[k].plan]);
-  edC = {i: -1, c: nc}; view = 'plan'; pTab = 'ciclos'; LS.set('gymreg.pTab', pTab);
+  abrirArmador(-1, nc); view = 'plan'; pTab = 'ciclos'; LS.set('gymreg.pTab', pTab);
   msg = 'Agregué sus planes y rutinas. Revisa la fecha en que parte y aprieta Guardar ciclo.'; render(); scrollTo(0, 0);
 }
 function accionCompartir(a, d, i){
