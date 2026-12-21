@@ -2246,7 +2246,7 @@ async function ajustesBase(){
   return {
     nombre: c['Nombre'] || '', sexo: /^muj|^fem/i.test(String(c['Sexo'] || '')) ? 'Mujer' : 'Hombre', nacimiento: c['Fecha de nacimiento'] || '', altura: num(c['Altura (cm)']),
     pesoInicial: num(c['Peso inicial (kg)']), actividad: num(c['Factor de actividad']) ?? 1.2, ajuste: num(c['Ajuste diario (kcal)']) ?? 0,
-    protKg: num(c['Proteína (g por kg)']) ?? 1.8, grasaKg: num(c['Grasa (g por kg)']) ?? 0.8,
+    protKg: num(c['Proteína (g por kg)']) ?? 1.8, grasaKg: num(c['Grasa (g por kg)']) ?? 0.8, carbKg: num(c['Carbohidratos (g por kg)']),
     agua: num(c['Agua diaria (ml)']) ?? 2000, sueno: num(c['Horas de sueño objetivo']) ?? 8, pasos: null,
     limites, rmFormula: rm.formula || c['Fórmula de 1RM'] || 'Brzycki', rmRepsMax: num(rm.repsMax ?? c['Reps máximas para estimar 1RM']) ?? 12,
     repsMin: cr.repsMin ?? 6, repsMax: cr.repsMax ?? 20, rirMax: cr.rirMax ?? 3, deExcel: true
@@ -2264,7 +2264,13 @@ function calcMetas(a, peso){
   }
   m.p = a.protKg != null ? a.protKg * peso : null;
   m.g = a.grasaKg != null ? a.grasaKg * peso : null;
-  if (m.kcal != null) m.c = Math.max(0, (m.kcal - 4 * (m.p || 0) - 9 * (m.g || 0)) / 4);
+  m.c = a.carbKg != null ? a.carbKg * peso : null;
+  // el macro que quede vacío se lleva las calorías que sobran (carbos por defecto)
+  if (m.kcal != null) {
+    if (m.c == null) m.c = Math.max(0, (m.kcal - 4 * (m.p || 0) - 9 * (m.g || 0)) / 4);
+    else if (m.g == null) m.g = Math.max(0, (m.kcal - 4 * (m.p || 0) - 4 * m.c) / 9);
+  }
+  m.resto = a.carbKg == null ? 'c' : a.grasaKg == null ? 'g' : null;
   return m;
 }
 const ajustesVivos = () => ajustes || null;
@@ -2277,7 +2283,7 @@ function aplicarAjustes(d){
   if (!d || !ajustes) return d;
   const m = calcMetas(ajustes, pesoActual());
   d.config = {...(d.config || {}), 'Nombre': ajustes.nombre || d.config?.['Nombre'], 'Sexo': ajustes.sexo, 'Fecha de nacimiento': ajustes.nacimiento, 'Altura (cm)': ajustes.altura,
-    'Factor de actividad': ajustes.actividad, 'Ajuste diario (kcal)': ajustes.ajuste, 'Proteína (g por kg)': ajustes.protKg, 'Grasa (g por kg)': ajustes.grasaKg,
+    'Factor de actividad': ajustes.actividad, 'Ajuste diario (kcal)': ajustes.ajuste, 'Proteína (g por kg)': ajustes.protKg, 'Grasa (g por kg)': ajustes.grasaKg, 'Carbohidratos (g por kg)': ajustes.carbKg,
     'Agua diaria (ml)': ajustes.agua, 'Horas de sueño objetivo': ajustes.sueno, 'Fórmula de 1RM': ajustes.rmFormula, 'Reps máximas para estimar 1RM': ajustes.rmRepsMax};
   if (m.peso) d.config['Peso actual (kg)'] = m.peso;
   if (m.kcal != null) Object.assign(d.config, {'Gasto basal (kcal)': m.basal, 'Gasto diario (kcal)': m.kcal - (ajustes.ajuste || 0), 'Meta de calorías (kcal)': m.kcal, 'Meta de proteína (g)': m.p, 'Meta de grasa (g)': m.g, 'Meta de carbohidratos (g)': m.c});
@@ -2302,8 +2308,8 @@ function vAjustes(){
     + `<div class="rg">${inp('altura', 'Altura (cm)')}<label class="rc" style="grid-column:span 2"><span>Fecha de nacimiento</span><input class="t" type="date" data-aj="nacimiento" value="${esc(a.nacimiento || '')}"></label></div>`
     + (listaPesajes().some(p => p.peso != null) ? `<p class="small mut" style="margin:8px 0 0">Tu peso se toma solo de tu último pesaje: <b>${f1(pesoActual())} kg</b>.</p>` : `<div class="rg">${inp('pesoInicial', 'Tu peso (kg)')}</div><p class="small mut" style="margin:6px 0 0">Cuando anotes un pesaje en Registros, la app usa ese.</p>`) + `</div>`;
   h += `<div class="card"><h3 style="font-size:20px">Comida</h3><label class="f">Actividad del día a día</label><div class="chips">${FACTORES.map(([v, t]) => `<button class="chip small" data-a="ajAct" data-v="${v}" aria-pressed="${a.actividad === v}">${t} ×${String(v).replace('.', ',')}</button>`).join('')}</div>`
-    + `<div class="rg">${inp('ajuste', 'Ajuste kcal/día', 'text')}${inp('protKg', 'Proteína g/kg')}${inp('grasaKg', 'Grasa g/kg')}</div>`
-    + `<p class="small mut" style="margin:6px 0 0">Ajuste: negativo para bajar (por ejemplo −300), positivo para subir.</p><div id="ajMetas"></div></div>`;
+    + `<div class="rg">${inp('ajuste', 'Ajuste kcal/día', 'text')}${inp('protKg', 'Proteína g/kg')}${inp('grasaKg', 'Grasa g/kg')}${inp('carbKg', 'Carbos g/kg', null, 'placeholder="Lo que sobra"')}</div>`
+    + `<p class="small mut" style="margin:6px 0 0">Ajuste: negativo para bajar (por ejemplo −300), positivo para subir. Carbos vacío: se lleva las calorías que sobran. Si lo llenas y dejas grasa vacía, la grasa se lleva lo que sobra.</p><div id="ajMetas"></div></div>`;
   h += `<div class="card"><h3 style="font-size:20px">Agua, sueño y pasos</h3><div class="rg">${inp('agua', 'Agua (ml/día)', 'numeric')}${inp('sueno', 'Sueño (h)')}${inp('pasos', 'Pasos/día', 'numeric', 'placeholder="sin meta"')}</div></div>`;
   h += `<div class="card"><h3 style="font-size:20px">Series por músculo a la semana</h3><p class="small mut" style="margin:4px 0 8px">Tu rango de series ponderadas. Marca “Con límite” en los músculos que quieres vigilar: esos se pintan azul, verde o rojo en el mapa.</p>`
     + `<div class="row" style="margin-bottom:8px"><span class="small">A todos:</span><input class="t" id="ajTodosMin" inputmode="numeric" placeholder="mín." style="width:76px"><input class="t" id="ajTodosMax" inputmode="numeric" placeholder="máx." style="width:76px"><button class="btn alt" data-a="ajTodos" style="min-height:44px">Aplicar</button></div>`
@@ -2359,7 +2365,7 @@ function pintarAjMetas(){
   const pp = listaPesajes().find(p => p.peso != null)?.peso;
   const m = calcMetas(ajTmp, pp ?? ajTmp.pesoInicial ?? pesoActual());
   el.innerHTML = m.kcal == null ? '<p class="small mut">Faltan tu peso, altura o fecha de nacimiento para calcular tus metas.</p>'
-    : `<div class="sum" style="margin:12px 0 0;grid-template-columns:repeat(2,minmax(0,1fr))"><div><div class="num">${n0(m.kcal)}</div><div class="mut small">kcal al día</div></div><div><div class="num">${n0(m.p)} g</div><div class="mut small">proteína</div></div><div><div class="num">${n0(m.c)} g</div><div class="mut small">carbohidratos</div></div><div><div class="num">${n0(m.g)} g</div><div class="mut small">grasa</div></div></div><p class="small mut" style="margin:6px 0 0">Gasto basal ${n0(m.basal)} kcal × ${String(ajTmp.actividad).replace('.', ',')} ${ajTmp.ajuste ? (ajTmp.ajuste > 0 ? '+ ' : '− ') + n0(Math.abs(ajTmp.ajuste)) : ''} · con ${f1(m.peso)} kg y ${m.edad} años. Los carbohidratos son lo que queda de calorías.</p>`;
+    : `<div class="sum" style="margin:12px 0 0;grid-template-columns:repeat(2,minmax(0,1fr))"><div><div class="num">${n0(m.kcal)}</div><div class="mut small">kcal al día</div></div><div><div class="num">${n0(m.p)} g</div><div class="mut small">proteína</div></div><div><div class="num">${n0(m.c)} g</div><div class="mut small">carbohidratos</div></div><div><div class="num">${n0(m.g)} g</div><div class="mut small">grasa</div></div></div><p class="small mut" style="margin:6px 0 0">Gasto basal ${n0(m.basal)} kcal × ${String(ajTmp.actividad).replace('.', ',')} ${ajTmp.ajuste ? (ajTmp.ajuste > 0 ? '+ ' : '− ') + n0(Math.abs(ajTmp.ajuste)) : ''} · con ${f1(m.peso)} kg y ${m.edad} años. ${m.resto === 'c' ? 'Los carbohidratos son lo que queda de calorías.' : m.resto === 'g' ? 'La grasa es lo que queda de calorías.' : (() => { const t = 4 * (m.p || 0) + 4 * (m.c || 0) + 9 * (m.g || 0), d = t - m.kcal; return 'Con los tres macros fijos suman ' + n0(t) + ' kcal' + (Math.abs(d) >= 1 ? ' (' + (d > 0 ? '+' : '−') + n0(Math.abs(d)) + ' vs. tu meta)' : '') + '.'; })()}</p>`;
 }
 // ---------- conectar con mi servidor (opcional): copia los datos a un servidor propio para usarlos con Claude
 let nubeMsg = '', nubeOcupado = false;
