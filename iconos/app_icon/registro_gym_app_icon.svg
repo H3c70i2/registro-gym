@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#5A2A12"/>
+      <stop offset="100%" stop-color="#1A110D"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <g transform="translate(512,512) scale(1.0)">
+    <!-- Llama / Brasa -->
+    <path d="M0 -240 C 35 -180, 95 -140, 95 -75 C 95 -15, 50 20, 0 20 C -50 20, -95 -15, -95 -75 C -95 -115, -70 -150, -45 -170 C -40 -140, -20 -125, -10 -125 C -25 -165, -15 -210, 0 -240 Z" fill="#FF7A2F"/>
+    <path d="M0 -130 C 18 -100, 42 -78, 42 -42 C 42 -12, 22 6, 0 6 C -22 6, -42 -12, -42 -42 C -42 -72, -22 -100, 0 -130 Z" fill="#F6ECE4"/>
+    <!-- Mancuerna -->
+    <rect x="-150" y="72" width="300" height="44" rx="18" fill="#F6ECE4"/>
+    <rect x="-245" y="-8" width="68" height="204" rx="22" fill="#FF7A2F"/>
+    <rect x="177" y="-8" width="68" height="204" rx="22" fill="#FF7A2F"/>
+    <rect x="-295" y="28" width="42" height="132" rx="16" fill="#F6ECE4"/>
+    <rect x="253" y="28" width="42" height="132" rx="16" fill="#F6ECE4"/>
+    <rect x="-325" y="64" width="24" height="60" rx="10" fill="#FF7A2F"/>
+    <rect x="301" y="64" width="24" height="60" rx="10" fill="#FF7A2F"/>
+  </g>
+</svg>
