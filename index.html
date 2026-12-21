@@ -529,6 +529,7 @@ function tarjetaEntrenoHoy(D){
     + `<button class="link" data-a="hoyProg" style="padding-left:0;margin-top:6px">Ver la semana en Progreso →</button></section>`;
 }
 function vHoy(){
+  asegurarAlim();
   const f = hoy(), D = datosDeDia(f), m = metas();
   const sumC = (rs, k) => rs.reduce((a, r) => a + (num(campo(r, k)) || 0), 0);
   const agua = sumC(D.de('agua'), 'Cantidad (ml)');
@@ -1863,6 +1864,7 @@ function vDiario(){
   if (forma) return vForma();
   let h = `<h2 style="font-size:26px">Registros</h2>`;
   if (dMsg) h += `<div class="card note">${esc(dMsg)}</div>`;
+  asegurarAlim();
   const a = aguaHoy();
   const ch = comidaHoy();
   h += `<p class="mut small">Hoy en la app: <b>${a} ml</b> de agua${ch.k ? ` · <b>${ch.k} kcal</b> y <b>${ch.p} g</b> de proteína` : ''}${usaExcel() ? '. Todo lo que guardes aquí queda en la Bandeja y se pasa al Excel con Importar sesiones.' : '.'}</p>`;
@@ -1963,6 +1965,13 @@ function cargarAlim(){
   if (alim || !db) return Promise.resolve();
   if (!alimPromesa) alimPromesa = cargarAlim2().finally(() => { alimPromesa = null; });
   return alimPromesa;
+}
+// Hoy y Registros calculan las calorías con la base de alimentos: la cargan una vez si hay comidas que la necesitan
+let alimPedida = false;
+function asegurarAlim(){
+  if (alim || alimPedida || !db || !listaDiario().some(r => r.forma === 'comida' && !r.macros)) return;
+  alimPedida = true;
+  cargarAlim().then(() => { if (alim && (view === 'hoy' || (view === 'diario' && !forma))) render(); });
 }
 async function cargarAlim2(){
   alimCargando = true;
