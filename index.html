@@ -203,6 +203,7 @@ header{background:transparent;color:var(--ink);padding:18px 16px 0}
 nav#nav{position:fixed;z-index:8;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:calc(100% - 28px);max-width:480px;margin:0;gap:4px;padding:6px;border-radius:999px;
  background:var(--navbg);border:1px solid var(--line);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);box-shadow:0 12px 30px rgba(0,0,0,.45)}
 nav#nav button{border:0;border-radius:999px;color:var(--mut);opacity:1;padding:0 2px;min-height:48px;font-size:13px;letter-spacing:-.01em}
+nav#nav:has(button:nth-child(6):not([hidden])) button{font-size:12px;letter-spacing:-.02em}
 nav#nav button[aria-current=true]{background:var(--grad);color:var(--acctxt);box-shadow:var(--glow)}
 body:has(#foot:not([hidden])) nav#nav{bottom:calc(96px + env(safe-area-inset-bottom))}
 body:has(#foot:not([hidden])){padding-bottom:200px}
@@ -241,12 +242,34 @@ select.t option{background:var(--dlgcard);color:var(--ink)}
 .dlg .card{background:var(--dlgcard);border-radius:28px 28px 0 0}
 pre{background:rgba(0,0,0,.3)}
 :focus-visible{outline-color:var(--red)}
+/* Hoy */
+.hLab{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.hTop{display:flex;align-items:center;gap:16px}.hTop svg{flex:none}.hTop text{font-family:inherit}
+.hVerde{color:#6fd892;font-weight:600}:root[data-modo=claro] .hVerde{color:#1f8a47}.hRojo{color:#ff6b6b;font-weight:600}
+.hEnt h2{font-size:25px;margin:4px 0 10px}.hOk{font-size:12px;font-weight:700;color:#1a110d;background:#6fd892;border-radius:999px;padding:3px 10px;flex:none}
+.hTri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.hTri div{background:var(--field);border-radius:14px;padding:10px}.hTri b{display:block;font-size:22px;line-height:1.2}.hTri span{font-size:12px;color:var(--mut)}
+.hRec{display:flex;align-items:center;gap:10px;margin-top:10px;background:rgba(111,216,146,.14);border-radius:14px;padding:10px 12px;font-size:14px}.hRec svg{flex:none}
+.hBar{position:relative;height:7px;border-radius:99px;background:var(--line);overflow:hidden;margin:4px 0}.hBar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--acc)}.hBar i.sem{opacity:.35}
+.hMus{display:flex;align-items:center;gap:8px;font-size:13px;margin:2px 0}.hMus>span:first-child{width:88px;flex:none}.hMus .hBar{flex:1;margin:0}.hMus>span:last-child{width:52px;text-align:right;flex:none}
+.hSec{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:20px 2px 8px}
+.hDos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hDos .card{margin:0}
+.hMini{display:flex;flex-direction:column;gap:4px;text-align:start;color:var(--ink);font:inherit;min-height:132px}.hTit{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.hNum{font-size:25px;font-weight:700;line-height:1.2}.hNum small{font-size:13px;color:var(--mut);font-weight:500}
+.hVacia{border-style:dashed}.hMas{margin-top:auto;color:var(--acc);font-weight:700;font-size:14px}
+.hNut{display:flex;gap:14px;align-items:center}.hNut>div:first-child{flex:1;display:flex;flex-direction:column}.hMac{flex:1.3;display:flex;flex-direction:column;gap:4px;font-size:12px}
+.hFila{display:flex;justify-content:space-between;align-items:center;gap:8px}.hFila svg{vertical-align:-4px}.hLinea{height:1px;background:var(--line);margin:12px 0}
+.hAgua{flex:1;padding:0 8px;font-size:15px}.hTom{background:rgba(111,216,146,.18);border-color:rgba(111,216,146,.5)}
+.hMol{display:flex;align-items:center;gap:10px;margin:10px 0 0;background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.3)}
+.hAtajos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.hAtajos .card{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;min-height:76px;color:var(--ink);font:inherit;font-size:12px;font-weight:600}
+.hIco{width:34px;height:34px;border-radius:11px;background:var(--acc-soft);color:var(--acc);display:flex;align-items:center;justify-content:center}
+.hTl{padding:4px 16px}.hTl div{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.hTl div:last-child{border:0}.hTl div>span:first-child{width:44px;flex:none;font-variant-numeric:tabular-nums}.hTl i{width:8px;height:8px;border-radius:99px;background:var(--acc);margin-top:7px;flex:none}
 </style>
 </head>
 <body>
 <header>
   <div class="top"><h1>Registro gym</h1><span class="pill" id="sync">Cargando…</span><button class="pill" id="btnFb" aria-label="Enviar comentario" style="border:0;color:#fff;min-height:32px">💬</button></div>
   <nav id="nav">
+    <button data-v="hoy">Hoy</button>
     <button data-v="entrenar">Entrenar</button>
     <button data-v="bandeja">Bandeja</button>
     <button data-v="progreso">Progreso</button>
@@ -290,7 +313,7 @@ let pesajes = new Map();             // id -> pesaje de la báscula
 let diario = new Map();              // id -> registro de agua, suplemento, cardio, sueño, molestia o foto
 let pend = LS.get('gymreg.pend') || {};   // sesiones que no se pudieron subir aún
 let draft = LS.get('gymreg.draft');
-let view = 'entrenar', sel = null, paso = 'series', timer = null, msg = '';
+let view = draft ? 'entrenar' : 'hoy', sel = null, paso = 'series', timer = null, msg = '';
 let lugar = LS.get('gymreg.lugar') || '';
 let persistente = null;
 const diasSinRespaldo = () => { const t = LS.get('gymreg.respaldo'); return t ? Math.floor((Date.now() - t) / 86400000) : null; };
@@ -398,6 +421,7 @@ function render(){
   const m = $('#main');
   document.querySelector('#nav [data-v=bandeja]').hidden = !usaExcel();
   if (view === 'bienvenida') { m.innerHTML = vBienvenida(); pie(); return; }
+  if (view === 'hoy') { m.innerHTML = vHoy(); pie(); return; }
   if (view === 'progreso') { vProgreso(m); pie(); return; }
   if (view === 'bascula') m.innerHTML = vBascula();
   else if (view === 'diario') m.innerHTML = vDiario();
@@ -448,6 +472,158 @@ function vInicio(){
   h += fx.lista.map(r => { const t = fx.info.get(r); return `<button class="card rut" data-a="empezar" data-v="${esc(r.nombre)}"><h2>${esc(r.nombre)}</h2>${t.tags.length ? `<div class="tagsG">${[...fx.sel, ...t.tags.filter(g => !fx.sel.includes(g))].slice(0, Math.max(4, fx.sel.length)).map(g => `<span${fx.sel.includes(g) ? ' class="on"' : ''}>${esc(g)}</span>`).join('')}</div>` : ''}${avisoEquipo(r, lugar)}${hs[r.nombre] ? `<div class="small" style="color:var(--ok);font-weight:600;margin:-2px 0 4px">✓ Hecha esta semana (${hs[r.nombre].map(nomDia).join(', ')})</div>` : ''}<div class="ejsG">${r.ejercicios.length} ejercicios · ${r.ejercicios.reduce((a, e) => a + (num(e.series) || 0), 0)} series<br>${r.ejercicios.map(e => esc(e.ej)).join(' · ')}</div></button>`; }).join('');
   h += `<button class="btn alt big" data-a="empezar" data-v="">Sesión libre (sin rutina)</button>`;
   return h;
+}
+
+// ---------- Hoy: un vistazo de todo lo anotado hoy, con atajos para anotar
+const ATAJOS = [['comida','Comida','M4 3v8a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3M6 13v8M15 3c-2 2-2 7 0 9v9M15 12h3'],['agua','Agua','M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z'],['bascula','Pesaje','M4 5h16v14H4zM9 10l3 3 3-3'],['sueno','Sueño','M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z'],['pasos','Pasos','M7 17c-2 0-3-2-3-5s1-6 3-6 3 3 3 6-1 5-3 5zM17 21c-2 0-3-2-3-5s1-6 3-6 3 3 3 6-1 5-3 5z'],['cardio','Cardio','M3 12h4l3-7 4 14 3-7h4'],['supl','Suplem.','M8 3h8v4H8zM7 7h10v14H7zM10 12h4M12 10v4'],['foto','Foto','M4 7h4l2-3h4l2 3h4v13H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z']];
+const icoHoy = (d, c) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c || 'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const ICO = Object.fromEntries(ATAJOS.map(a => [a[0], a[2]]));
+const barraHoy = (v, meta, col) => `<div class="hBar"><i style="width:${Math.min(100, meta ? v / meta * 100 : 0)}%${col ? ';background:' + col : ''}"></i></div>`;
+const hmTxt = v => { const t = Math.round(v * 60); return Math.floor(t / 60) + ' h ' + pad(t % 60); };
+const e1rm = (p, r) => p && r ? p * (1 + r / 30) : 0;
+// todo lo de un día, ya ordenado por hora
+function datosDeDia(f){
+  const ses = listaBandeja().filter(s => s.fecha === f), pes = listaPesajes().filter(p => p.fecha === f), dia = listaDiario().filter(r => r.fecha === f);
+  return {ses, pes, dia, de: k => dia.filter(r => r.forma === k)};
+}
+function rachaDias(){
+  const fs = new Set(); for (const r of todosReg()) if (r.fecha) fs.add(r.fecha);
+  let n = 0, k = fs.has(hoy()) ? 0 : 1;
+  while (fs.has(diaMenos(k))) { n++; k++; }
+  return n;
+}
+// récords de hoy: mejor 1RM estimado de cada ejercicio frente a todas tus sesiones anteriores
+function recordsHoy(ses){
+  const antes = {};
+  for (const s of listaBandeja()) if (s.fecha < hoy()) for (const e of s.ejercicios || []) for (const x of e.series || []) if (x.hecha && x.tipo !== 'Calentamiento') antes[e.ej] = Math.max(antes[e.ej] || 0, e1rm(x.peso, x.reps));
+  const out = [];
+  for (const s of ses) for (const e of s.ejercicios || []) {
+    let mejor = null; for (const x of e.series || []) if (x.hecha && x.tipo !== 'Calentamiento' && (!mejor || e1rm(x.peso, x.reps) > e1rm(mejor.peso, mejor.reps))) mejor = x;
+    if (mejor && antes[e.ej] && e1rm(mejor.peso, mejor.reps) > antes[e.ej] + 0.01 && !out.some(o => o.ej === e.ej)) out.push({ej: e.ej, peso: mejor.peso, reps: mejor.reps});
+  }
+  return out;
+}
+function tarjetaEntrenoHoy(D){
+  const sc = semanaCiclo(), rh = rutinaDeHoy(), et = sc ? txtSemCiclo(sc) : '';
+  const enCurso = draft && draft.fecha === hoy();
+  if (!D.ses.length) {
+    if (enCurso) { const r = resumen(); return `<section class="card hoyToca hEnt"><div class="hLab">Entreno de hoy${et ? ' · ' + et : ''}</div><h2>${esc(draft.rutina || 'Sesión libre')}</h2><p class="small" style="margin:0 0 10px">En curso desde las ${esc(draft.inicio)} · ${r.n} de ${r.tot} series hechas</p>${barraHoy(r.n, r.tot)}<button class="btn big" data-a="hoyIr" data-v="entrenar" style="margin-top:12px">Seguir entrenando</button></section>`; }
+    if (rh) return `<section class="card hoyToca hEnt"><div class="hLab">Hoy toca${et ? ' · ' + et : ''}</div><h2>${esc(rh)}</h2><p class="small mut" style="margin:0 0 12px">Todavía no entrenas hoy.</p><button class="btn big" data-a="hoyEmpezar" data-v="${esc(rh)}">Empezar ${esc(rh)}</button></section>`;
+    return `<section class="card hEnt"><div class="hLab">Entreno de hoy${et ? ' · ' + et : ''}</div><h2>${planHoy() ? 'Descanso' : 'Sin entreno'}</h2><p class="small mut" style="margin:0 0 10px">${planHoy() ? 'Hoy no te toca rutina. Si igual quieres, elige una en Entrenar.' : 'Elige una rutina en Entrenar cuando quieras.'}</p><button class="btn alt" data-a="hoyIr" data-v="entrenar">Ir a Entrenar</button></section>`;
+  }
+  let ser = 0, ton = 0, min = 0; const hoyG = {};
+  for (const s of D.ses) {
+    for (const e of s.ejercicios || []) { const n = (e.series || []).filter(x => x.hecha && x.tipo !== 'Calentamiento'); ser += n.length; for (const x of n) ton += (x.peso || 0) * (x.reps || 0); if (n.length) for (const [g, f] of musculosDe(e.ej)) hoyG[g] = (hoyG[g] || 0) + n.length * f; }
+    const a = horasSueno(s.inicio, s.fin); if (a && a < 6) min += a * 60;
+  }
+  const rec = recordsHoy(D.ses);
+  // la semana (lunes a hoy) frente al mínimo de series de tus metas
+  const lun = diaMenos((new Date().getDay() + 6) % 7), semG = {};
+  for (const s of listaBandeja()) if (s.fecha >= lun && s.fecha <= hoy()) for (const e of s.ejercicios || []) { const n = (e.series || []).filter(x => x.hecha && x.tipo !== 'Calentamiento').length; if (n) for (const [g, f] of musculosDe(e.ej)) semG[g] = (semG[g] || 0) + n * f; }
+  if (!LIMS) cargarLims().then(() => { if (view === 'hoy') render(); });
+  const gs = Object.keys(hoyG).filter(g => hoyG[g] >= 1).sort((a, b) => hoyG[b] - hoyG[a]).slice(0, 5);
+  const filasG = gs.map(g => { const mn = LIMS?.g?.[g]?.con !== false ? LIMS?.g?.[g]?.min : null, s = semG[g] || 0, tope = Math.max(mn || 0, s, 1);
+    return `<div class="hMus"><span>${esc(g)}</span><div class="hBar"><i class="sem" style="width:${s / tope * 100}%"></i><i style="width:${hoyG[g] / tope * 100}%"></i></div><span class="mut">${f1(s)}${mn ? ' / ' + mn : ''}</span></div>`; }).join('');
+  const nom = D.ses.map(s => s.rutina || 'Sesión libre').join(' + ');
+  return `<section class="card hoyToca hEnt"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="hLab">Entreno de hoy${et ? ' · ' + et : ''}</div><span class="hOk">Hecho</span></div><h2>${esc(nom)}</h2>`
+    + `<div class="hTri"><div><b>${ser}</b><span>series</span></div><div><b>${n0(ton)}</b><span>kg volumen</span></div><div><b>${min ? Math.round(min) : '–'}</b><span>minutos</span></div></div>`
+    + (rec.length ? `<div class="hRec">${icoHoy('M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3', 'var(--ok, #6fd892)')}<span><b>${rec.length} récord${rec.length === 1 ? '' : 's'}:</b> ${rec.slice(0, 3).map(r => esc(r.ej) + ' ' + fmt(r.peso) + ' × ' + r.reps).join(' · ')}</span></div>` : '')
+    + (filasG ? `<div class="small mut" style="margin:12px 0 6px">Series de la semana por músculo (la parte fuerte es hoy)${LIMS?.orden?.length ? ' · meta mínima' : ''}</div>${filasG}` : '')
+    + `<button class="link" data-a="hoyProg" style="padding-left:0;margin-top:6px">Ver la semana en Progreso →</button></section>`;
+}
+function vHoy(){
+  const f = hoy(), D = datosDeDia(f), m = metas();
+  const sumC = (rs, k) => rs.reduce((a, r) => a + (num(campo(r, k)) || 0), 0);
+  const agua = sumC(D.de('agua'), 'Cantidad (ml)');
+  const nut = {k: 0, p: 0, c: 0, g: 0}; for (const r of D.de('comida')) { const x = macrosDe(r); if (x) for (const k in nut) nut[k] += x[k]; }
+  const pasos = sumC([...D.de('pasos'), ...D.de('cardio')], 'Pasos'), cardio = D.de('cardio'), cMin = sumC(cardio, 'Minutos');
+  const sue = D.de('sueno')[0], hs = sue ? horasSueno(campo(sue, 'Acostarse'), campo(sue, 'Despertar')) : null;
+  const rh = rutinaDeHoy();
+  // metas del día para el anillo
+  const ms = [];
+  if (rh || D.ses.length) ms.push(['entreno', D.ses.length > 0]);
+  ms.push(['sueño', hs != null && hs >= m.sueno * 0.95]);
+  if (m.kcal) ms.push(['calorías', nut.k >= m.kcal * 0.9 && nut.k <= m.kcal * 1.1]);
+  if (m.p) ms.push(['proteína', nut.p >= m.p * 0.95]);
+  ms.push(['agua', agua >= (m.agua || 2000)]);
+  if (m.pasos) ms.push(['pasos', pasos >= m.pasos]);
+  const ok = ms.filter(x => x[1]).length, pct = Math.round(ok / ms.length * 100), falta = ms.filter(x => !x[1]).map(x => x[0]);
+  const C = 2 * Math.PI * 46, racha = rachaDias();
+  const fechaL = new Date().toLocaleDateString('es-CL', {weekday: 'long', day: 'numeric', month: 'long'});
+  let h = msg ? `<div class="card note">${esc(msg)}</div>` : '';
+  h += `<section class="card hTop"><svg width="112" height="112" viewBox="0 0 112 112" role="img" aria-label="${pct}% de las metas del día"><circle cx="56" cy="56" r="46" fill="none" stroke="var(--line)" stroke-width="12"/><circle cx="56" cy="56" r="46" fill="none" stroke="var(--acc)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C * pct / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 56 56)"/><text x="56" y="58" text-anchor="middle" font-size="26" font-weight="700" fill="var(--ink)">${pct}%</text><text x="56" y="77" text-anchor="middle" font-size="11" fill="var(--mut)">del día</text></svg>`
+    + `<div style="min-width:0"><div class="hLab">${esc(fechaL)}</div><h2 style="font-size:28px;margin:0">Hoy</h2><div class="small">${ok} de ${ms.length} metas cumplidas${falta.length ? '. Te falta: ' + falta.join(', ') + '.' : '. ¡Día completo! 🔥'}</div>${racha > 1 ? `<div class="small hVerde">Racha: ${racha} días anotando</div>` : ''}</div></section>`;
+  h += tarjetaEntrenoHoy(D);
+  // cuerpo: sueño y pesaje
+  const ps = listaPesajes(), pu = ps.find(p => p.peso != null), pAnt = pu && ps.find(p => p !== pu && p.peso != null && p.fecha < pu.fecha);
+  const dias = pu ? diasEntre(pu.fecha, f) : null;
+  h += `<div class="hSec">Cuerpo</div><div class="hDos">`
+    + (sue ? `<button class="card hMini" data-a="hoyIr" data-v="sueno"><div class="hTit">${icoHoy(ICO.sueno)}Sueño</div><b class="hNum">${hs != null ? hmTxt(hs) : '–'}</b><span class="small">${campo(sue, 'Acostarse') ? esc(campo(sue, 'Acostarse')) + ' → ' + esc(campo(sue, 'Despertar')) : ''}${campo(sue, 'Calidad (1-10)') != null ? ' · calidad ' + campo(sue, 'Calidad (1-10)') : ''}</span>${hs != null ? barraHoy(hs, m.sueno, 'var(--info,#f2c48d)') + `<span class="small mut">${Math.round(hs / m.sueno * 100)}% de tu meta de ${m.sueno} h</span>` : ''}</button>`
+      : `<button class="card hMini hVacia" data-a="hoyIr" data-v="sueno"><div class="hTit">${icoHoy(ICO.sueno)}Sueño</div><span class="small mut">Sin anotar</span><span class="hMas">+ Anotar sueño</span></button>`)
+    + (pu ? `<button class="card hMini" data-a="hoyIr" data-v="bascula"><div class="hTit">${icoHoy(ICO.bascula)}Pesaje</div><b class="hNum">${f1(pu.peso)} <small>kg</small></b>${pAnt ? `<span class="small ${pu.peso <= pAnt.peso ? 'hVerde' : 'hRojo'}">${pu.peso <= pAnt.peso ? '▼' : '▲'} ${f1(Math.abs(pu.peso - pAnt.peso))} kg vs. el ${fechaTxt(pAnt.fecha).slice(0, 5)}</span>` : ''}<span class="small mut">${dias === 0 ? 'Hoy' : dias === 1 ? 'Ayer' : 'Hace ' + dias + ' días'}${pu.grasa != null ? ' · grasa ' + f1(pu.grasa) + '%' : ''}</span></button>`
+      : `<button class="card hMini hVacia" data-a="hoyIr" data-v="bascula"><div class="hTit">${icoHoy(ICO.bascula)}Pesaje</div><span class="small mut">Sin pesajes</span><span class="hMas">+ Pesarme</span></button>`)
+    + `</div>`;
+  // comida y agua
+  const mac = (n, v, mt, col) => `<div><div class="hFila"><span>${n}</span><span>${n0(v)}${mt ? ' / ' + n0(mt) : ''} g</span></div>${barraHoy(v, mt || v || 1, col)}</div>`;
+  h += `<div class="hSec">Comida y agua</div><section class="card"><div class="hNut"><div><span class="small mut">Calorías</span><b class="hNum">${n0(nut.k)}${m.kcal ? ` <small>/ ${n0(m.kcal)}</small>` : ''}</b><span class="small">${m.kcal ? (m.kcal - nut.k >= 0 ? 'Te quedan ' + n0(m.kcal - nut.k) + ' kcal' : n0(nut.k - m.kcal) + ' kcal sobre la meta') : (D.de('comida').length ? D.de('comida').length + ' alimentos' : 'Sin comidas')}</span></div>`
+    + `<div class="hMac">${mac('Proteína', nut.p, m.p)}${mac('Carbos', nut.c, m.c, 'var(--info,#f2c48d)')}${mac('Grasa', nut.g, m.g, 'var(--mut)')}</div></div>`
+    + `<div class="hLinea"></div><div class="hFila" style="font-size:15px"><span>${icoHoy(ICO.agua, '#5aaeea')} <b>${n0(agua)}</b> <span class="mut">/ ${n0(m.agua || 2000)} ml de agua</span></span></div>${barraHoy(agua, m.agua || 2000, '#5aaeea')}`
+    + `<div class="row" style="margin-top:10px;flex-wrap:nowrap"><button class="btn alt hAgua" data-a="hoyAgua" data-v="250">+ 250 ml</button><button class="btn alt hAgua" data-a="hoyAgua" data-v="500">+ 500 ml</button><button class="btn" data-a="hoyIr" data-v="comida" style="flex:1;padding:0 10px">+ Comida</button></div>`;
+  // suplementos: los de hoy marcados y los que tomas seguido, para marcarlos con un toque
+  const tom = new Set(D.de('supl').map(r => String(campo(r, 'Suplemento') || '').trim()).filter(Boolean)), hab = [];
+  for (const r of listaDiario()) if (r.forma === 'supl' && r.fecha >= diaMenos(14)) { const n = String(campo(r, 'Suplemento') || '').trim(); if (n && !tom.has(n) && !hab.includes(n)) hab.push(n); }
+  if (tom.size || hab.length) h += `<div class="small mut" style="margin:14px 0 6px">Suplementos de hoy${hab.length ? ' · toca para marcar' : ''}</div><div class="chips">${[...tom].map(n => `<span class="chip hTom">✓ ${esc(n)}</span>`).join('')}${hab.slice(0, 6).map(n => `<button class="chip" data-a="hoySupl" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
+  h += `</section>`;
+  // movimiento y molestias
+  h += `<div class="hSec">Movimiento</div><div class="hDos">`
+    + `<button class="card hMini${pasos ? '' : ' hVacia'}" data-a="hoyIr" data-v="pasos"><div class="hTit">${icoHoy(ICO.pasos)}Pasos</div>${pasos ? `<b class="hNum">${n0(pasos)}</b>${m.pasos ? barraHoy(pasos, m.pasos, 'var(--ok,#6fd892)') + `<span class="small mut">${pasos >= m.pasos ? '✓ meta cumplida' : 'Faltan ' + n0(m.pasos - pasos) + ' para ' + n0(m.pasos)}</span>` : ''}` : `<span class="small mut">Sin anotar</span><span class="hMas">+ Anotar pasos</span>`}</button>`
+    + `<button class="card hMini${cardio.length ? '' : ' hVacia'}" data-a="hoyIr" data-v="cardio"><div class="hTit">${icoHoy(ICO.cardio)}Cardio</div>${cardio.length ? `<b class="hNum">${n0(cMin)} <small>min</small></b><span class="small">${esc([...new Set(cardio.map(r => campo(r, 'Actividad')))].join(', '))}</span>` : `<span class="small mut">Sin cardio hoy</span><span class="hMas">+ Anotar cardio</span>`}</button></div>`;
+  const ultZ = {}; for (const r of listaDiario()) if (r.forma === 'molestia') { const z = campo(r, 'Zona'); if (z && !ultZ[z]) ultZ[z] = r; }
+  const act = Object.values(ultZ).filter(r => campo(r, 'Estado') !== 'Resuelta' && !campo(r, 'Fin') && r.fecha >= diaMenos(60));
+  if (act.length) h += `<div class="card hMol">${icoHoy('M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z', '#ff8f8f')}<span class="small" style="flex:1">${act.length > 1 ? 'Molestias activas' : 'Molestia activa'}: ${act.map(r => `<b>${esc(campo(r, 'Zona'))}</b>${campo(r, 'Dolor (1-10)') != null ? ' · dolor ' + campo(r, 'Dolor (1-10)') : ''}`).join(', ')}</span><button class="link" data-a="hoyIr" data-v="molestia">Actualizar</button></div>`;
+  // atajos
+  h += `<div class="hSec">Anotar rápido</div><div class="hAtajos">${ATAJOS.map(([k, t, d]) => `<button class="card" data-a="hoyIr" data-v="${k}"><span class="hIco">${icoHoy(d)}</span>${t}</button>`).join('')}</div>`;
+  // línea del día
+  const ev = [];
+  for (const s of D.ses) { const n = (s.ejercicios || []).reduce((a, e) => a + (e.series || []).filter(x => x.hecha && x.tipo !== 'Calentamiento').length, 0); ev.push([s.inicio || '', s.rutina || 'Sesión libre', n + ' series']); }
+  for (const p of D.pes) ev.push([p.hora || '', 'Pesaje', f1(p.peso) + ' kg' + (p.grasa != null ? ' · grasa ' + f1(p.grasa) + '%' : '')]);
+  const comidas = {};
+  for (const r of D.dia) {
+    if (r.forma === 'comida') { const t = campo(r, 'Comida') || 'Comida', x = macrosDe(r), c = comidas[t] || (comidas[t] = {h: r.hora || '', n: 0, k: 0, p: 0}); c.n++; if (r.hora && (!c.h || r.hora < c.h)) c.h = r.hora; if (x) { c.k += x.k; c.p += x.p; } continue; }
+    ev.push([r.forma === 'sueno' ? (campo(r, 'Despertar') || '') : (r.hora || ''), FORMAS[r.forma]?.nom || r.forma, resumenReg(r)]);
+  }
+  for (const [t, c] of Object.entries(comidas)) ev.push([c.h, t, (c.k ? n0(c.k) + ' kcal · ' + n0(c.p) + ' g prot.' : c.n + ' alimento' + (c.n === 1 ? '' : 's'))]);
+  ev.sort((a, b) => (a[0] || '99').localeCompare(b[0] || '99'));
+  h += `<div class="hSec">Tu día, en orden</div>` + (ev.length ? `<section class="card hTl">${ev.map(([t, n, d]) => `<div><span class="mut">${esc(t || '–')}</span><i></i><span><b>${esc(n)}</b> <span class="mut">${esc(d)}</span></span></div>`).join('')}</section>` : `<p class="small mut">Todavía no anotas nada hoy. Parte con un atajo de arriba.</p>`);
+  return h;
+}
+async function guardarRapido(forma, campos, txt){
+  const F = FORMAS[forma];
+  const r = {tipo:'diario', id: uid(), forma, tabla: F.tabla, fecha: hoy(), hora: hora(), campos, estado:'enviada', creada: Date.now(), actualizada: Date.now()};
+  diario.set(r.id, r); render();
+  const ok = await subir(r);
+  msg = ok ? txt : 'No se pudo guardar. Intenta de nuevo.'; render();
+}
+function accionHoy(a, d){
+  switch (a) {
+    case 'hoyIr':
+      msg = ''; dMsg = ''; basMsg = '';
+      if (d.v === 'entrenar') { view = 'entrenar'; render(); scrollTo(0, 0); return true; }
+      if (d.v === 'bascula') { view = 'bascula'; bas = null; render(); scrollTo(0, 0); return true; }
+      view = 'diario';
+      if (d.v === 'comida') { forma = 'comida'; com = {fecha: hoy(), hora: hora(), comida: comidaPorHora(), items: [], nota: ''}; render(); scrollTo(0, 0); }
+      else abrirForma(d.v);
+      return true;
+    case 'hoyEmpezar': msg = ''; view = 'entrenar'; empezar(d.v); verEditor(); return true;
+    case 'hoyProg': msg = ''; view = 'progreso'; seccion = 's-sem'; LS.set('gymreg.seccion', seccion); render(); scrollTo(0, 0); return true;
+    case 'hoyAgua': { const ml = +d.v; guardarRapido('agua', [['Fecha','d',hoy()],['Hora','h',hora()],['Cantidad (ml)','n',ml]], '+' + ml + ' ml de agua anotados.'); return true; }
+    case 'hoySupl': {
+      const u = listaDiario().find(r => r.forma === 'supl' && String(campo(r, 'Suplemento')).trim() === d.v);
+      guardarRapido('supl', [['Fecha','d',hoy()],['Hora','h',hora()],['Suplemento','t',d.v],['Dosis','n',u ? campo(u, 'Dosis') : null],['Unidad','t',u ? campo(u, 'Unidad') : null],['Nota','t',null]], d.v + ' anotado.');
+      return true;
+    }
+  }
+  return false;
 }
 
 // ---------- filtro de rutinas por músculo (Entrenar): pastillas que se combinan; muestra las rutinas que trabajan todos los elegidos
@@ -2686,6 +2862,7 @@ document.addEventListener('click', async ev => {
   if (b.parentElement?.id === 'nav') { leerRut(); msg = ''; basMsg = ''; dMsg = ''; forma = null; leerEditor(); view = b.dataset.v; render(); scrollTo(0,0); return; }
   const a = b.dataset.a, i = +b.dataset.i, d = b.dataset;
   const S = () => draft.ejercicios[sel[0]].series[sel[1]];
+  if (accionHoy(a, d)) return;
   if (accionPlan(a, d, i)) return;
   if (await accionAjustes(a, d)) return;
   if (accionBorrar(a, d)) return;
@@ -2814,7 +2991,7 @@ async function conectar(){
     clearTimeout(espera); confOk = true;
     conf = s.exists ? s.data() : null;
     if (!conectar.enlace) { conectar.enlace = true; leerEnlace(); }
-    if (esNuevo() && view === 'entrenar' && !draft) { setTimeout(() => { if (esNuevo() && view === 'entrenar' && !draft) { view = 'bienvenida'; render(); } }, 400); }
+    if (esNuevo() && (view === 'entrenar' || view === 'hoy') && !draft) { setTimeout(() => { if (esNuevo() && (view === 'entrenar' || view === 'hoy') && !draft) { view = 'bienvenida'; render(); } }, 400); }
     if (view !== 'entrenar' || !draft) render();
   }, () => { clearTimeout(espera); confOk = true; render(); });
   db.collection('sesiones').onSnapshot(q => {
@@ -2827,20 +3004,20 @@ async function conectar(){
   }, () => {});
   db.collection('diario').onSnapshot(q => {
     diario = new Map(q.docs.map(d => [d.id, d.data()])); datosVer++;
-    if (view === 'bandeja' || (view === 'diario' && !forma)) render();
+    if (view === 'bandeja' || view === 'hoy' || (view === 'diario' && !forma)) render();
   }, () => {});
   db.collection('pesajes').onSnapshot(q => {
     pesajes = new Map(q.docs.map(d => [d.id, d.data()])); datosVer++;
-    if (view === 'bandeja') render();
+    if (view === 'bandeja' || view === 'hoy') render();
   }, () => {});
   if (view === 'bascula' || view === 'diario') render();
-  db.doc('dash/meta').get().then(x => { if (x.exists) { dashMeta = x.data(); if (view === 'rutinas') render(); if (dashMeta.config?.['Primer día de un turno'] != null) cargarExcepcionesXl().then(() => { if (view === 'entrenar' && !draft) render(); }); else if (view === 'entrenar' && !draft) render(); } }).catch(() => {});
+  db.doc('dash/meta').get().then(x => { if (x.exists) { dashMeta = x.data(); if (view === 'rutinas' || view === 'hoy') render(); if (dashMeta.config?.['Primer día de un turno'] != null) cargarExcepcionesXl().then(() => { if (view === 'entrenar' && !draft) render(); }); else if (view === 'entrenar' && !draft) render(); } }).catch(() => {});
   db.doc('conf/motor').get().then(x => { if (x.exists && x.data()?.rel) { motorCalc = x.data(); if (view === 'rutinas') render(); } else asegurarMotor(); }).catch(() => {});
   db.doc('conf/mapa').get().then(x => { mapaApp = x.exists ? x.data() : null; if (MAPA?.base) MAPA.musc = mapaApp?.musc || MAPA.base; datosVer++; }).catch(() => {});
-  db.doc('conf/ajustes').get().then(x => { ajustes = x.exists ? x.data() : null; datosVer++; LIMS = null; if (ajustes?.turnos && view === 'entrenar' && !draft) render(); }).catch(() => {});
+  db.doc('conf/ajustes').get().then(x => { ajustes = x.exists ? x.data() : null; datosVer++; LIMS = null; if ((ajustes?.turnos && view === 'entrenar' && !draft) || view === 'hoy') render(); }).catch(() => {});
   cargarEquipos().then(() => { if (view === 'plan' || (view === 'entrenar' && !draft)) render(); });
-  db.doc('conf/ciclos').get().then(x => { ciclos = x.exists ? x.data() : null; ciclosOk = true; datosVer++; if (view === 'plan' || (view === 'entrenar' && !draft)) render(); }).catch(() => { ciclosOk = true; });
-  db.doc('conf/planes').get().then(x => { planes = x.exists ? x.data() : null; planesOk = true; datosVer++; if (view === 'plan' || (view === 'entrenar' && !draft)) render(); }).catch(() => { planesOk = true; });
+  db.doc('conf/ciclos').get().then(x => { ciclos = x.exists ? x.data() : null; ciclosOk = true; datosVer++; if (view === 'plan' || view === 'hoy' || (view === 'entrenar' && !draft)) render(); }).catch(() => { ciclosOk = true; });
+  db.doc('conf/planes').get().then(x => { planes = x.exists ? x.data() : null; planesOk = true; datosVer++; if (view === 'plan' || view === 'hoy' || (view === 'entrenar' && !draft)) render(); }).catch(() => { planesOk = true; });
   subirPendientes();
 }
 const H = window.claude?.hot;
