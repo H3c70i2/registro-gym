@@ -169,6 +169,14 @@ textarea.t{min-height:80px}
 .armSwap{display:grid;gap:6px;margin:8px 0 2px;padding:8px;border:1px dashed var(--line);border-radius:14px}
 .armSwapOp{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:8px 10px;color:var(--ink);min-height:44px}
 .armSwapOp small{font-size:11.5px;color:var(--mut)}
+.armNom{min-height:40px;padding:4px 10px;font-weight:600}
+input.armNomRut{font:700 19px Sora,sans-serif;flex:1;min-width:0;background:transparent;border-color:transparent;padding-left:4px}
+input.armNomRut:focus,input.armNomRut:hover{border-color:var(--line);background:var(--chip)}
+input.armNom[aria-invalid=true]{border-color:#FF6B6B}
+.armErr{display:block;color:#FF6B6B;font-size:12px;min-height:0}
+.armSepRow{display:flex;gap:4px 12px;flex-wrap:wrap;margin:0}.armSepRow .link{min-height:36px;padding:0 2px}
+.armVid{display:inline-flex;align-items:center;text-decoration:none;font-size:14px}
+.armSt small .armSug{width:auto;height:auto;min-height:0;padding:0;border:0;background:none;font-size:11px;font-weight:600;font-family:inherit;color:var(--red2)}
 .armPie{position:sticky;bottom:calc(88px + env(safe-area-inset-bottom));z-index:3;background:var(--bg);padding:8px 10px 2px;margin-top:8px;border:1px solid var(--line);border-radius:22px}
 .subnav{position:sticky;top:0;z-index:4;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;background:var(--bg);margin:-16px -16px 12px;padding:10px 16px;border-bottom:1px solid var(--line)}
 .subnav::-webkit-scrollbar{display:none}
@@ -1259,14 +1267,49 @@ function separarRut(d = arm.dia, k = arm.k){
   arm.R[nn] = {...limpio(r), nombre: nn}; p.dias[d] = nn;
   return nn;
 }
+// ---- renombrar dentro del borrador
+// rutina: cambia la copia, todos los planes que la usan (también fuera del ciclo) y recuerda el nombre original para guardar
+function renombrarRutArm(viejo, nuevo){
+  nuevo = String(nuevo || '').trim(); arm.ren = arm.ren || {};
+  if (nuevo === viejo) return {ok: true};
+  if (!nuevo) return {error: 'Ponle un nombre a la rutina.'};
+  const orig = arm.ren[viejo] ?? (rutinas().some(x => x.nombre === viejo) ? viejo : null);
+  if (nuevo !== orig && (rutinas().some(x => x.nombre === nuevo && !Object.values(arm.ren).includes(nuevo)) || arm.R[nuevo])) return {error: 'Ya tienes otra rutina con ese nombre.'};
+  const r = tocarRut(viejo); if (!r) return {error: 'No encuentro esa rutina.'};
+  const usan = planesArm().filter(p => p.dias.includes(viejo)).map(p => p.id);
+  delete arm.R[viejo]; delete arm.ren[viejo];
+  r.nombre = nuevo; arm.R[nuevo] = r; if (orig && orig !== nuevo) arm.ren[nuevo] = orig;
+  for (const id of usan) { const q = tocarPlan(id); q.dias = q.dias.map(d => d === viejo ? nuevo : d); }
+  return {ok: true};
+}
+function renombrarPlanArm(id, nombre){
+  nombre = String(nombre || '').trim();
+  if (!nombre) return {error: 'Ponle un nombre al plan.'};
+  if (planesArm().some(x => x.id !== id && x.nombre === nombre)) return {error: 'Ya tienes otro plan con ese nombre.'};
+  const p = tocarPlan(id); if (!p) return {error: 'No encuentro ese plan.'};
+  p.nombre = nombre; return {ok: true};
+}
+// descanso sugerido según el ejercicio: compuestos de pierna 2:30, otros compuestos 2:00, aislamiento 1:00 a 1:30
+// (compuesto: nombre de básico o varios músculos grandes; así un press militar que el motor marca solo como Hombros igual cuenta)
+const MUS_GRANDES = ['Cuádriceps', 'Glúteos', 'Isquiotibiales', 'Zona lumbar', 'Pecho', 'Dorsales', 'Trapecios', 'Hombros'], MUS_PIERNA = ['Cuádriceps', 'Glúteos', 'Isquiotibiales', 'Zona lumbar'], MUS_CHICOS = ['Bíceps', 'Tríceps', 'Antebrazos', 'Pantorrillas', 'Abdominales', 'Oblicuos', 'Hombros', 'Cuello', 'Tibial', 'Pies'];
+function descSugerido(ej){
+  if (usaSeg(ej)) return 60;
+  const ms = musculosDe(ej); if (!ms.length) return 90;
+  const prin = ms.reduce((x, y) => y[1] > x[1] ? y : x)[0], n = ms.filter(x => x[1] >= 0.5).length;
+  const compuesto = /press|sentadilla|peso muerto|remo|dominada|jal[oó]n|hip thrust|zancada|prensa|fondos|clean|empuje|split|step.?up|good morning/i.test(ej) || (n >= 2 && MUS_GRANDES.includes(prin));
+  if (compuesto && !MUS_CHICOS.filter(g => g !== 'Hombros').includes(prin)) return MUS_PIERNA.includes(prin) ? 150 : 120;
+  return MUS_CHICOS.includes(prin) ? 60 : 90;
+}
+// descanso guardado muy corto para el tipo de ejercicio (por ejemplo 30 s en una sentadilla)
+const descCorto = e => e.desc != null && !usaSeg(e.ej) && e.desc < descSugerido(e.ej) * 0.6;
 // ---- editor de rutina: −/+ cambian el valor base (vale para todas las semanas; el ajuste de cada semana se aplica encima)
 const PASO_EJ = {series: [1, 1, 20], reps: [1, 1, 50], rmin: [1, 1, 50], rmax: [1, 1, 50], rir: [1, 0, 6], desc: [15, 0, 600]};
 function pasoEj(n, j, campo, dir){
   const r = tocarRut(n), e = r?.ejercicios?.[j]; if (!e || !PASO_EJ[campo]) return null;
   const [s, lo, hi] = PASO_EJ[campo], cl = v => Math.max(lo, Math.min(hi, v));
-  if (campo === 'reps') { const a = num(e.rmin) ?? num(e.rmax) ?? 8, b = num(e.rmax) ?? a; e.rmin = cl(a + dir * s); e.rmax = cl(b + dir * s); }
+  if (campo === 'reps') { const k = usaSeg(e.ej) ? 5 : s, c2 = v => Math.max(1, Math.min(usaSeg(e.ej) ? 600 : hi, v)), a = num(e.rmin) ?? num(e.rmax) ?? 8, b = num(e.rmax) ?? a; e.rmin = c2(a + dir * k); e.rmax = c2(b + dir * k); }
   else if (campo === 'rir' && e.rir == null) e.rir = 2;
-  else if (campo === 'desc' && e.desc == null) e.desc = 90;
+  else if (campo === 'desc' && e.desc == null) e.desc = descSugerido(e.ej);
   else { e[campo] = cl((num(e[campo]) ?? (campo === 'series' ? 1 : lo)) + dir * s); if (e.rmin != null && e.rmax != null && e.rmin > e.rmax) { if (campo === 'rmin') e.rmax = e.rmin; else e.rmin = e.rmax; } }
   return e;
 }
@@ -1275,7 +1318,7 @@ function moverEj(n, j, dir){ const es = tocarRut(n)?.ejercicios, q = j + dir; if
 function quitarEj(n, j){ const es = tocarRut(n)?.ejercicios; if (es) es.splice(j, 1); }
 function agregarEj(n, ej){
   const es = tocarRut(n)?.ejercicios; if (!es || !ej) return null; const u = es[es.length - 1];
-  es.push({ej, series: 3, rmin: u?.rmin ?? 8, rmax: u?.rmax ?? 12, carga: null, rir: u?.rir ?? 2, desc: u?.desc ?? 90, tec: null, nota: null});
+  es.push({ej, series: 3, rmin: u?.rmin ?? 8, rmax: u?.rmax ?? 12, carga: null, rir: u?.rir ?? 2, desc: descSugerido(ej), tec: null, nota: null});
   return es.length - 1;
 }
 // ---- equivalentes para el swap: mismo músculo principal y reparto parecido (coseno), con equipo disponible en el gym
@@ -1310,7 +1353,7 @@ function cambiosArm(){
   const pUsados = new Set(arm.c.semanas.map(w => w.plan));
   const pla = Object.values(arm.P).filter(p => { const o = planes?.planes?.find(x => x.id === p.id); return o ? JSON.stringify(o) !== JSON.stringify(p) : pUsados.has(p.id); });
   const rUsadas = new Set([...(planes?.planes || []).filter(p => !arm.P[p.id]), ...pla, ...Object.values(arm.P).filter(p => planes?.planes?.some(x => x.id === p.id))].flatMap(p => p.dias).filter(Boolean));
-  const rut = Object.entries(arm.R).filter(([n, r]) => { const o = rutinas().find(x => x.nombre === n); return o ? JSON.stringify(o) !== JSON.stringify(r) : rUsadas.has(n); }).map(x => x[1]);
+  const rut = Object.entries(arm.R).filter(([n, r]) => { const o = rutinas().find(x => x.nombre === (arm.ren?.[n] ?? n)); return o ? JSON.stringify(o) !== JSON.stringify(r) : rUsadas.has(n); }).map(x => x[1]);
   const o = ciclos?.ciclos?.find(x => x.id === arm.c.id), cic = !o || JSON.stringify(o) !== JSON.stringify(arm.c);
   return {rutinas: rut, planes: pla, ciclo: cic, n: rut.length + pla.length + (cic ? 1 : 0)};
 }
@@ -1330,7 +1373,7 @@ async function guardarArmador(){
   try {
     if (ch.rutinas.length) {
       if (!conf) conf = {version: 1, actualizado: hoy(), rutinas: [], ejercicios: [], lugares: ['Gym trabajo', 'Gym casa', 'Otro'], tipos: ['Efectiva', 'Calentamiento', 'Dropset', 'Al fallo']};
-      for (const r of ch.rutinas) { const j = conf.rutinas.findIndex(x => x.nombre === r.nombre); if (j >= 0) conf.rutinas[j] = limpio(r); else conf.rutinas.push(limpio(r)); }
+      for (const r of ch.rutinas) { const key = arm.ren?.[r.nombre] ?? r.nombre, j = conf.rutinas.findIndex(x => x.nombre === key); if (j >= 0) conf.rutinas[j] = limpio(r); else conf.rutinas.push(limpio(r)); }
       await guardarConf();
     }
     if (ch.planes.length) {
@@ -1348,10 +1391,19 @@ async function guardarArmador(){
   return {ok: true, nombre: nom, rutinas: ch.rutinas.length, planes: ch.planes.length};
 }
 // ---- pantalla del armador (paso 2): cabecera, línea de tiempo, barra de días, acciones y editor de rutina
-const abrevRut = n => { const w = String(n || '').split(/\s+/).map(x => x.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean); return !w.length ? '' : w.length === 1 ? w[0].slice(0, 4) : w.map(x => x[0]).join('').slice(0, 3).toUpperCase(); };
+// abreviatura para la barra de días: conserva el número o letra final (3DiasFullBody1 → FB1, Torso A → TA)
+function abrevRut(n){
+  const t = String(n || '').match(/\d+|[A-ZÁÉÍÓÚÑ]?[a-záéíóúñü]+|[A-ZÁÉÍÓÚÑ]+(?![a-záéíóúñü])/g) || [];
+  if (!t.length) return '';
+  const ult = t[t.length - 1], suf = t.length > 1 && (/^\d+$/.test(ult) || ult.length === 1) ? ult.toUpperCase() : '';
+  const base = suf ? t.slice(0, -1) : t, letras = base.filter(x => !/^\d+$/.test(x));
+  if (letras.length >= 2) return letras.map(x => x[0].toUpperCase()).join('').slice(-(suf ? 2 : 3)) + suf;
+  if (letras.length === 1) return suf ? letras[0][0].toUpperCase() + suf : letras[0].slice(0, 4);
+  return (base.join('') + suf).slice(0, 4);
+}
 const segTxt = s => s == null ? '—' : s >= 60 ? Math.floor(s / 60) + ':' + pad(s % 60) : s + ' s';
 const AJ_LARGO = {normal: 'Normal', serie: '+1 serie', rir: 'RIR −1', descarga: 'Descarga'};
-const rutinasArm = () => [...new Set([...rutinas().map(r => r.nombre), ...Object.keys(arm.R)])];
+const rutinasArm = () => { const viejos = new Set(Object.values(arm.ren || {})); return [...new Set([...rutinas().map(r => r.nombre).filter(n => !viejos.has(n) || arm.R[n]), ...Object.keys(arm.R)])]; };
 const planesArm = () => [...(planes?.planes || []).filter(p => !arm.P[p.id]), ...Object.values(arm.P)];
 function vArmador(){
   if (arm.simple) return `<button class="link" data-a="armSimple" style="padding-left:0">← Volver al armador</button>` + vEditorCiclo();
@@ -1376,7 +1428,8 @@ function armCuerpo(){ return arm.tab === 'previa' ? armPrevia() : armBarra() + a
 function armBarra(){
   const c = arm.c, k = arm.k, w = armSemana(), p = aPlan(w.plan), alc = alcancePlanTxt(w.plan), ini = masDias(c.inicio, k * 7);
   let h = `<div class="card armBarra"><div class="row" style="gap:8px;margin:0"><label class="small mut" for="armPlan">Plan S${k + 1}</label><select class="t" id="armPlan" style="flex:1;min-width:0;min-height:44px"><option value="">Descanso toda la semana</option>${planesArm().map(x => `<option value="${esc(x.id)}"${x.id === w.plan ? ' selected' : ''}>${esc(x.nombre)}</option>`).join('')}<option value="+nuevo">+ Plan nuevo vacío</option></select></div>`;
-  if (p && alc) h += `<div class="small armAlc">${esc(alc)} · <button class="link" data-a="armSepPlan" data-v="sola">Separar solo S${k + 1}</button>${k < c.semanas.length - 1 ? `<button class="link" data-a="armSepPlan" data-v="desde">Separar desde S${k + 1}</button>` : ''}</div>`;
+  if (p) h += `<div class="row" style="gap:8px;margin:6px 0 0;flex-wrap:nowrap"><label class="small mut" for="armPlanNom" style="flex:none">Nombre</label><input class="t armNom" id="armPlanNom" value="${esc(p.nombre)}" maxlength="40" autocomplete="off"></div><small id="armPlanErr" class="armErr"></small>`;
+  if (p && alc) h += `<div class="small armAlc">${esc(alc)}</div><div class="armSepRow"><button class="link" data-a="armSepPlan" data-v="sola">Separar solo S${k + 1}</button>${k < c.semanas.length - 1 ? `<button class="link" data-a="armSepPlan" data-v="desde">Separar desde S${k + 1}</button>` : ''}</div>`;
   h += `<div class="armDias">${armOrden().map((d, pos) => { const n = p?.dias?.[d], hay = n && aRut(n); return `<button class="armDia${n ? '' : ' des'}${n && !hay ? ' falta' : ''}" data-a="armDia" data-i="${d}" aria-pressed="${d === arm.dia}" title="${esc(DIAS[d] + ' ' + ddmm(masDias(ini, pos)) + ': ' + (n || 'descanso'))}"><span>${DIAS[d].slice(0, 3)}</span><b>${n ? esc(abrevRut(n)) : '—'}</b><small>${ddmm(masDias(ini, pos))}</small></button>`; }).join('')}</div></div>`;
   return h;
 }
@@ -1396,17 +1449,21 @@ function armEditor(){
   if (!n) return `<div class="card"><p class="mut" style="margin:0">El ${DIAS[d].toLowerCase()} es descanso en S${arm.k + 1}. Elige una rutina arriba para entrenar ese día.</p></div>`;
   if (!r) return `<div class="card note">La rutina ${esc(n)} no está en este celular. Abre la app con internet o elige otra.</div>`;
   const alc = alcanceRutTxt(n);
-  let h = `<div class="card armEd"><div class="row" style="justify-content:space-between;margin:0"><h3 style="font-size:20px;margin:0">${esc(n)}</h3>${AJ_CORTO[w.aj] ? `<span class="badge">${AJ_CORTO[w.aj]}</span>` : ''}</div><div class="small mut">${DIAS[d]} · S${arm.k + 1}${alc ? ' · ' + esc(alc) + ' · <button class="link" data-a="armSepRut" style="min-height:0;padding:0">Separar</button>' : ''}</div>`;
+  let h = `<div class="card armEd"><div class="row" style="justify-content:space-between;margin:0;flex-wrap:nowrap"><input class="t armNom armNomRut" id="armRutNom" value="${esc(n)}" maxlength="40" autocomplete="off" aria-label="Nombre de la rutina">${AJ_CORTO[w.aj] ? `<span class="badge" style="flex:none">${AJ_CORTO[w.aj]}</span>` : ''}</div><small id="armRutErr" class="armErr"></small><div class="small mut">${DIAS[d]} · S${arm.k + 1}${alc ? ' · ' + esc(alc) + ' · <button class="link" data-a="armSepRut" style="min-height:0;padding:0">Separar</button>' : ''}</div>`;
+  const cortos = r.ejercicios.filter(descCorto).length;
+  if (cortos > 1) h += `<div class="small" style="margin:4px 0 0">${cortos} ejercicios tienen un descanso corto para su tipo. <button class="link" data-a="armDescSugTodo" style="min-height:32px;padding:0 4px">Usar los sugeridos</button></div>`;
   h += r.ejercicios.map((_, j) => armFila(n, j)).join('');
   h += `<div class="row" style="margin-top:8px"><input class="t" id="armNuevo" list="lstEjA" placeholder="Agregar ejercicio" style="flex:1" autocomplete="off"><button class="btn" data-a="armAgregar">Agregar</button></div><datalist id="lstEjA">${(conf?.ejercicios || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>`;
   return h;
 }
 function armFila(n, j){
   const r = aRut(n), e = r.ejercicios[j], a = armAjustada(r).ejercicios[j], ms = musculosDe(e.ej), last = r.ejercicios.length - 1;
-  const st = (campo, t, v, base) => `<div class="armSt"><span>${t}</span><div><button data-a="armPaso" data-i="${j}" data-c="${campo}" data-v="-1" aria-label="${t} menos">−</button><b>${v}</b><button data-a="armPaso" data-i="${j}" data-c="${campo}" data-v="1" aria-label="${t} más">+</button></div><small>${base != null && String(base) !== String(v) ? 'base ' + base : '&nbsp;'}</small></div>`;
-  const reps = x => x.rmin == null && x.rmax == null ? '—' : x.rmin === x.rmax || x.rmax == null ? (x.rmin ?? x.rmax) : x.rmin + '–' + x.rmax;
-  return `<section class="armEj" id="armEj-${j}"><div class="row" style="justify-content:space-between;margin:0;flex-wrap:nowrap"><b style="min-width:0">${j + 1}. ${esc(e.ej)}</b><span class="row" style="margin:0;flex:none;gap:0"><button class="link armSwapB" data-a="armSwap" data-i="${j}" aria-pressed="${arm.swap === j}" aria-label="Cambiar por un equivalente">⇄</button><button class="link" data-a="armMovEj" data-i="${j}" data-v="-1" ${j ? '' : 'disabled'} aria-label="Subir">↑</button><button class="link" data-a="armMovEj" data-i="${j}" data-v="1" ${j < last ? '' : 'disabled'} aria-label="Bajar">↓</button><button class="link" data-a="armQuitarEj" data-i="${j}" aria-label="Quitar">✕</button></span></div><div class="small mut">${ms.length ? ms.map(([g, f]) => esc(g) + (f < 1 ? ' (' + String(f).replace('.', ',') + ')' : '')).join(' · ') : 'Sin músculos en tu base: no suma volumen'}</div>`
-    + (arm.swap === j ? armSwapTira(n, j) : '') + `<div class="armSts">${st('series', 'Series', a.series ?? '—', e.series)}${st('reps', 'Reps', reps(a), reps(e))}${st('rir', 'RIR', a.rir ?? '—', e.rir)}${st('desc', 'Descanso', segTxt(a.desc), segTxt(e.desc))}</div></section>`;
+  const st = (campo, t, v, base, extra) => `<div class="armSt"><span>${t}</span><div><button data-a="armPaso" data-i="${j}" data-c="${campo}" data-v="-1" aria-label="${t} menos">−</button><b>${v}</b><button data-a="armPaso" data-i="${j}" data-c="${campo}" data-v="1" aria-label="${t} más">+</button></div><small>${extra || (base != null && String(base) !== String(v) ? 'base ' + base : '&nbsp;')}</small></div>`;
+  const seg = usaSeg(e.ej), vu = videoDe(e.ej);
+  const reps = x => (x.rmin == null && x.rmax == null ? '—' : x.rmin === x.rmax || x.rmax == null ? (x.rmin ?? x.rmax) : x.rmin + '–' + x.rmax) + (seg && (x.rmin != null || x.rmax != null) ? ' s' : '');
+  const sug = descCorto(e) ? `<button class="link armSug" data-a="armDescSug" data-i="${j}">sugerido ${segTxt(descSugerido(e.ej))}</button>` : '';
+  return `<section class="armEj" id="armEj-${j}"><div class="row" style="justify-content:space-between;margin:0;flex-wrap:nowrap"><b style="min-width:0">${j + 1}. ${esc(e.ej)}</b><span class="row" style="margin:0;flex:none;gap:0">${vu ? `<a class="link armVid" href="${esc(vu)}" target="_blank" rel="noopener" aria-label="Ver video de ${esc(e.ej)}" title="Ver video">▶</a>` : ''}<button class="link armSwapB" data-a="armSwap" data-i="${j}" aria-pressed="${arm.swap === j}" aria-label="Cambiar por un equivalente">⇄</button><button class="link" data-a="armMovEj" data-i="${j}" data-v="-1" ${j ? '' : 'disabled'} aria-label="Subir">↑</button><button class="link" data-a="armMovEj" data-i="${j}" data-v="1" ${j < last ? '' : 'disabled'} aria-label="Bajar">↓</button><button class="link" data-a="armQuitarEj" data-i="${j}" aria-label="Quitar">✕</button></span></div><div class="small mut">${ms.length ? ms.map(([g, f]) => esc(g) + (f < 1 ? ' (' + String(f).replace('.', ',') + ')' : '')).join(' · ') : 'Sin músculos en tu base: no suma volumen'}</div>`
+    + (arm.swap === j ? armSwapTira(n, j) : '') + `<div class="armSts">${st('series', 'Series', a.series ?? '—', e.series)}${st('reps', seg ? 'Segundos' : 'Reps', reps(a), reps(e))}${st('rir', 'RIR', a.rir ?? '—', e.rir)}${st('desc', 'Descanso', segTxt(a.desc), segTxt(e.desc), sug)}</div></section>`;
 }
 function armPie(){
   const n = cambiosArm().n;
@@ -1438,6 +1495,8 @@ function accionArmador(a, d, i){
     case 'armSepRut': { const nn = separarRut(arm.dia); if (nn) arm.aviso = 'Este día ahora usa ' + nn + '. Lo que cambies aquí no toca a la original.'; pintarArm(); return true; }
     case 'armPaso': { const n = armPlanSemana()?.dias?.[arm.dia]; if (!pasoEj(n, i, d.c, +d.v)) return true; const el = $('#armEj-' + i); if (el) el.outerHTML = armFila(n, i); $('#armPie').innerHTML = armPie(); pintarVol(); return true; }
     case 'armVol': arm.volAbierto = !arm.volAbierto; pintarVol(); return true;
+    case 'armDescSug': { const n = armPlanSemana()?.dias?.[arm.dia], e = tocarRut(n)?.ejercicios?.[i]; if (!e) return true; e.desc = descSugerido(e.ej); pintarArm(); return true; }
+    case 'armDescSugTodo': { const n = armPlanSemana()?.dias?.[arm.dia], r = tocarRut(n); if (!r) return true; for (const e of r.ejercicios) if (descCorto(e)) e.desc = descSugerido(e.ej); pintarArm(); return true; }
     case 'armTab': arm.tab = d.v; arm.swap = null; arm.ajAbierto = false; pintarArm(true); return true;
     case 'armPrevSem': arm.k = i; arm.tab = 'armar'; arm.ajAbierto = false; pintarArm(true); return true;
     case 'armSwap': { const n = armPlanSemana()?.dias?.[arm.dia], prev = arm.swap; arm.swap = prev === i ? null : i; if (prev != null && prev !== i) { const o = $('#armEj-' + prev); if (o) o.outerHTML = armFila(n, prev); } const el = $('#armEj-' + i); if (el) el.outerHTML = armFila(n, i); return true; }
@@ -1450,6 +1509,26 @@ function accionArmador(a, d, i){
   }
   return true;
 }
+// nombres en vivo: cada tecla actualiza el borrador y lo que muestra el nombre, sin tocar el campo que se escribe
+document.addEventListener('input', ev => {
+  if (view !== 'plan' || !arm || arm.simple) return;
+  const t = ev.target;
+  if (t.id === 'armPlanNom') {
+    const id = armSemana()?.plan, r = renombrarPlanArm(id, t.value), err = $('#armPlanErr');
+    t.setAttribute('aria-invalid', r.error ? 'true' : 'false'); if (err) err.textContent = r.error || '';
+    if (r.ok) { const o = document.querySelector(`#armPlan option[value="${CSS.escape(id)}"]`); if (o) o.textContent = t.value.trim(); $('#armPie').innerHTML = armPie(); }
+  } else if (t.id === 'armRutNom') {
+    const viejo = armPlanSemana()?.dias?.[arm.dia], r = renombrarRutArm(viejo, t.value), err = $('#armRutErr');
+    t.setAttribute('aria-invalid', r.error ? 'true' : 'false'); if (err) err.textContent = r.error || '';
+    if (r.ok) {
+      const b = document.querySelector('.armBarra'); if (b) b.outerHTML = armBarra();
+      const a = document.querySelector('.armAcc'); if (a) { const tmp = document.createElement('div'); tmp.innerHTML = armAcciones(); a.replaceWith(tmp.querySelector('.armAcc')); }
+      $('#armPie').innerHTML = armPie();
+    }
+  }
+});
+// al salir del campo con un nombre inválido, vuelve al nombre que quedó
+document.addEventListener('change', ev => { if (view === 'plan' && arm && (ev.target.id === 'armPlanNom' || ev.target.id === 'armRutNom') && ev.target.getAttribute('aria-invalid') === 'true') pintarArm(); });
 // selects del armador: plan de la semana y rutina del día
 document.addEventListener('change', ev => {
   if (view !== 'plan' || !arm || arm.simple) return;
