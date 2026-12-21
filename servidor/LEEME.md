@@ -40,6 +40,13 @@ Desde ahí se sincroniza solo al abrir la app y unos segundos después de cada c
 
 Listo. Prueba con algo como «Mira mis últimas sesiones y dime cómo voy en sentadilla» o «Créame un ciclo de fuerza de 8 semanas con 4 días por semana».
 
+## 4. Conectar Gemini (opcional)
+
+1. En Gemini (web) ve a **Configuración** → **Conectores** (o **Servicios conectados**) → **+ Personalizado**.
+2. URL del servidor MCP: la misma dirección con `/mcp` al final.
+3. En **Mostrar más** / configuración adicional escribe **Client ID**: `gemini` y **Client secret**: cualquier texto (por ejemplo `gemini`). Gemini no se registra solo, por eso van a mano; la seguridad la da tu clave.
+4. Aprieta **Siguiente** / **Conectar**. Se abre la misma página que pide tu clave: escríbela y aprieta **Permitir**.
+
 ## Qué puede hacer Claude
 
 | Herramienta | Qué hace |

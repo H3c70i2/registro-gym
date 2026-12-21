@@ -85,7 +85,7 @@ async function atender(req, env, A) {
   if (ruta === '/.well-known/oauth-authorization-server' || ruta === '/.well-known/openid-configuration')
     return json({issuer: base, authorization_endpoint: base + '/authorize', token_endpoint: base + '/token', registration_endpoint: base + '/register',
       response_types_supported: ['code'], grant_types_supported: ['authorization_code', 'refresh_token'], code_challenge_methods_supported: ['S256'],
-      token_endpoint_auth_methods_supported: ['none'], scopes_supported: ['registro']});
+      token_endpoint_auth_methods_supported: ['none', 'client_secret_post', 'client_secret_basic'], scopes_supported: ['registro']});
   if (ruta === '/register' && req.method === 'POST') return registrar(req, A);
   if (ruta === '/authorize') return autorizar(req, env, A, url);
   if (ruta === '/token' && req.method === 'POST') return ficha(req, env, A);
@@ -99,10 +99,15 @@ const redirOk = u => {
   try {
     const x = new URL(u);
     if (x.protocol === 'https:' && ['claude.ai', 'claude.com'].includes(x.hostname) && x.pathname === '/api/mcp/auth_callback') return true;
-    if (x.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(x.hostname)) return true; // Claude Code
+    if (x.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(x.hostname)) return true; // Claude Code, Gemini CLI
+    if (esGemini(u)) return true;
   } catch (e) {}
   return false;
 };
+// Gemini (app web y celular) vuelve siempre a esta dirección de Google, ligada a la cuenta de la persona
+function esGemini(u) {
+  try { const x = new URL(u); return x.protocol === 'https:' && x.hostname === 'oauth-redirect.googleusercontent.com' && x.pathname.startsWith('/r/'); } catch (e) { return false; }
+}
 async function registrar(req, A) {
   const b = await req.json().catch(() => null);
   const uris = Array.isArray(b?.redirect_uris) ? b.redirect_uris.map(String) : [];
@@ -127,7 +132,13 @@ function paginaClave(p, msg) {
 }
 async function autorizar(req, env, A, url) {
   const p = req.method === 'POST' ? Object.fromEntries(await req.formData()) : Object.fromEntries(url.searchParams);
-  const cli = A.kvLeer('cli:' + (p.client_id || ''));
+  let cli = A.kvLeer('cli:' + (p.client_id || ''));
+  // Gemini no se registra solo: la persona escribe un Client ID cualquiera (por ejemplo «gemini») y una
+  // Client secret cualquiera. Lo anotamos la primera vez; igual tiene que escribir la clave del servidor.
+  if (!cli && p.client_id && String(p.client_id).length <= 200 && esGemini(p.redirect_uri)) {
+    cli = {client_id: String(p.client_id), redirect_uris: [p.redirect_uri], client_name: 'Gemini', token_endpoint_auth_method: 'client_secret_post'};
+    A.kvGuardar('cli:' + cli.client_id, cli);
+  }
   if (!cli) return new Response('Cliente desconocido. Vuelve a agregar el conector en Claude.', {status: 400});
   if (!p.redirect_uri || !mismaRedir(cli, p.redirect_uri)) return new Response('Dirección de regreso no permitida.', {status: 400});
   const volver = q => { const u = new URL(p.redirect_uri); for (const [k, v] of Object.entries(q)) u.searchParams.set(k, v); if (p.state) u.searchParams.set('state', p.state); return Response.redirect(u.toString(), 302); };
@@ -153,6 +164,9 @@ async function emitir(A, env, client_id, scope) {
 }
 async function ficha(req, env, A) {
   const p = Object.fromEntries(await req.formData().catch(() => new FormData()));
+  // algunos clientes (Gemini) mandan client_id:client_secret en Authorization: Basic
+  const basic = /^Basic\s+(.+)$/i.exec(req.headers.get('Authorization') || '');
+  if (basic && !p.client_id) { try { p.client_id = decodeURIComponent(atob(basic[1].trim()).split(':')[0]); } catch (e) {} }
   const mal = (error, d) => json({error, error_description: d}, 400);
   if (p.grant_type === 'authorization_code') {
     const k = 'cod:' + await sha(p.code || ''), c = A.kvLeer(k);
