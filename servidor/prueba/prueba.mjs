@@ -64,6 +64,19 @@ let acc = r.j.access_token; const ref = r.j.refresh_token; paso('ficha de acceso
 r = await pide('/token', form({grant_type: 'refresh_token', refresh_token: ref, client_id: cid})); assert.equal(r.s, 200); acc = r.j.access_token; paso('renovar ficha');
 r = await pide('/token', form({grant_type: 'refresh_token', refresh_token: ref, client_id: cid})); assert.equal(r.s, 400); paso('ficha de renovación usada no sirve otra vez');
 
+// 2b. OAuth como lo hace Gemini: Client ID escrito a mano, regreso a Google, secreto en Authorization: Basic
+{
+  const gr = 'https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-123-registro';
+  const gq = new URLSearchParams({response_type: 'code', client_id: 'gemini', redirect_uri: gr, code_challenge: chal, code_challenge_method: 'S256', state: 'g1'});
+  r = await pide('/authorize?' + new URLSearchParams({...Object.fromEntries(gq), redirect_uri: 'https://evil.example/cb'})); assert.equal(r.s, 400); paso('cliente desconocido con regreso ajeno sigue rechazado');
+  r = await pide('/authorize?' + gq); assert.equal(r.s, 200); assert.match(r.j, /type="password"/); paso('Gemini llega a la página de la clave');
+  r = await pide('/authorize', form({...Object.fromEntries(gq), clave: CLAVE})); assert.equal(r.s, 302);
+  const gc = new URL(r.h.get('location')).searchParams.get('code');
+  const fb = form({grant_type: 'authorization_code', code: gc, redirect_uri: gr, code_verifier: ver}); fb.headers.Authorization = 'Basic ' + Buffer.from('gemini:secreto-cualquiera').toString('base64');
+  r = await pide('/token', fb); assert.equal(r.s, 200, JSON.stringify(r.j)); paso('Gemini obtiene ficha (Basic)');
+  const x = await pide('/mcp', {method: 'POST', headers: {Authorization: 'Bearer ' + r.j.access_token, 'Content-Type': 'application/json'}, body: JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/list'})}); assert.equal(x.s, 200); paso('Gemini lista herramientas');
+}
+
 // 3. MCP
 let id = 0;
 const rpc = async (method, params) => { const x = await pide('/mcp', {method: 'POST', headers: {Authorization: 'Bearer ' + acc, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream'}, body: JSON.stringify({jsonrpc: '2.0', id: ++id, method, params})}); assert.equal(x.s, 200, JSON.stringify(x.j)); return x.j.result ?? x.j; };
