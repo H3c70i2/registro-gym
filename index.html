@@ -964,7 +964,12 @@ function accionCiclos(a, d, i){
       const viejo = c.inicio; c.inicio = hoy();
       const otro = ciclos.ciclos.find(x => x.id !== c.id && c.inicio <= finCiclo(x) && finCiclo(c) >= x.inicio);
       if (otro) { c.inicio = viejo; msg = 'No se puede partir hoy: se cruzaría con el ciclo ' + otro.nombre + '.'; render(); return true; }
-      guardarCiclos().then(() => { msg = 'Tu ciclo ' + c.nombre + ' parte hoy. Cada semana del ciclo partirá el ' + DIAS[diaHoy()].toLowerCase() + '.'; render(); scrollTo(0, 0); }); return true; }
+      guardarCiclos().then(() => {
+        const txt = 'Tu ciclo ' + c.nombre + ' parte hoy. Cada semana del ciclo partirá el ' + DIAS[diaHoy()].toLowerCase() + '.';
+        // al partir el ciclo entra directo a la sesión de la rutina que toca hoy
+        const rh = rutinaDeHoy();
+        if (rh && !draft) { view = 'entrenar'; empezar(rh); verEditor(); return; }
+        msg = txt + (rh === null ? ' Hoy te toca descanso.' : ''); render(); scrollTo(0, 0); }); return true; }
     case 'ciVol': { const c = ciclos.ciclos[i]; const sh = semanaCiclo(); volC = {id: c.id, k: sh?.c === c ? sh.i : 0}; edC = null; msg = ''; view = 'plan'; pTab = 'ciclos'; LS.set('gymreg.pTab', pTab); render(); scrollTo(0, 0); return true; }
     case 'ciVolSem': volC.k = i; { const y = scrollY; render(); scrollTo(0, y); } return true;
     case 'ciVolSalir': volC = null; render(); scrollTo(0, 0); return true;
