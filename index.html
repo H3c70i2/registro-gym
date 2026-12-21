@@ -432,7 +432,13 @@ function vInicio(){
     const chipsOtras = fx.ok ? `<div class="mut small" style="margin:12px 0 6px">¿Prefieres otra? Filtra por músculo y elige abajo:</div>${filtroRutHtml(fx)}` : '';
     const txtPend = pend.length ? `<div class="small" style="margin-top:10px">Te quedó pendiente esta semana: ${pend.map(x => `<b>${esc(x.n)}</b> (${DIAS[x.k].toLowerCase()})`).join(', ')}.</div>` : '';
     if (rh) h += `<div class="card hoyToca"><div class="mut small">Sugerida para hoy ${DIAS[diaHoy()].toLowerCase()} · plan ${esc(hp.nombre)}${hp.ciclo && AJ_CORTO[hp.ciclo.w.aj] ? ' · <b>' + AJ_CORTO[hp.ciclo.w.aj] + '</b>' : ''}${hechas[rh] ? ' · ya la hiciste el ' + nomDia(hechas[rh][0]) : ''}</div><h2 style="font-size:25px;margin:2px 0 4px">${esc(rh)}</h2>${avisoEquipo(rutinas().find(r => r.nombre === rh), lugar)}<ol class="small mut" style="margin:0 0 10px;padding-left:20px">${ajustarRut(rutinas().find(r => r.nombre === rh), hp.ciclo?.w.aj).ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×</li>`).join('')}</ol><button class="btn ok big" data-a="empezar" data-v="${esc(rh)}">Empezar ${esc(rh)}</button>${txtPend}${chipsOtras}</div>`;
-    else h += `<div class="card note" style="margin-top:16px">Hoy ${DIAS[diaHoy()].toLowerCase()} es <b>descanso</b> ${hp.ciclo ? 'en tu ciclo' : 'en tu plan ' + esc(hp.nombre)}. Si igual quieres entrenar, empieza la rutina que quieras.${txtPend}${chipsOtras}</div>`;
+    else {
+      const sig = siguienteRut(hp), rs = sig && rutinas().find(r => r.nombre === sig);
+      // ciclo recién partido sin sesiones: el botón dice "Empezar programa"
+      const nuevo = hp.ciclo && ![...sesiones.values()].some(s => s.estado !== 'borrador' && s.fecha >= hp.ciclo.c.inicio && s.fecha <= hoy());
+      if (rs) h += `<div class="card hoyToca"><div class="mut small">Hoy ${DIAS[diaHoy()].toLowerCase()} es descanso ${hp.ciclo ? 'en tu ciclo' : 'en tu plan ' + esc(hp.nombre)}, pero puedes adelantar la siguiente${hp.ciclo && AJ_CORTO[hp.ciclo.w.aj] ? ' · <b>' + AJ_CORTO[hp.ciclo.w.aj] + '</b>' : ''}</div><h2 style="font-size:25px;margin:2px 0 4px">${esc(sig)}</h2>${avisoEquipo(rs, lugar)}<ol class="small mut" style="margin:0 0 10px;padding-left:20px">${ajustarRut(rs, hp.ciclo?.w.aj).ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×</li>`).join('')}</ol><button class="btn ok big" data-a="empezar" data-v="${esc(sig)}">${nuevo ? 'Empezar programa: ' : 'Empezar '}${esc(sig)}</button>${txtPend}${chipsOtras}</div>`;
+      else h += `<div class="card note" style="margin-top:16px">Hoy ${DIAS[diaHoy()].toLowerCase()} es <b>descanso</b> ${hp.ciclo ? 'en tu ciclo' : 'en tu plan ' + esc(hp.nombre)}. Si igual quieres entrenar, empieza la rutina que quieras.${txtPend}${chipsOtras}</div>`;
+    }
   }
   h += `<div class="row" style="justify-content:space-between;margin:22px 0 10px"><h2 style="font-size:25px">${rh ? 'Otra rutina' : 'Elige la rutina de hoy'}</h2><button class="link" data-a="irPlan">${hp ? 'Rutinas y plan' : 'Armar mi semana'}</button></div>`;
   if (!conf) h += `<p class="mut">${confOk ? 'Aún no hay rutinas. Toca Armar mi semana para crear una, o carga un respaldo en la pestaña Datos.' : 'Buscando tus rutinas…'}</p>`;
@@ -627,6 +633,14 @@ function pendientesSemana(p){
   return out.filter(x => rutinas().some(r => r.nombre === x.n));
 }
 const nomDia = f => DIAS[(new Date(f + 'T12:00').getDay() + 6) % 7].toLowerCase();
+// siguiente rutina del plan en esta semana que aún no se hace (para adelantarla un día de descanso)
+function siguienteRut(p){
+  if (!p) return null;
+  const quedan = {};
+  for (const [n, fs] of Object.entries(hechasSemana(p))) quedan[n] = fs.length;
+  for (const k of ordenDias(p)) { const n = p.dias[k]; if (!n || !rutinas().some(r => r.nombre === n)) continue; if (quedan[n] > 0) quedan[n]--; else return n; }
+  return null;
+}
 function rutinaDeHoy(){ const p = planHoy(); if (!p) return undefined; const n = p.dias[diaHoy()]; return n && rutinas().some(r => r.nombre === n) ? n : null; }
 // nombre de ejercicio sin mayúsculas, tildes ni espacios de más, para encontrarlo aunque venga escrito un poco distinto
 const normEj = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9ñ]+/g, ' ').trim();
@@ -967,9 +981,9 @@ function accionCiclos(a, d, i){
       guardarCiclos().then(() => {
         const txt = 'Tu ciclo ' + c.nombre + ' parte hoy. Cada semana del ciclo partirá el ' + DIAS[diaHoy()].toLowerCase() + '.';
         // al partir el ciclo entra directo a la sesión de la rutina que toca hoy
-        const rh = rutinaDeHoy();
+        const rh = rutinaDeHoy() || siguienteRut(planHoy());
         if (rh && !draft) { view = 'entrenar'; empezar(rh); verEditor(); return; }
-        msg = txt + (rh === null ? ' Hoy te toca descanso.' : ''); render(); scrollTo(0, 0); }); return true; }
+        msg = txt; render(); scrollTo(0, 0); }); return true; }
     case 'ciVol': { const c = ciclos.ciclos[i]; const sh = semanaCiclo(); volC = {id: c.id, k: sh?.c === c ? sh.i : 0}; edC = null; msg = ''; view = 'plan'; pTab = 'ciclos'; LS.set('gymreg.pTab', pTab); render(); scrollTo(0, 0); return true; }
     case 'ciVolSem': volC.k = i; { const y = scrollY; render(); scrollTo(0, y); } return true;
     case 'ciVolSalir': volC = null; render(); scrollTo(0, 0); return true;
