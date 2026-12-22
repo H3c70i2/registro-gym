@@ -2836,7 +2836,7 @@ function vAjustes(){
     + `<p class="small mut" style="margin:6px 0 0">Una serie suma al volumen si no es calentamiento, sus reps están entre “cuenta desde” y “cuenta hasta”, y su RIR no pasa del máximo. El 1RM se estima solo con series de hasta esas reps.</p></div>`;
   h += `<div class="card"><h3 style="font-size:20px">Excel</h3><p class="small mut" style="margin:4px 0 8px">Solo si llevas tus datos también en el libro Registro Fitness: muestra la Bandeja para pasarle tus registros.</p><div class="chips"><button class="chip" data-a="ajExcelSi" data-v="1" aria-pressed="${usaExcel()}">Uso el Excel</button><button class="chip" data-a="ajExcelSi" data-v="0" aria-pressed="${!usaExcel()}">No lo uso</button></div></div>`;
   h += `<button class="btn big" data-a="ajGuardar">Guardar ajustes</button>${ajustes && dashMeta ? '<button class="link" data-a="ajExcel">Volver a los valores del Excel</button>' : ''}`;
-  h += vNube();
+  h += `<div id="enRegBox">${vReglas()}</div>` + vNube();
   setTimeout(pintarAjMetas, 0);
   return h;
 }
@@ -2881,17 +2881,49 @@ function pintarAjMetas(){
 // Solo aparece si este celular está conectado a un servidor que tiene la clave de Gemini.
 // El entrenador nunca guarda solo: deja una propuesta y se guarda al apretar Guardar.
 let enInfo = LS.get('gymreg.entrenador'), enChat = null, enTxt = '', enFotos = [], enMsg = '', enOcupado = '', enAbajo = false;
+// reglas del entrenador: undefined = sin leer, null = el servidor todavía no las trae. enReg es lo escrito sin guardar
+let enReglas, enMaxReglas = 8000, enReg = null, enRegMsg = '', enRegOcupado = false;
 const EN_MAX = 3, EN_LADO = 1280;
 const hayEntrenador = () => !!(enInfo?.listo && LOCAL.nube.activa());
 async function cargarEntrenador(){
-  if (!LOCAL.nube.activa()) { enInfo = null; enChat = null; LS.set('gymreg.entrenador', null); return; }
+  if (!LOCAL.nube.activa()) { enInfo = null; enChat = null; enReglas = undefined; enReg = null; enRegMsg = ''; LS.set('gymreg.entrenador', null); return; }
   try {
     const r = await LOCAL.nube.entrenador(), antes = hayEntrenador();
     enInfo = {listo: !!r.listo, nombre: r.nombre}; LS.set('gymreg.entrenador', enInfo);
     if (!enOcupado) enChat = r.chat || [];
+    if (!enRegOcupado) { enReglas = r.reglas ?? null; enMaxReglas = r.maxReglas || enMaxReglas; }
     if (view === 'entrenador' || (view === 'hoy' && antes !== hayEntrenador())) render();
-    pintarNube();
+    pintarNube(); if (document.activeElement?.id !== 'enReg') pintarReglas();
   } catch (e) { if (view === 'entrenador' && !enChat) { enMsg = e?.message || String(e); enChat = []; render(); } }
+}
+// cuadro de Ajustes para personalizar al entrenador
+function vReglas(){
+  if (!hayEntrenador() || enReglas === null) return '';
+  let h = `<div class="card" style="margin-top:24px"><h3 style="font-size:20px">Personalizar entrenador</h3>`;
+  if (enReglas === undefined) return h + `<p class="small mut" style="margin:4px 0 10px">Tus reglas están en tu servidor y se necesita internet para verlas.</p>${enRegMsg ? `<p class="small note" role="alert" style="margin:6px 0">${esc(enRegMsg)}</p>` : ''}<button class="btn alt" data-a="enRegLeer" ${enRegOcupado ? 'disabled' : ''}>${enRegOcupado ? 'Cargando…' : 'Cargar mis reglas'}</button></div>`;
+  h += `<p class="small mut" id="enRegAy" style="margin:4px 0 8px">Escribe cómo quieres que te aconseje ${esc(enInfo.nombre || 'Gemini')}: tu objetivo, cómo entrenas, qué comes y qué no. Lo usa desde el mensaje siguiente. Se guarda en tu servidor y pasa por Google con cada mensaje. Pedirte confirmación antes de anotar no se puede cambiar aquí.</p>`
+    + `<textarea class="t" id="enReg" rows="12" maxlength="${enMaxReglas}" aria-label="Reglas del entrenador" aria-describedby="enRegAy" placeholder="Por ejemplo: quiero ganar fuerza, entreno 3 días a la semana y no como mariscos." ${enRegOcupado ? 'disabled' : ''}>${esc(enReg ?? enReglas)}</textarea>`
+    + `<p class="small mut" id="enRegN" style="margin:4px 0 0">${enRegCuenta()}</p>`;
+  if (enRegMsg) h += `<p class="small note" role="status" style="margin:6px 0">${esc(enRegMsg)}</p>`;
+  return h + `<div class="row" style="margin-top:10px"><button class="btn" data-a="enRegGuardar" ${enRegOcupado ? 'disabled' : ''}>${enRegOcupado ? 'Guardando…' : 'Guardar reglas'}</button></div></div>`;
+}
+const enRegCuenta = () => `${n0((enReg ?? enReglas).length)} de ${n0(enMaxReglas)} caracteres${enReg != null && enReg !== enReglas ? ' · sin guardar' : ''}`;
+const pintarReglas = () => { const el = $('#enRegBox'); if (el && view === 'ajustes') el.innerHTML = vReglas(); };
+async function enRegGuardar(){
+  if (enRegOcupado) return;
+  enRegOcupado = true; enRegMsg = ''; pintarReglas();
+  try {
+    enReglas = (await LOCAL.nube.entrenador('reglas', {reglas: enReg ?? enReglas})).reglas; enReg = null;
+    enRegMsg = enReglas ? 'Listo: el entrenador las usa desde el próximo mensaje.' : 'Listo: quedó sin reglas tuyas y usa solo las de la app.';
+  } catch (e) { enRegMsg = 'No se guardó: ' + (e?.message || e); }
+  enRegOcupado = false; pintarReglas();
+}
+async function enRegLeer(){
+  if (enRegOcupado) return;
+  enRegOcupado = true; enRegMsg = ''; pintarReglas();
+  try { const r = await LOCAL.nube.entrenador(); enReglas = r.reglas ?? null; enMaxReglas = r.maxReglas || enMaxReglas; }
+  catch (e) { enRegMsg = e?.message || String(e); }
+  enRegOcupado = false; pintarReglas();
 }
 function tarjetaEntrenador(){
   if (!hayEntrenador()) return '';
@@ -2963,6 +2995,8 @@ function accionEntrenador(a, d, i){
   switch (a) {
     case 'enIr': msg = ''; enMsg = ''; view = 'entrenador'; cargarEntrenador(); enBajar(); return true;
     case 'enEnviar': enEnviar(); return true;
+    case 'enRegGuardar': enRegGuardar(); return true;
+    case 'enRegLeer': enRegLeer(); return true;
     case 'enQuitar': enFotos.splice(i, 1); render(); return true;
     case 'enGuardar': enResolver(d.id, 'guardar'); return true;
     case 'enDescartar': enResolver(d.id, 'descartar'); return true;
@@ -2970,6 +3004,7 @@ function accionEntrenador(a, d, i){
   }
   return false;
 }
+document.addEventListener('input', e => { if (e.target.id === 'enReg') { enReg = e.target.value; $('#enRegN').textContent = enRegCuenta(); } });
 document.addEventListener('input', e => { if (e.target.id === 'enTxt') { enTxt = e.target.value; e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 4 + 'px'; } });
 document.addEventListener('change', e => { if (e.target.dataset?.en === 'foto' && e.target.files?.length) { const fs = [...e.target.files]; e.target.value = ''; enAgregar(fs); } });
 

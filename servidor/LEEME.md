@@ -61,6 +61,7 @@ Un chat en la pestaña **Hoy**: le escribes o le mandas una foto (plato, báscul
 - **Privacidad:** en el nivel gratis Google puede usar lo que mandas (mensajes, fotos y los datos que él consulta) para mejorar sus productos. En el pagado no.
 - **Cupo:** el nivel gratis tiene un límite por minuto y por día, que ves en AI Studio. Cada mensaje gasta varios pedidos, porque primero consulta tus datos. Si se acaba, la app te avisa.
 - **Qué anota:** comidas, agua, sueño, cardio, pasos y pesajes. Rutinas, planes y ciclos los puede ver, pero no cambiar.
+- **Personalizarlo:** en la app, **Datos** → **Metas y ajustes** → **Personalizar entrenador**. Escribe ahí tu objetivo, cómo entrenas y qué comes; lo usa desde el mensaje siguiente. El texto queda solo en tu servidor. Pedir confirmación antes de guardar es fijo y no se cambia desde ahí.
 - **Segundo punto de vista:** Claude ve lo que anotaste con Gemini (marcado `anotado_con: gemini`) y puede leer esa conversación con `ver_chat_app`.
 - **Cambiar de modelo:** `MODELOS_GEMINI` en `wrangler.toml`, en orden de preferencia. Para usar otro proveedor se agrega en `src/ia.js`.
 - **Apagarlo:** borra el secreto `GEMINI_API_KEY`.
@@ -109,6 +110,6 @@ node prueba/entrenador.mjs        # el entrenador, con un Gemini de mentira (lev
 ```
 
 - `/api/estado`, `/api/cambios?desde=N` y `/api/subir`: la app, con `Authorization: Bearer <CLAVE>`.
-- `/api/entrenador` (GET y POST), `/guardar`, `/descartar` y `/limpiar`: el chat de la app, con la misma clave.
+- `/api/entrenador` (GET y POST), `/guardar`, `/descartar`, `/limpiar` y `/reglas`: el chat de la app, con la misma clave.
 - `/mcp`: el conector (MCP por HTTP, sin sesiones). Entra con OAuth (registro dinámico + PKCE, la página `/authorize` pide la clave) o con la clave directa en `Authorization: Bearer`.
 - Los datos viven en un Durable Object con SQLite: un documento por fila, gana la escritura más nueva.
