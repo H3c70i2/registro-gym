@@ -319,6 +319,19 @@ nav#nav button[aria-current=true] .ico.act{display:block}
 #btnFb{display:inline-flex;align-items:center;justify-content:center}
 .regT{display:flex;align-items:center;gap:10px}.regT .hIco{flex:none}.regT h3{min-width:0}.regT h3{margin:0}
 .hTl{padding:4px 16px}.hTl div{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.hTl div:last-child{border:0}.hTl div>span:first-child{width:44px;flex:none;font-variant-numeric:tabular-nums}.hTl i{width:8px;height:8px;border-radius:99px;background:var(--acc);margin-top:7px;flex:none}
+/* Entrenador */
+.enC{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.enM{max-width:88%;padding:10px 14px;border-radius:20px;background:var(--card);border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere;align-self:flex-start;border-bottom-left-radius:6px}
+.enM.yo{align-self:flex-end;background:var(--acc-soft);border-color:transparent;border-radius:20px 20px 6px 20px}
+.enP{align-self:stretch;margin:0}.enP h3{font-size:17px}.enP ul{margin:6px 0;padding-left:18px;font-size:14px}.enP .enV+.enV{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.enP.vieja{opacity:.65}
+.enF{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.enF div{position:relative}.enF img{width:72px;height:72px;object-fit:cover;border-radius:14px;display:block}
+.enF button{position:absolute;top:-8px;right:-8px;width:32px;height:32px;border-radius:99px;border:1px solid var(--line);background:var(--dlgcard);color:var(--ink);padding:0;font-weight:700}
+.enE{position:sticky;bottom:calc(88px + env(safe-area-inset-bottom));z-index:3;background:var(--dlgcard);margin:0}
+.enE textarea.t{min-height:52px;max-height:160px;resize:none}
+.enE label.btn{display:inline-flex;align-items:center;gap:6px;padding:0 14px;font-size:15px;cursor:pointer}
+.enE input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.enE label.btn:focus-within{outline:3px solid var(--red2);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -469,7 +482,7 @@ function estado(){
 
 // ---------- vistas
 function render(){
-  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === view || (b.dataset.v === 'diario' && view === 'bascula') || (b.dataset.v === 'entrenar' && view === 'plan') || (b.dataset.v === 'rutinas' && (view === 'bandeja' || view === 'ajustes' || view === 'borrar' || view === 'mapaEd'))));
+  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === view || (b.dataset.v === 'hoy' && view === 'entrenador') || (b.dataset.v === 'diario' && view === 'bascula') || (b.dataset.v === 'entrenar' && view === 'plan') || (b.dataset.v === 'rutinas' && (view === 'bandeja' || view === 'ajustes' || view === 'borrar' || view === 'mapaEd'))));
   if (view === 'diario' && forma && $('#dForm')) leerForma();
   if (view === 'diario' && forma === 'comida') leerCom();
   document.body.classList.toggle('ancho', view === 'progreso');
@@ -477,6 +490,13 @@ function render(){
   const m = $('#main');
   if (view === 'bienvenida') { m.innerHTML = vBienvenida(); pie(); return; }
   if (view === 'hoy') { m.innerHTML = vHoy(); pie(); return; }
+  if (view === 'entrenador') {
+    const foco = document.activeElement?.id === 'enTxt', pos = foco ? document.activeElement.selectionStart : 0;
+    m.innerHTML = vEntrenador(); pie();
+    if (foco && !$('#enTxt').disabled) { $('#enTxt').focus(); $('#enTxt').setSelectionRange(pos, pos); }
+    if (enAbajo) { enAbajo = false; scrollTo(0, document.documentElement.scrollHeight); }
+    return;
+  }
   if (view === 'progreso') { vProgreso(m); pie(); return; }
   if (view === 'bascula') m.innerHTML = vBascula();
   else if (view === 'diario') m.innerHTML = vDiario();
@@ -613,6 +633,7 @@ function vHoy(){
   let h = msg ? `<div class="card note">${esc(msg)}</div>` : '';
   h += `<section class="card hTop"><svg width="112" height="112" viewBox="0 0 112 112" role="img" aria-label="${pct}% de las metas del día"><circle cx="56" cy="56" r="46" fill="none" stroke="var(--line)" stroke-width="12"/><circle cx="56" cy="56" r="46" fill="none" stroke="var(--acc)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C * pct / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 56 56)"/><text x="56" y="58" text-anchor="middle" font-size="26" font-weight="700" fill="var(--ink)">${pct}%</text><text x="56" y="77" text-anchor="middle" font-size="11" fill="var(--mut)">del día</text></svg>`
     + `<div style="min-width:0"><div class="hLab">${esc(fechaL)}</div><h2 style="font-size:28px;margin:0">Hoy</h2><div class="small">${ok} de ${ms.length} metas cumplidas${falta.length ? '. Te falta: ' + falta.join(', ') + '.' : '. ¡Día completo! ' + ico('racha', 16)}</div>${racha > 1 ? `<div class="small hVerde">Racha: ${racha} días anotando</div>` : ''}</div></section>`;
+  h += tarjetaEntrenador();
   h += tarjetaEntrenoHoy(D);
   // cuerpo: sueño y pesaje
   const ps = listaPesajes(), pu = ps.find(p => p.peso != null), pAnt = pu && ps.find(p => p !== pu && p.peso != null && p.fecha < pu.fecha);
@@ -2855,6 +2876,102 @@ function pintarAjMetas(){
   el.innerHTML = m.kcal == null ? '<p class="small mut">Faltan tu peso, altura o fecha de nacimiento para calcular tus metas.</p>'
     : `<div class="sum" style="margin:12px 0 0;grid-template-columns:repeat(2,minmax(0,1fr))"><div><div class="num">${n0(m.kcal)}</div><div class="mut small">kcal al día</div></div><div><div class="num">${n0(m.p)} g</div><div class="mut small">proteína</div></div><div><div class="num">${n0(m.c)} g</div><div class="mut small">carbohidratos</div></div><div><div class="num">${n0(m.g)} g</div><div class="mut small">grasa</div></div></div><p class="small mut" style="margin:6px 0 0">Gasto basal ${n0(m.basal)} kcal × ${String(ajTmp.actividad).replace('.', ',')} ${ajTmp.ajuste ? (ajTmp.ajuste > 0 ? '+ ' : '− ') + n0(Math.abs(ajTmp.ajuste)) : ''} · con ${f1(m.peso)} kg y ${m.edad} años. ${m.resto === 'c' ? 'Los carbohidratos son lo que queda de calorías.' : m.resto === 'g' ? 'La grasa es lo que queda de calorías.' : (() => { const t = 4 * (m.p || 0) + 4 * (m.c || 0) + 9 * (m.g || 0), d = t - m.kcal; return 'Con los tres macros fijos suman ' + n0(t) + ' kcal' + (Math.abs(d) >= 1 ? ' (' + (d > 0 ? '+' : '−') + n0(Math.abs(d)) + ' vs. tu meta)' : '') + '.'; })()}</p>`;
 }
+// ---------- entrenador dentro de la app (opcional): chat y fotos con Gemini, por medio del servidor propio.
+// Solo aparece si este celular está conectado a un servidor que tiene la clave de Gemini.
+// El entrenador nunca guarda solo: deja una propuesta y se guarda al apretar Guardar.
+let enInfo = LS.get('gymreg.entrenador'), enChat = null, enTxt = '', enFotos = [], enMsg = '', enOcupado = '', enAbajo = false;
+const EN_MAX = 3, EN_LADO = 1280;
+const hayEntrenador = () => !!(enInfo?.listo && LOCAL.nube.activa());
+async function cargarEntrenador(){
+  if (!LOCAL.nube.activa()) { enInfo = null; enChat = null; LS.set('gymreg.entrenador', null); return; }
+  try {
+    const r = await LOCAL.nube.entrenador(), antes = hayEntrenador();
+    enInfo = {listo: !!r.listo, nombre: r.nombre}; LS.set('gymreg.entrenador', enInfo);
+    if (!enOcupado) enChat = r.chat || [];
+    if (view === 'entrenador' || (view === 'hoy' && antes !== hayEntrenador())) render();
+    pintarNube();
+  } catch (e) { if (view === 'entrenador' && !enChat) { enMsg = e?.message || String(e); enChat = []; render(); } }
+}
+function tarjetaEntrenador(){
+  if (!hayEntrenador()) return '';
+  return `<section class="card"><div class="regT"><span class="hIco">${ico('comentario', 18)}</span><h3 style="font-size:18px">Entrenador</h3></div><p class="small mut" style="margin:6px 0 10px">Cuéntale qué comiste, mándale una foto o pregúntale cómo vas.</p><div class="row"><button class="btn" data-a="enIr">Hablar</button><label class="btn alt" for="enCam0" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">${ico('camara', 18)}Sacar foto</label><input type="file" id="enCam0" data-en="foto" accept="image/*" capture="environment" style="position:absolute;width:1px;height:1px;opacity:0"></div></section>`;
+}
+function enPropuesta(p){
+  const E = {guardada: '✓ Guardado', descartada: 'Descartado', reemplazada: 'Reemplazado por uno más nuevo'}, pend = p.estado === 'pendiente';
+  return `<div class="card enP${pend ? '' : ' vieja'}">${p.vistas.map(v => `<div class="enV"><h3>${esc(v.titulo)}</h3>${v.fecha ? `<div class="small mut">${v.fecha === hoy() ? 'Hoy' : esc(fechaTxt(v.fecha))}</div>` : ''}<ul>${v.lineas.map(l => `<li>${esc(l)}</li>`).join('')}</ul>${v.total ? `<div class="small"><b>Total: ${esc(v.total)}</b></div>` : ''}</div>`).join('')}`
+    + (pend ? `<div class="row" style="margin-top:10px"><button class="btn" data-a="enGuardar" data-id="${esc(p.id)}" ${enOcupado ? 'disabled' : ''}>${enOcupado === p.id ? 'Guardando…' : 'Guardar'}</button><button class="link" data-a="enDescartar" data-id="${esc(p.id)}" ${enOcupado ? 'disabled' : ''}>Descartar</button></div>` : `<div class="small${p.estado === 'guardada' ? ' hVerde' : ' mut'}" style="margin-top:8px">${E[p.estado] || ''}</div>`) + `</div>`;
+}
+function vEntrenador(){
+  const nom = esc(enInfo?.nombre || 'Gemini');
+  let h = `<div class="hFila"><h2 style="font-size:26px">Entrenador</h2>${enChat?.length ? `<button class="link" data-a="enLimpiar" ${enOcupado ? 'disabled' : ''}>Borrar chat</button>` : ''}</div><p class="small mut" style="margin:4px 0 0">Responde ${nom}, con tus datos de la app. Se puede equivocar: revisa antes de guardar.</p>`;
+  h += `<div class="enC" id="enC" aria-live="polite">`;
+  if (!enChat) h += `<p class="mut">Cargando la conversación…</p>`;
+  else if (!enChat.length && !enOcupado) h += `<div class="enM">Mándame una foto de tu plato o de la báscula, o escríbeme algo como «almorcé 200 g de pollo con arroz» o «¿cómo voy con la proteína esta semana?».</div>`;
+  for (const m of enChat || []) h += `<div class="enM${m.rol === 'persona' ? ' yo' : ''}">${m.fotos ? `<span class="small mut">${ico('camara', 16)} ${m.fotos} foto${m.fotos > 1 ? 's' : ''}</span>${m.texto ? '\n' : ''}` : ''}${esc(m.rol === 'persona' ? m.texto : m.texto.replace(/\*\*(.+?)\*\*/g, '$1'))}</div>` + (m.propuesta ? enPropuesta(m.propuesta) : '');
+  if (enOcupado === 'enviar') h += `<div class="enM yo">${enFotos.length ? `<span class="small mut">${ico('camara', 16)} ${enFotos.length} foto${enFotos.length > 1 ? 's' : ''}</span>${enTxt.trim() ? '\n' : ''}` : ''}${esc(enTxt.trim())}</div><div class="enM mut">Pensando…</div>`;
+  h += `</div>`;
+  if (enMsg) h += `<div class="card note" role="alert">${esc(enMsg)}</div>`;
+  const env = enOcupado === 'enviar', lleno = enFotos.length >= EN_MAX;
+  h += `<div class="card enE">` + (enFotos.length && !env ? `<div class="enF">${enFotos.map((f, i) => `<div><img src="data:${f.mime};base64,${f.data}" alt="Foto ${i + 1} por enviar"><button data-a="enQuitar" data-i="${i}" aria-label="Quitar foto ${i + 1}">×</button></div>`).join('')}</div>` : '')
+    + `<textarea class="t" id="enTxt" rows="1" maxlength="4000" placeholder="Escribe aquí" aria-label="Mensaje para el entrenador" ${env ? 'disabled' : ''}>${env ? '' : esc(enTxt)}</textarea>`
+    + `<div class="row" style="margin-top:8px;flex-wrap:nowrap"><label class="btn alt" style="${lleno || env ? 'opacity:.45' : ''}">${ico('camara', 18)}Foto<input type="file" data-en="foto" accept="image/*" capture="environment" ${lleno || env ? 'disabled' : ''}></label><label class="btn alt" style="${lleno || env ? 'opacity:.45' : ''}">Galería<input type="file" data-en="foto" accept="image/*" multiple ${lleno || env ? 'disabled' : ''}></label><button class="btn" data-a="enEnviar" style="margin-left:auto" ${enOcupado ? 'disabled' : ''}>Enviar</button></div></div>`;
+  return h;
+}
+const enBajar = () => { enAbajo = true; render(); };
+// achica la foto antes de mandarla: sube más rápido y no lleva la ubicación
+async function enAchicar(file){
+  const u = URL.createObjectURL(file);
+  try {
+    const im = new Image(); im.src = u; await im.decode();
+    const k = Math.min(1, EN_LADO / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    return {mime: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.82).split(',')[1]};
+  } finally { URL.revokeObjectURL(u); }
+}
+async function enAgregar(files){
+  enMsg = '';
+  for (const f of files) {
+    if (enFotos.length >= EN_MAX) { enMsg = `Puedes mandar hasta ${EN_MAX} fotos a la vez.`; break; }
+    try { enFotos.push(await enAchicar(f)); } catch (e) { enMsg = 'Esa foto no se pudo abrir. Prueba con otra.'; }
+  }
+  view = 'entrenador'; if (!enChat) cargarEntrenador();
+  enBajar();
+}
+async function enEnviar(){
+  if (enOcupado || (!enTxt.trim() && !enFotos.length)) { $('#enTxt')?.focus(); return; }
+  enMsg = ''; enOcupado = 'enviar'; enBajar();
+  try {
+    // primero sube lo que anotaste recién, para que el entrenador lo vea
+    if (LOCAL.nube.estado()?.pendientes) await Promise.race([LOCAL.nube.sincronizar(), new Promise(ok => setTimeout(ok, 8000))]);
+    const r = await LOCAL.nube.entrenador('', {texto: enTxt.trim(), fotos: enFotos});
+    enChat = r.chat; enTxt = ''; enFotos = [];
+  } catch (e) { enMsg = e?.message || String(e); }
+  enOcupado = ''; enAbajo = true;
+  if (view === 'entrenador') render();
+}
+async function enResolver(id, accion){
+  if (enOcupado) return;
+  enMsg = ''; enOcupado = id; render();
+  try { enChat = (await LOCAL.nube.entrenador(accion, {id})).chat; if (accion === 'guardar') await LOCAL.nube.sincronizar(); }
+  catch (e) { enMsg = e?.message || String(e); await LOCAL.nube.entrenador().then(r => { enChat = r.chat; }).catch(() => {}); }
+  enOcupado = '';
+  if (view === 'entrenador') render();
+}
+function accionEntrenador(a, d, i){
+  switch (a) {
+    case 'enIr': msg = ''; enMsg = ''; view = 'entrenador'; cargarEntrenador(); enBajar(); return true;
+    case 'enEnviar': enEnviar(); return true;
+    case 'enQuitar': enFotos.splice(i, 1); render(); return true;
+    case 'enGuardar': enResolver(d.id, 'guardar'); return true;
+    case 'enDescartar': enResolver(d.id, 'descartar'); return true;
+    case 'enLimpiar': preguntar('¿Borrar la conversación? Lo que ya guardaste no se borra.', 'Borrar', async () => { try { enChat = (await LOCAL.nube.entrenador('limpiar', {})).chat; enMsg = ''; } catch (e) { enMsg = e?.message || String(e); } render(); }); return true;
+  }
+  return false;
+}
+document.addEventListener('input', e => { if (e.target.id === 'enTxt') { enTxt = e.target.value; e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 4 + 'px'; } });
+document.addEventListener('change', e => { if (e.target.dataset?.en === 'foto' && e.target.files?.length) { const fs = [...e.target.files]; e.target.value = ''; enAgregar(fs); } });
+
 // ---------- conectar con mi servidor (opcional): copia los datos a un servidor propio para usarlos con Claude
 let nubeMsg = '', nubeOcupado = false;
 if (new URLSearchParams(location.search).has('servidor')) LS.set('gymreg.nube.ver', true);
@@ -2873,7 +2990,8 @@ function vNube(){
     + `<li>Última vez: ${e.sincronizando ? 'sincronizando…' : e.ultima ? haceTxt(e.ultima) : 'todavía no'}</li>`
     + (e.pendientes ? `<li>${e.pendientes} cambio${e.pendientes === 1 ? '' : 's'} por subir</li>` : '')
     + (e.error ? `<li style="color:var(--red2, #b91c1c)">Último error: ${esc(e.error)}</li>` : '')
-    + `<li>Se sincroniza solo al abrir la app y después de cada cambio. Las fotos no se suben.</li></ul>`
+    + `<li>Se sincroniza solo al abrir la app y después de cada cambio. Las fotos de tus registros no se suben.</li>`
+    + (enInfo ? `<li>Entrenador en la app: ${enInfo.listo ? 'listo, lo abres desde Hoy. Lo que le escribas y las fotos que le mandes pasan por Google.' : 'apagado. Falta poner el secreto GEMINI_API_KEY en Cloudflare.'}</li>` : '') + `</ul>`
     + `<div class="row"><button class="btn alt" data-a="nubeSync" ${e.sincronizando ? 'disabled' : ''}>Sincronizar ahora</button><button class="link" data-a="nubeSalir">Desconectar</button></div></div>`;
 }
 const pintarNube = () => { const el = $('#nubeCard'); if (el && view === 'ajustes') el.outerHTML = vNube(); };
@@ -2898,12 +3016,12 @@ async function accionNube(a){
     case 'nubeConectar': {
       const url = $('#nubeUrl')?.value, clave = $('#nubeClave')?.value;
       nubeOcupado = true; nubeMsg = ''; pintarNube();
-      try { const e = await N.conectar(url, clave); nubeMsg = e?.error ? 'Conectado, pero falló la primera sincronización: ' + e.error : 'Listo: tus datos quedaron copiados en tu servidor.'; }
+      try { const e = await N.conectar(url, clave); nubeMsg = e?.error ? 'Conectado, pero falló la primera sincronización: ' + e.error : 'Listo: tus datos quedaron copiados en tu servidor.'; cargarEntrenador(); }
       catch (e) { nubeMsg = e?.message || String(e); }
       nubeOcupado = false; pintarNube(); return true;
     }
     case 'nubeSync': nubeMsg = ''; N.sincronizar().then(pintarNube); pintarNube(); return true;
-    case 'nubeSalir': preguntar('¿Desconectar este celular de tu servidor? Tus datos siguen en el celular; lo que ya se subió queda en el servidor.', 'Desconectar', () => { N.desconectar(); nubeMsg = 'Desconectado. Tus datos quedan solo en este celular.'; render(); }); return true;
+    case 'nubeSalir': preguntar('¿Desconectar este celular de tu servidor? Tus datos siguen en el celular; lo que ya se subió queda en el servidor.', 'Desconectar', () => { N.desconectar(); cargarEntrenador(); nubeMsg = 'Desconectado. Tus datos quedan solo en este celular.'; render(); }); return true;
   }
   return false;
 }
@@ -3138,7 +3256,7 @@ async function empezarNuevo(){
 }
 function pantallaActual(){
   const n = {entrenar: draft ? 'Entrenar (sesión abierta)' : 'Entrenar', bandeja: 'Bandeja', progreso: 'Progreso · ' + (SECCIONES.find(s => s[0] === seccion)?.[1] || ''), diario: 'Registros' + (forma ? ' · ' + (FORMAS[forma]?.nom || forma) : ''),
-    importar: 'Recibir algo compartido', bascula: 'Registros · Báscula', rutinas: 'Datos', plan: 'Rutinas y plan' + (edR ? ' · editando rutina' : ''), ajustes: 'Metas y ajustes', borrar: 'Empezar de cero', mapaEd: 'Mapa muscular', bienvenida: 'Bienvenida'};
+    importar: 'Recibir algo compartido', bascula: 'Registros · Báscula', rutinas: 'Datos', plan: 'Rutinas y plan' + (edR ? ' · editando rutina' : ''), ajustes: 'Metas y ajustes', borrar: 'Empezar de cero', mapaEd: 'Mapa muscular', entrenador: 'Entrenador', bienvenida: 'Bienvenida'};
   return n[view] || view;
 }
 function abrirComentario(){
@@ -3365,6 +3483,7 @@ document.addEventListener('click', async ev => {
   const a = b.dataset.a, i = +b.dataset.i, d = b.dataset;
   const S = () => draft.ejercicios[sel[0]].series[sel[1]];
   if (accionHoy(a, d)) return;
+  if (accionEntrenador(a, d, i)) return;
   if (accionPlan(a, d, i)) return;
   if (await accionAjustes(a, d)) return;
   if (accionBorrar(a, d)) return;
@@ -3522,6 +3641,7 @@ async function conectar(){
   db.doc('conf/ciclos').get().then(x => { ciclos = x.exists ? x.data() : null; ciclosOk = true; datosVer++; if (view === 'plan' || view === 'hoy' || (view === 'entrenar' && !draft)) render(); }).catch(() => { ciclosOk = true; });
   db.doc('conf/planes').get().then(x => { planes = x.exists ? x.data() : null; planesOk = true; datosVer++; if (view === 'plan' || view === 'hoy' || (view === 'entrenar' && !draft)) render(); }).catch(() => { planesOk = true; });
   subirPendientes();
+  if (LOCAL.nube.activa()) cargarEntrenador();
 }
 const H = window.claude?.hot;
 H?.ready ? H.ready(arrancar) : arrancar(H?.data ?? null);

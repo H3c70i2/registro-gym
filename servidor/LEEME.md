@@ -4,7 +4,7 @@ Un servidor pequeño y gratis en Cloudflare que guarda una copia de tus datos de
 
 - Es solo tuyo. La app de tus amigos no cambia: la opción viene escondida y apagada.
 - La clave **no** está en este repositorio. Vive solo en Cloudflare, en tu celular y la escribes una vez al conectar Claude.
-- Las fotos de progreso no se suben.
+- Las fotos de progreso no se suben. Las que le mandas al entrenador de la app (paso 5) pasan por el servidor hacia Google y el servidor no las guarda.
 
 ## 1. Crear el servidor en Cloudflare (una sola vez, unos 10 minutos)
 
@@ -47,6 +47,24 @@ Listo. Prueba con algo como «Mira mis últimas sesiones y dime cómo voy en sen
 3. En **Mostrar más** / configuración adicional escribe **Client ID**: `gemini` y **Client secret**: cualquier texto (por ejemplo `gemini`). Gemini no se registra solo, por eso van a mano; la seguridad la da tu clave.
 4. Aprieta **Siguiente** / **Conectar**. Se abre la misma página que pide tu clave: escríbela y aprieta **Permitir**.
 
+## 5. Entrenador con Gemini dentro de la app (opcional)
+
+Un chat en la pestaña **Hoy**: le escribes o le mandas una foto (plato, báscula, reloj), él lee tus datos y te muestra lo que va a anotar. Se guarda solo cuando aprietas **Guardar**.
+
+1. Entra a <https://aistudio.google.com/apikey> con tu cuenta de Google y aprieta **Create API key**. Cópiala. No actives la facturación si quieres quedarte en el nivel gratis.
+2. En Cloudflare entra al Worker → **Settings** → **Variables and Secrets** → **Add**:
+   - Tipo: **Secret**
+   - Nombre: `GEMINI_API_KEY`
+   - Valor: la clave que copiaste. Aprieta **Deploy** / **Save**.
+3. Cierra y vuelve a abrir la app con internet. En **Hoy** aparece la tarjeta **Entrenador**.
+
+- **Privacidad:** en el nivel gratis Google puede usar lo que mandas (mensajes, fotos y los datos que él consulta) para mejorar sus productos. En el pagado no.
+- **Cupo:** el nivel gratis tiene un límite por minuto y por día, que ves en AI Studio. Cada mensaje gasta varios pedidos, porque primero consulta tus datos. Si se acaba, la app te avisa.
+- **Qué anota:** comidas, agua, sueño, cardio, pasos y pesajes. Rutinas, planes y ciclos los puede ver, pero no cambiar.
+- **Segundo punto de vista:** Claude ve lo que anotaste con Gemini (marcado `anotado_con: gemini`) y puede leer esa conversación con `ver_chat_app`.
+- **Cambiar de modelo:** `MODELOS_GEMINI` en `wrangler.toml`, en orden de preferencia. Para usar otro proveedor se agrega en `src/ia.js`.
+- **Apagarlo:** borra el secreto `GEMINI_API_KEY`.
+
 ## Qué puede hacer Claude
 
 | Herramienta | Qué hace |
@@ -67,6 +85,9 @@ Listo. Prueba con algo como «Mira mis últimas sesiones y dime cómo voy en sen
 | `buscar_alimentos`, `guardar_comida` | Anotar comidas con gramos y macros. Desde una foto del plato, Claude estima y te muestra la lista antes de guardar |
 | `guardar_agua`, `guardar_sueno`, `guardar_cardio`, `guardar_pasos` | Anotar agua, sueño, cardio y pasos del día |
 | `ver_rangos_volumen`, `cambiar_rangos_volumen` | Ver y cambiar las series por semana de cada grupo muscular. Antes de guardar te muestra el antes y después y espera tu sí |
+| `ver_turnos` | Calendario de turnos de trabajo y en qué gym toca cada día |
+| `ver_chat_app` | Lo que conversaste con el entrenador Gemini de la app |
+| `ver_documento` | Un documento crudo de la app, si lo demás no alcanza |
 
 Claude no borra sesiones, comidas ni pesajes. Lo que anota (pesajes, comidas, agua, sueño, cardio, pasos) aparece en la app como si lo hubieras escrito tú, y no se duplica si lo pides dos veces. Las comidas que no están en la base de alimentos guardan los macros que estimó Claude.
 
@@ -84,8 +105,10 @@ npm install
 echo 'CLAVE="clave-de-prueba-123456"' > .dev.vars
 npx wrangler dev                  # servidor local en http://127.0.0.1:8787
 node prueba/prueba.mjs ../base.json   # prueba de punta a punta (en otra terminal)
+node prueba/entrenador.mjs        # el entrenador, con un Gemini de mentira (levanta su propio servidor)
 ```
 
 - `/api/estado`, `/api/cambios?desde=N` y `/api/subir`: la app, con `Authorization: Bearer <CLAVE>`.
+- `/api/entrenador` (GET y POST), `/guardar`, `/descartar` y `/limpiar`: el chat de la app, con la misma clave.
 - `/mcp`: el conector (MCP por HTTP, sin sesiones). Entra con OAuth (registro dinámico + PKCE, la página `/authorize` pide la clave) o con la clave directa en `Authorization: Bearer`.
 - Los datos viven en un Durable Object con SQLite: un documento por fila, gana la escritura más nueva.

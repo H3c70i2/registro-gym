@@ -1,9 +1,11 @@
 // Servidor de Registro gym en Cloudflare.
 // - /api/*  : la app del celular sube y baja sus datos (con la clave en Authorization: Bearer).
+// - /api/entrenador: el chat con Gemini dentro de la app (opcional, necesita el secreto GEMINI_API_KEY).
 // - /mcp    : el conector de Claude (MCP por HTTP). Se entra con OAuth: la página /authorize pide la clave una vez.
 // La clave vive solo en el secreto CLAVE de Cloudflare, nunca en el repositorio.
 import {DurableObject} from 'cloudflare:workers';
 import {Almacen} from './almacen.js';
+import {rutaEntrenador} from './entrenador.js';
 import {llamar, listaHerramientas} from './herramientas.js';
 
 const VERSIONES_MCP = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
@@ -21,7 +23,7 @@ export default {
 export class Datos extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    this.A = new Almacen(ctx.storage.sql);
+    this.A = new Almacen(ctx.storage);
   }
   async fetch(req) {
     try { return await atender(req, this.env, this.A); }
@@ -76,6 +78,7 @@ async function atender(req, env, A) {
       if (!b || !Array.isArray(b.docs)) return json({error: 'Falta docs.'}, 400);
       return json(A.subir(b.docs));
     }
+    if (ruta === '/api/entrenador' || ruta.startsWith('/api/entrenador/')) { const x = await rutaEntrenador(req, env, A, ruta); if (x) return json(...x); }
     return json({error: 'No existe.'}, 404);
   }
 
@@ -214,8 +217,8 @@ async function rpc(m, env, A) {
     case 'initialize': {
       const pedida = m.params?.protocolVersion;
       return ok({protocolVersion: VERSIONES_MCP.includes(pedida) ? pedida : VERSIONES_MCP[0], capabilities: {tools: {listChanged: false}},
-        serverInfo: {name: 'registro-gym', title: 'Registro gym', version: '1.2.0'},
-        instructions: 'Datos de la app Registro gym de la persona: sesiones de gimnasio, comidas, pesajes, medidas, sueño, rutinas, planes semanales y ciclos. Empieza con resumen. Los textos y nombres de ejercicios van en español. Antes de crear rutinas usa buscar_ejercicios para usar nombres de la base. Para anotar comidas usa buscar_alimentos y, si el alimento no está, estima los macros de la porción. Cuando los datos vengan de una foto (un plato, una captura de la báscula, del reloj o del sueño) o sean estimados, primero muestra a la persona lo que vas a guardar (alimentos, gramos, macros y total, o los valores leídos) y guarda solo cuando confirme. Lo que guardes aparece en el celular la próxima vez que abra la app con internet.'});
+        serverInfo: {name: 'registro-gym', title: 'Registro gym', version: '1.3.0'},
+        instructions: 'Datos de la app Registro gym de la persona: sesiones de gimnasio, comidas, pesajes, medidas, sueño, rutinas, planes semanales y ciclos. Empieza con resumen. Los textos y nombres de ejercicios van en español. Antes de crear rutinas usa buscar_ejercicios para usar nombres de la base. Para anotar comidas usa buscar_alimentos y, si el alimento no está, estima los macros de la porción. Cuando los datos vengan de una foto (un plato, una captura de la báscula, del reloj o del sueño) o sean estimados, primero muestra a la persona lo que vas a guardar (alimentos, gramos, macros y total, o los valores leídos) y guarda solo cuando confirme. Lo que guardes aparece en el celular la próxima vez que abra la app con internet. La persona también puede tener un entrenador Gemini dentro de la app: lo que anotó con él viene marcado con anotado_con: gemini, y ver_chat_app muestra esa conversación para que puedas dar un segundo punto de vista.'});
     }
     case 'ping': return ok({});
     case 'tools/list': return ok({tools: listaHerramientas(A, env)});
