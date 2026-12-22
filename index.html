@@ -530,7 +530,7 @@ function vInicio(){
 }
 
 // ---------- Hoy: un vistazo de todo lo anotado hoy, con atajos para anotar
-const ATAJOS = [['comida','Comida','comida'],['agua','Agua','agua'],['bascula','Pesaje','pesaje'],['sueno','Sueño','sueno'],['pasos','Pasos','pasos'],['cardio','Cardio','cardio'],['supl','Suplem.','M8 3h8v4H8zM7 7h10v14H7zM10 12h4M12 10v4'],['foto','Foto','camara']];
+const ATAJOS = [['comida','Comida','comida'],['agua','Agua','agua'],['bascula','Pesaje','pesaje'],['sueno','Sueño','sueno'],['pasos','Pasos','pasos'],['cardio','Cardio','cardio'],['supl','Suplem.','suplemento'],['foto','Foto','camara']];
 const icoHoy = (d, c) => ICONOS[d] ? ico(d, 18).replace('<svg ', `<svg style="color:${c || 'currentColor'}" `) : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c || 'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const ICO = Object.fromEntries(ATAJOS.map(a => [a[0], a[2]]));
 const tIco = n => `<span class="tIco">${ico(n, 22)}</span>`;
@@ -2356,8 +2356,8 @@ function vDiario(){
   const a = aguaHoy();
   const ch = comidaHoy();
   h += `<p class="mut small">Hoy en la app: <b>${a} ml</b> de agua${ch.k ? ` · <b>${ch.k} kcal</b> y <b>${ch.p} g</b> de proteína` : ''}${usaExcel() ? '. Todo lo que guardes aquí queda en la Bandeja y se pasa al Excel con Importar sesiones.' : '.'}</p>`;
-  const tiles = [['comida','Comida','comida'],['agua','Agua','agua'],['supl','Suplemento'],['cardio','Cardio','cardio'],['pasos','Pasos','pasos'],['sueno','Sueño','sueno'],['molestia','Molestia'],['foto','Foto de progreso','camara'],['medidas','Medidas','medidas'],['bascula','Báscula','pesaje']];
-  h += `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 18px">${tiles.map(([k, t, i]) => `<button class="card rut" style="margin:0;min-height:72px" data-a="forma" data-v="${k}"><div class="regT">${i ? `<span class="hIco">${ico(i, 20)}</span>` : ''}<h3 style="font-size:20px">${t}</h3></div></button>`).join('')}</div>`;
+  const tiles = [['comida','Comida','comida'],['agua','Agua','agua'],['supl','Suplemento','suplemento'],['cardio','Cardio','cardio'],['pasos','Pasos','pasos'],['sueno','Sueño','sueno'],['molestia','Molestia','molestia'],['foto','Foto de progreso','camara'],['medidas','Medidas','medidas'],['bascula','Báscula','pesaje']];
+  h += `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 18px">${tiles.map(([k, t, i]) => `<button class="card rut" style="margin:0;min-height:72px;padding-left:10px;padding-right:4px" data-a="forma" data-v="${k}"><div class="regT" style="gap:8px">${i ? `<span class="hIco">${ico(i, 20)}</span>` : ''}<h3 style="font-size:min(18px,4vw);min-width:0;overflow-wrap:anywhere">${t}</h3></div></button>`).join('')}</div>`;
   const ult = listaDiario().slice(0, 12);
   if (ult.length) h += `<h3 style="font-size:21px;margin:0 0 10px">Últimos registros</h3>` + ult.map(r => tarjetaReg(r)).join('');
   return h;
@@ -3109,7 +3109,7 @@ async function accionMapaEd(a, d, i){
 }
 
 // ---------- usuario nuevo, Excel opcional y comentarios
-const VERSION = '2026.12.21';
+const VERSION = '2026.12.22';
 const COMENTARIOS = {whatsapp: '', correo: ''};   // número (solo dígitos, con código de país) o correo de destino; vacío = la persona elige a quién
 const usaExcel = () => LS.get('gymreg.excel') ?? true;
 let bienv = {cargando: false, error: ''};
