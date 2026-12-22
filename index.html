@@ -11,8 +11,8 @@
 window.TEMA = (() => {
   const paletas = {
     brasa: {nombre: 'Brasa',
-      oscuro: {bg:'#1a110d', g1:'#5a2a12', g2:'#4a220f', ink:'#f6ece4', mut:'#b49d8d', acc:'#ff7a2f', acc2:'#e85d16', acctxt:'#fff', s2:'#f2c48d'},
-      claro:  {bg:'#fbf4ef', g1:'#ffd6bd', g2:'#ffe4d2', ink:'#2b1a10', mut:'#7b6152', acc:'#ea5f17', acc2:'#c94a0b', acctxt:'#fff', s2:'#a86a2c'}},
+      oscuro: {bg:'#1a110d', g1:'#5a2a12', g2:'#4a220f', ink:'#f6ece4', mut:'#b49d8d', acc:'#ff7a2f', acc2:'#e85d16', acctxt:'#1a110d', s2:'#f2c48d'},
+      claro:  {bg:'#fbf4ef', g1:'#ffd6bd', g2:'#ffe4d2', ink:'#2b1a10', mut:'#7b6152', acc:'#c2480b', acc2:'#a63c07', acctxt:'#fff', s2:'#a86a2c'}},
     lima: {nombre: 'Lima',
       oscuro: {bg:'#0c0e08', g1:'#2d3b08', g2:'#1d2606', ink:'#f1f5e6', mut:'#9aa385', acc:'#c8f53a', acc2:'#a6d415', acctxt:'#151b00', s2:'#7fd1c7'},
       claro:  {bg:'#f6f8ee', g1:'#e2f3a6', g2:'#edf6cf', ink:'#1c2410', mut:'#5f6a4c', acc:'#5c8a00', acc2:'#476c00', acctxt:'#fff', s2:'#2f8f84'}},
@@ -63,7 +63,7 @@ html.embed select.sel option{background:${cl ? '#fff' : c.bg};color:${c.ink}}</s
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;
---bg:#1a110d;--g1:#5a2a12;--g2:#4a220f;--ink:#f6ece4;--mut:#b49d8d;--acc:#ff7a2f;--acc2:#e85d16;--acctxt:#fff;
+--bg:#1a110d;--g1:#5a2a12;--g2:#4a220f;--ink:#f6ece4;--mut:#b49d8d;--acc:#ff7a2f;--acc2:#e85d16;--acctxt:#1a110d;
 --ok:#6fd892;--bad:#ff6b6b;--glass:blur(18px)}
 :root,:root[data-modo=oscuro]{--card:color-mix(in srgb,var(--ink) 6%,transparent);--line:color-mix(in srgb,var(--ink) 13%,transparent);--chip:color-mix(in srgb,var(--ink) 8%,transparent);
  --field:rgba(0,0,0,.25);--navbg:color-mix(in srgb,var(--g1) 55%,rgba(0,0,0,.35));--barbg:color-mix(in srgb,var(--bg) 85%,transparent);--dlgcard:color-mix(in srgb,var(--bg) 90%,var(--ink));--plate:rgba(0,0,0,.28)}
@@ -139,7 +139,7 @@ textarea.t{min-height:80px}
 .armSem.desc{background:color-mix(in srgb,#64748b 22%,transparent)}
 .armSem.mas{border-style:dashed}
 .armAj{margin:0 0 10px}
-.armAlc{margin:4px 0 0;color:var(--mut)}.armAlc .link{min-height:32px;padding:0 4px}
+.armAlc{margin:4px 0 0;color:var(--mut)}.armAlc .link{padding:0 4px}
 .armDias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
 .armDia{min-height:62px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;min-width:0}
 .armDia span{font-size:11px;color:var(--mut)}.armDia b{font-family:Sora;font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.armDia small{font-size:10px;color:var(--mut)}
@@ -147,15 +147,16 @@ textarea.t{min-height:80px}
 .armDia[aria-pressed=true]{border:2px solid var(--ink);opacity:1}
 .armAcc{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
 .armEj{border-top:1px solid var(--line);padding:10px 0 4px}
+.armEjT>span{display:flex;justify-content:space-between;max-width:300px;margin-left:-10px}.armEjT .link{min-width:48px;justify-content:center;font-size:17px}
 .armSts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-top:8px}
 .armSt{display:flex;flex-direction:column;gap:2px;min-width:0;background:var(--chip);border-radius:14px;padding:6px 8px 4px}
 .armSt>span{font-size:12px;color:var(--mut)}
 .armSt div{display:flex;align-items:center;justify-content:space-between;gap:4px}
-.armSt button{width:40px;height:40px;flex:none;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px;font-weight:700;padding:0}
+.armSt button{width:44px;height:44px;flex:none;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px;font-weight:700;padding:0}
 .armSt b{flex:1;font-family:Sora;font-size:18px;text-align:center;white-space:nowrap}
 .armSt small{font-size:11px;color:var(--mut);text-align:center;min-height:15px}
 .armVol{position:sticky;top:0;z-index:4;background:var(--barbg,var(--bg));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:18px;padding:6px 10px 8px;margin:0 0 10px}
-.armVolTit{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:var(--ink);padding:2px 0;min-height:36px;font-size:14px;gap:8px;text-align:left}
+.armVolTit{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:var(--ink);padding:2px 0;min-height:44px;font-size:14px;gap:8px;text-align:left}
 .armVcs{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .armVcs::-webkit-scrollbar{display:none}
 .armVc{flex:none;font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 9px;white-space:nowrap}
@@ -169,14 +170,14 @@ textarea.t{min-height:80px}
 .armSwap{display:grid;gap:6px;margin:8px 0 2px;padding:8px;border:1px dashed var(--line);border-radius:14px}
 .armSwapOp{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:8px 10px;color:var(--ink);min-height:44px}
 .armSwapOp small{font-size:11.5px;color:var(--mut)}
-.armNom{min-height:40px;padding:4px 10px;font-weight:600}
+.armNom{min-height:44px;padding:4px 10px;font-weight:600}
 input.armNomRut{font:700 19px Sora,sans-serif;flex:1;min-width:0;background:transparent;border-color:transparent;padding-left:4px}
 input.armNomRut:focus,input.armNomRut:hover{border-color:var(--line);background:var(--chip)}
 input.armNom[aria-invalid=true]{border-color:#FF6B6B}
 .armErr{display:block;color:#FF6B6B;font-size:12px;min-height:0}
-.armSepRow{display:flex;gap:4px 12px;flex-wrap:wrap;margin:0}.armSepRow .link{min-height:36px;padding:0 2px}
+.armSepRow{display:flex;gap:4px 12px;flex-wrap:wrap;margin:0}.armSepRow .link{padding:0 2px}
 .armVid{display:inline-flex;align-items:center;text-decoration:none;font-size:14px}
-.armSt small .armSug{width:auto;height:auto;min-height:0;padding:0;border:0;background:none;font-size:11px;font-weight:600;font-family:inherit;color:var(--red2)}
+.armSt small .armSug{width:auto;height:auto;min-height:44px;padding:0 6px;border:0;background:none;font-size:11px;font-weight:600;font-family:inherit;color:var(--red2)}
 .armPie{position:sticky;bottom:calc(88px + env(safe-area-inset-bottom));z-index:3;background:var(--bg);padding:8px 10px 2px;margin-top:8px;border:1px solid var(--line);border-radius:22px}
 .subnav{position:sticky;top:0;z-index:4;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;background:var(--bg);margin:-16px -16px 12px;padding:10px 16px;border-bottom:1px solid var(--line)}
 .subnav::-webkit-scrollbar{display:none}
@@ -231,7 +232,7 @@ input.armNom[aria-invalid=true]{border-color:#FF6B6B}
 .eqT{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;gap:6px;align-items:center;margin:2px 0;text-align:center}.eqT>:first-child{text-align:left}.eqT input{width:24px;height:24px;justify-self:center;accent-color:var(--red)}
 .limT{display:grid;grid-template-columns:minmax(0,1fr) 44px 64px 64px;gap:6px;align-items:center;margin:4px 0}
 .limT input[type=checkbox]{width:24px;height:24px;justify-self:center;accent-color:var(--red)}
-.limT input.t{min-height:40px;padding:4px 8px;text-align:center}
+.limT input.t{min-height:44px;padding:4px 8px;text-align:center}
 .bor{display:flex;gap:12px;align-items:center;min-height:48px;border-top:1px solid var(--line);padding:6px 0}
 .bor input{width:24px;height:24px;flex:none;accent-color:var(--red)}
 .bor > span{display:flex;flex-direction:column}
@@ -327,17 +328,22 @@ nav#nav button[aria-current=true] .ico.act{display:block}
 .enP{align-self:stretch;margin:0}.enP h3{font-size:17px}.enP ul{margin:6px 0;padding-left:18px;font-size:14px}.enP .enV+.enV{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
 .enP.vieja{opacity:.65}
 .enF{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.enF div{position:relative}.enF img{width:72px;height:72px;object-fit:cover;border-radius:14px;display:block}
+.enF button::after{content:'';position:absolute;inset:-7px}
 .enF button{position:absolute;top:-8px;right:-8px;width:32px;height:32px;border-radius:99px;border:1px solid var(--line);background:var(--dlgcard);color:var(--ink);padding:0;font-weight:700}
 .enE{position:sticky;bottom:calc(88px + env(safe-area-inset-bottom));z-index:3;background:var(--dlgcard);margin:0}
 .enE textarea.t{min-height:52px;max-height:160px;resize:none}
 .enE label.btn{display:inline-flex;align-items:center;gap:6px;padding:0 14px;font-size:15px;cursor:pointer}
 .enE input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .enE label.btn:focus-within{outline:3px solid var(--red2);outline-offset:2px}
+/* Zonas de toque: mínimo 44 px. .toca agranda la zona de un enlace metido en un texto sin mover el texto. */
+.toca{position:relative}.toca::after{content:'';position:absolute;inset:-12px -8px}
+.ckT{display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer}
+.vidT{display:inline-flex;align-items:center;min-height:48px;padding:0 12px 0 0;color:var(--red2);font-weight:600}
 </style>
 </head>
 <body>
 <header>
-  <div class="top"><h1>Registro gym</h1><span class="pill" id="sync">Cargando…</span><button class="pill" id="btnFb" aria-label="Enviar comentario" style="border:0;color:#fff;min-height:32px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" id="icoFb"></svg></button></div>
+  <div class="top"><h1>Registro gym</h1><span class="pill" id="sync">Cargando…</span><button class="pill" id="btnFb" aria-label="Enviar comentario" style="border:0;color:#fff;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" id="icoFb"></svg></button></div>
   <nav id="nav">
     <button data-v="hoy">Hoy</button>
     <button data-v="entrenar">Entrenar</button>
@@ -384,6 +390,7 @@ let diario = new Map();              // id -> registro de agua, suplemento, card
 let pend = LS.get('gymreg.pend') || {};   // sesiones que no se pudieron subir aún
 let draft = LS.get('gymreg.draft');
 let view = draft ? 'entrenar' : 'hoy', sel = null, paso = 'series', timer = null, msg = '';
+{ const t = LS.get('gymreg.timer'); if (draft && t?.fin > Date.now()) timer = t; else LS.set('gymreg.timer', null); }
 let lugar = LS.get('gymreg.lugar') || '';
 let persistente = null;
 const diasSinRespaldo = () => { const t = LS.get('gymreg.respaldo'); return t ? Math.floor((Date.now() - t) / 86400000) : null; };
@@ -758,7 +765,7 @@ function vSesion(){
     { const fe = faltaEquipo(e.ej, gymDe(draft.lugar)); if (fe) h += `<div class="plan" style="color:#b45309;font-weight:600">⚠ En ${esc(draft.lugar)} no marcaste ${esc(fe)}. Si no lo tienes, cámbialo por otro ejercicio.</div>`; }
     if (e.plan) h += `<div class="plan">Plan: ${esc(e.plan)}${e.desc ? ' · descanso ' + esc(e.desc) + ' s' : ''}</div>`;
     const vu = videoDe(e.ej);
-    if (vu) h += `<div class="plan"><a href="${esc(vu)}" target="_blank" rel="noopener" style="color:var(--red2);font-weight:600">▶ Ver video de la técnica</a></div>`;
+    if (vu) h += `<div class="plan"><a href="${esc(vu)}" target="_blank" rel="noopener" class="vidT">▶ Ver video de la técnica</a></div>`;
     if (u) h += `<div class="plan">Última vez (${fechaTxt(u.fecha)}): ${esc(txtSerie(u, e.modo))}</div>`;
     e.series.forEach((s, j) => {
       const on = sel && sel[0] === i && sel[1] === j;
@@ -849,6 +856,7 @@ function vRutinas(){
   if (usaExcel()) { const nb = [...listaBandeja(), ...listaPesajes(), ...listaDiario()].filter(s => s.estado === 'enviada').length;
     h += `<button class="card rut" data-a="irBandeja" style="margin-top:12px"><h2 style="font-size:21px">${tIco('bandeja')}Bandeja${nb ? ` <span class="badge env">${nb} nueva${nb === 1 ? '' : 's'}</span>` : ''}</h2><div class="small mut">Sesiones y registros para pasar al Excel con Importar sesiones.</div></button>`; }
   h += tarjetaTema();
+  h += tarjetaAviso();
   h += `<button class="card rut" data-a="irAjustes" style="margin-top:12px"><h2 style="font-size:21px">${tIco('ajustes')}Metas y ajustes</h2><div class="small mut">Calorías, proteína, agua, sueño, pasos, series por músculo y cómo se calculan. ${ajustes ? 'Guardados en la app.' : 'Hoy usan los valores del Excel.'}</div></button>`;
   const ds = diasSinRespaldo();
   h += `<div class="card"><h3 style="font-size:20px">${tIco('respaldar')}Respaldo</h3><p class="small mut" style="margin:4px 0 10px">Todo lo que anotas se guarda en este celular, también sin internet. Si pierdes o cambias el teléfono, lo recuperas con un respaldo. Guárdalo en tu nube (Drive u OneDrive) con <b>Compartir</b>, una vez por semana.</p>`
@@ -860,7 +868,7 @@ function vRutinas(){
     + `<label class="f" for="fArch" style="margin-top:0">Archivos</label><input class="t" type="file" id="fArch" multiple accept=".json,.html,.htm,application/json,text/html,text/plain"><label class="f" for="fPega">o pega el texto de las rutinas</label><textarea class="t" id="fPega" placeholder='{"rutinas": …}'></textarea><div style="height:10px"></div><button class="btn" data-a="cargarRut">Cargar</button></div><div class="row" style="justify-content:space-between;margin:18px 0 10px"><h3 style="font-size:21px">Tus rutinas</h3><button class="link" data-a="irPlan">Editar rutinas y plan</button></div>`;
   h += rutinas().map(r => `<div class="card"><h3 style="font-size:20px">${esc(r.nombre)}</h3><ol class="small" style="margin:6px 0 0;padding-left:20px">${r.ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)} series${planTxt(e) ? ' · ' + esc(planTxt(e)) : ''}</li>`).join('')}</ol></div>`).join('');
   h += `<button class="card rut" data-a="irMapaEd"><h2 style="font-size:21px">${tIco('mapa_muscular')}Mapa muscular</h2><div class="small mut">Retoca con el dedo el contorno de cada músculo sobre la lámina. ${mapaApp ? 'Tienes retoques guardados.' : 'Hoy usas el mapa original.'}</div></button>`;
-  h += `<p class="small mut" style="text-align:center;margin:18px 0 0">Versión ${VERSION} · <button class="link" data-a="fbDatos" style="min-height:32px">Enviar comentario</button></p>`;
+  h += `<p class="small mut" style="text-align:center;margin:18px 0 0">Versión ${VERSION} · <button class="link" data-a="fbDatos">Enviar comentario</button></p>`;
   h += `<div class="card" style="margin-top:24px;border:2px solid var(--red2);background:none"><h3 style="font-size:20px">${tIco('borrar')}Empezar de cero</h3><p class="small mut" style="margin:4px 0 10px">Borra los datos de prueba. Tú eliges qué borrar; por defecto solo los registros, no las rutinas.</p><button class="btn alt" data-a="irBorrar">Elegir qué borrar</button></div>`;
   return h;
 }
@@ -1471,9 +1479,9 @@ function armEditor(){
   if (!n) return `<div class="card"><p class="mut" style="margin:0">El ${DIAS[d].toLowerCase()} es descanso en S${arm.k + 1}. Elige una rutina arriba para entrenar ese día.</p></div>`;
   if (!r) return `<div class="card note">La rutina ${esc(n)} no está en este celular. Abre la app con internet o elige otra.</div>`;
   const alc = alcanceRutTxt(n);
-  let h = `<div class="card armEd"><div class="row" style="justify-content:space-between;margin:0;flex-wrap:nowrap"><input class="t armNom armNomRut" id="armRutNom" value="${esc(n)}" maxlength="40" autocomplete="off" aria-label="Nombre de la rutina">${AJ_CORTO[w.aj] ? `<span class="badge" style="flex:none">${AJ_CORTO[w.aj]}</span>` : ''}</div><small id="armRutErr" class="armErr"></small><div class="small mut">${DIAS[d]} · S${arm.k + 1}${alc ? ' · ' + esc(alc) + ' · <button class="link" data-a="armSepRut" style="min-height:0;padding:0">Separar</button>' : ''}</div>`;
+  let h = `<div class="card armEd"><div class="row" style="justify-content:space-between;margin:0;flex-wrap:nowrap"><input class="t armNom armNomRut" id="armRutNom" value="${esc(n)}" maxlength="40" autocomplete="off" aria-label="Nombre de la rutina">${AJ_CORTO[w.aj] ? `<span class="badge" style="flex:none">${AJ_CORTO[w.aj]}</span>` : ''}</div><small id="armRutErr" class="armErr"></small><div class="small mut">${DIAS[d]} · S${arm.k + 1}${alc ? ' · ' + esc(alc) + ' · <button class="link toca" data-a="armSepRut" style="min-height:0;padding:0">Separar</button>' : ''}</div>`;
   const cortos = r.ejercicios.filter(descCorto).length;
-  if (cortos > 1) h += `<div class="small" style="margin:4px 0 0">${cortos} ejercicios tienen un descanso corto para su tipo. <button class="link" data-a="armDescSugTodo" style="min-height:32px;padding:0 4px">Usar los sugeridos</button></div>`;
+  if (cortos > 1) h += `<div class="small" style="margin:4px 0 0">${cortos} ejercicios tienen un descanso corto para su tipo. <button class="link toca" data-a="armDescSugTodo" style="min-height:0;padding:0">Usar los sugeridos</button></div>`;
   h += r.ejercicios.map((_, j) => armFila(n, j)).join('');
   h += `<div class="row" style="margin-top:8px"><input class="t" id="armNuevo" list="lstEjA" placeholder="Agregar ejercicio" style="flex:1" autocomplete="off"><button class="btn" data-a="armAgregar">Agregar</button></div><datalist id="lstEjA">${(conf?.ejercicios || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>`;
   return h;
@@ -1484,7 +1492,7 @@ function armFila(n, j){
   const seg = usaSeg(e.ej), vu = videoDe(e.ej);
   const reps = x => (x.rmin == null && x.rmax == null ? '—' : x.rmin === x.rmax || x.rmax == null ? (x.rmin ?? x.rmax) : x.rmin + '–' + x.rmax) + (seg && (x.rmin != null || x.rmax != null) ? ' s' : '');
   const sug = descCorto(e) ? `<button class="link armSug" data-a="armDescSug" data-i="${j}">sugerido ${segTxt(descSugerido(e.ej))}</button>` : '';
-  return `<section class="armEj" id="armEj-${j}"><div class="row" style="justify-content:space-between;margin:0;flex-wrap:nowrap"><b style="min-width:0">${j + 1}. ${esc(e.ej)}</b><span class="row" style="margin:0;flex:none;gap:0">${vu ? `<a class="link armVid" href="${esc(vu)}" target="_blank" rel="noopener" aria-label="Ver video de ${esc(e.ej)}" title="Ver video">▶</a>` : ''}<button class="link armSwapB" data-a="armSwap" data-i="${j}" aria-pressed="${arm.swap === j}" aria-label="Cambiar por un equivalente">⇄</button><button class="link" data-a="armMovEj" data-i="${j}" data-v="-1" ${j ? '' : 'disabled'} aria-label="Subir">↑</button><button class="link" data-a="armMovEj" data-i="${j}" data-v="1" ${j < last ? '' : 'disabled'} aria-label="Bajar">↓</button><button class="link" data-a="armQuitarEj" data-i="${j}" aria-label="Quitar">✕</button></span></div><div class="small mut">${ms.length ? ms.map(([g, f]) => esc(g) + (f < 1 ? ' (' + String(f).replace('.', ',') + ')' : '')).join(' · ') : 'Sin músculos en tu base: no suma volumen'}</div>`
+  return `<section class="armEj" id="armEj-${j}"><div class="armEjT"><b>${j + 1}. ${esc(e.ej)}</b><span>${vu ? `<a class="link armVid" href="${esc(vu)}" target="_blank" rel="noopener" aria-label="Ver video de ${esc(e.ej)}" title="Ver video">▶</a>` : ''}<button class="link armSwapB" data-a="armSwap" data-i="${j}" aria-pressed="${arm.swap === j}" aria-label="Cambiar por un equivalente">⇄</button><button class="link" data-a="armMovEj" data-i="${j}" data-v="-1" ${j ? '' : 'disabled'} aria-label="Subir">↑</button><button class="link" data-a="armMovEj" data-i="${j}" data-v="1" ${j < last ? '' : 'disabled'} aria-label="Bajar">↓</button><button class="link" data-a="armQuitarEj" data-i="${j}" aria-label="Quitar">✕</button></span></div><div class="small mut">${ms.length ? ms.map(([g, f]) => esc(g) + (f < 1 ? ' (' + String(f).replace('.', ',') + ')' : '')).join(' · ') : 'Sin músculos en tu base: no suma volumen'}</div>`
     + (arm.swap === j ? armSwapTira(n, j) : '') + `<div class="armSts">${st('series', 'Series', a.series ?? '—', e.series)}${st('reps', seg ? 'Segundos' : 'Reps', reps(a), reps(e))}${st('rir', 'RIR', a.rir ?? '—', e.rir)}${st('desc', 'Descanso', segTxt(a.desc), segTxt(e.desc), sug)}</div></section>`;
 }
 function armPie(){
@@ -1580,7 +1588,7 @@ function armSwapTira(n, j){
 function armPrevia(){
   const fs = previaCiclo(), td = 'padding:6px 6px;text-align:right;font-variant-numeric:tabular-nums;border-top:1px solid var(--line);white-space:nowrap';
   const fila = (t, f) => `<tr><th style="text-align:left;padding:6px;border-top:1px solid var(--line);position:sticky;left:0;background:var(--bg);font-weight:600;white-space:nowrap">${t}</th>${fs.map(x => `<td style="${td}${x.k === arm.k ? ';font-weight:700' : ''}">${f(x)}</td>`).join('')}</tr>`;
-  return `<div class="card"><h3 style="font-size:18px;margin:0 0 2px">Vista previa del mesociclo</h3><p class="small mut" style="margin:0 0 8px">Ya con el ajuste de cada semana. Volumen: series ponderadas por músculo. Toca una semana para armarla.</p><div style="overflow-x:auto"><table class="small" style="border-collapse:collapse;min-width:100%"><thead><tr><th></th>${fs.map(x => `<th style="padding:4px 6px;text-align:right"><button class="link" data-a="armPrevSem" data-i="${x.k}" style="min-height:32px;padding:0;${x.k === arm.k ? 'text-decoration:underline' : ''}">S${x.k + 1}</button></th>`).join('')}</tr></thead><tbody>`
+  return `<div class="card"><h3 style="font-size:18px;margin:0 0 2px">Vista previa del mesociclo</h3><p class="small mut" style="margin:0 0 8px">Ya con el ajuste de cada semana. Volumen: series ponderadas por músculo. Toca una semana para armarla.</p><div style="overflow-x:auto"><table class="small" style="border-collapse:collapse;min-width:100%"><thead><tr><th></th>${fs.map(x => `<th style="padding:4px 6px;text-align:right"><button class="link" data-a="armPrevSem" data-i="${x.k}" style="min-width:44px;padding:0;${x.k === arm.k ? 'text-decoration:underline' : ''}">S${x.k + 1}</button></th>`).join('')}</tr></thead><tbody>`
     + fila('Ajuste', x => AJ_LARGO[x.aj]) + fila('Plan', x => x.plan ? `<span title="${esc(x.plan)}">${esc(x.plan.length > 10 ? x.plan.slice(0, 9) + '…' : x.plan)}</span>` : 'Descanso') + fila('Días', x => x.dias) + fila('Series', x => x.series) + fila('Volumen', x => f1(x.vol)) + fila('RIR medio', x => x.rir == null ? '—' : f1(x.rir))
     + fila('Δ vs S1', x => x.delta == null ? '—' : (x.delta > 0 ? '+' : x.delta < 0 ? '−' : '') + Math.abs(Math.round(x.delta * 100)) + '%')
     + `</tbody></table></div></div>`;
@@ -1725,10 +1733,10 @@ function tarjetaCiclo(){
   const dias = diasEntre(c.inicio, hoy()) + 1, tot = c.semanas.length * 7, pct = Math.round(dias / tot * 100);
   const jd = c.semanas.findIndex((w, k) => k > sh.i && w.aj === 'descarga');
   const seg = c.semanas.map((w, k) => `<span title="Semana ${k + 1}" style="flex:1;height:12px;border-radius:3px;background:${w.aj === 'descarga' ? colFase('Descarga') : colFase(c.fase)};opacity:${k < sh.i ? 1 : k === sh.i ? 1 : .3};${k === sh.i ? 'outline:2px solid #0f172a;outline-offset:1px' : ''}"></span>`).join('');
-  return `<div class="card" style="margin-top:16px;border-left:8px solid ${colFase(c.fase)}"><div class="row" style="justify-content:space-between;margin:0"><div class="mut small">Tu ciclo${c.fase ? ' · ' + esc(c.fase) : ''}</div><button class="link" data-a="irCiclos" style="min-height:0;padding:0">Ver ciclos</button></div><h3 style="font-size:20px;margin:2px 0 6px">${esc(c.nombre)}</h3>`
+  return `<div class="card" style="margin-top:16px;border-left:8px solid ${colFase(c.fase)}"><div class="row" style="justify-content:space-between;margin:0"><div class="mut small">Tu ciclo${c.fase ? ' · ' + esc(c.fase) : ''}</div><button class="link" data-a="irCiclos" style="padding:0 0 0 8px">Ver ciclos</button></div><h3 style="font-size:20px;margin:2px 0 6px">${esc(c.nombre)}</h3>`
     + `<div style="display:flex;gap:3px;margin:4px 0 8px">${seg}</div>`
     + `<div style="display:flex;gap:10px">${[[(sh.i + 1) + '/' + sh.n, 'semana'], [hechas + '/' + plan, 'sesiones esta semana'], [pct + '%', 'del ciclo']].map(([v, t]) => `<div style="flex:1;min-width:0"><div style="font-family:Sora;font-weight:700;font-size:23px;line-height:1">${v}</div><div class="mut small" style="line-height:1.2">${t}</div></div>`).join('')}</div>`
-    + `<div class="small" style="margin-top:8px">Esta semana: ${sh.p ? 'plan <b>' + esc(sh.p.nombre) + '</b>' : '<b>descanso</b>'}${AJ_CORTO[sh.w.aj] ? ' · <b>' + AJ_CORTO[sh.w.aj] + '</b>' : ''}. ${sh.w.aj === 'descarga' ? 'Semana suave: menos series y más reserva.' : jd >= 0 ? 'Próxima descarga: semana ' + (jd + 1) + ' (' + ddmm(masDias(c.inicio, jd * 7)) + ').' : 'Termina el ' + fechaTxt(finCiclo(c)) + '.'}</div><button class="link" data-a="ciVol" data-i="${ciclos.ciclos.indexOf(c)}" style="padding:0;min-height:0;margin-top:6px">Ver volumen de esta semana →</button></div>`;
+    + `<div class="small" style="margin-top:8px">Esta semana: ${sh.p ? 'plan <b>' + esc(sh.p.nombre) + '</b>' : '<b>descanso</b>'}${AJ_CORTO[sh.w.aj] ? ' · <b>' + AJ_CORTO[sh.w.aj] + '</b>' : ''}. ${sh.w.aj === 'descarga' ? 'Semana suave: menos series y más reserva.' : jd >= 0 ? 'Próxima descarga: semana ' + (jd + 1) + ' (' + ddmm(masDias(c.inicio, jd * 7)) + ').' : 'Termina el ' + fechaTxt(finCiclo(c)) + '.'}</div><button class="link" data-a="ciVol" data-i="${ciclos.ciclos.indexOf(c)}" style="padding:0">Ver volumen de esta semana →</button></div>`;
 }
 const CIC_PRE = [
   {nombre: 'Hipertrofia 12 semanas', fase: 'Hipertrofia', nota: 'Sube de a poco el volumen y la intensidad. Descarga cada 4 semanas.', aj: ['normal', 'normal', 'serie', 'descarga', 'normal', 'serie', 'serie', 'descarga', 'serie', 'rir', 'rir', 'descarga']},
@@ -1977,7 +1985,7 @@ function pintarVolCiclo(){
   const fondo = st => ({ok: 'rgba(34,197,94,.28)', lo: 'rgba(59,108,240,.24)', hi: 'rgba(239,68,68,.28)', sin: 'transparent', na: 'transparent'})[st];
   const td = 'padding:5px 4px;text-align:right;font-variant-numeric:tabular-nums;border-top:1px solid var(--line)';
   let t = `<div class="card"><h3 style="font-size:18px">Músculo por semana</h3><p class="small mut" style="margin:2px 0 8px">Verde: en tu rango · azul: bajo tu mínimo · rojo: sobre tu máximo. Toca una semana para ver el detalle.</p><div style="overflow-x:auto"><table class="small" style="border-collapse:collapse;min-width:100%"><thead><tr><th style="text-align:left;padding:4px 6px;position:sticky;left:0;background:var(--card,#f2f2f2)">Músculo</th>`
-    + c.semanas.map((w, k) => `<th style="padding:4px 6px;text-align:right;white-space:nowrap"><button class="link" data-a="ciVolSem" data-i="${k}" style="min-height:0;padding:0;font-weight:${k === volC.k ? 800 : 600};${k === volC.k ? 'text-decoration:underline' : ''}">S${k + 1}</button>${w.aj === 'descarga' ? '<div style="font-weight:400;font-size:10px" class="mut">desc.</div>' : AJ_CORTO[w.aj] ? '<div style="font-weight:400;font-size:10px" class="mut">' + AJ_CORTO[w.aj] + '</div>' : ''}</th>`).join('')
+    + c.semanas.map((w, k) => `<th style="padding:4px 6px;text-align:right;white-space:nowrap"><button class="link" data-a="ciVolSem" data-i="${k}" style="min-width:44px;padding:0;font-weight:${k === volC.k ? 800 : 600};${k === volC.k ? 'text-decoration:underline' : ''}">S${k + 1}</button>${w.aj === 'descarga' ? '<div style="font-weight:400;font-size:10px" class="mut">desc.</div>' : AJ_CORTO[w.aj] ? '<div style="font-weight:400;font-size:10px" class="mut">' + AJ_CORTO[w.aj] + '</div>' : ''}</th>`).join('')
     + `<th style="padding:4px 6px;text-align:right" class="mut">Rango</th></tr></thead><tbody>`;
   t += gs.map(g => { const L = LIMS?.g?.[g]; return `<tr><td style="padding:5px 4px;border-top:1px solid var(--line);position:sticky;left:0;background:var(--card,#f2f2f2);max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(g)}">${esc(g)}</td>${V.map((v, k) => { const x = v[g] || 0, st = estadoG(g, x); return `<td style="${td};background:${fondo(st)}${k === volC.k ? ';box-shadow:inset 2px 0 0 var(--ink),inset -2px 0 0 var(--ink);font-weight:700' : ''}" title="${esc(g)} · semana ${k + 1}: ${f1(x)} series">${x ? f1(x) : '·'}</td>`; }).join('')}<td style="${td}" class="mut">${L?.con && L.min != null ? L.min + '–' + (L.max ?? '') : '—'}</td></tr>`; }).join('');
   const tot = v => Object.values(v).reduce((a, b) => a + b, 0);
@@ -2011,9 +2019,9 @@ function vSemana(){
   const p = ps.find(x => x.id === pSel) || planActivo() || ps[0];
   pSel = p?.id || null;
   let h = `<div class="chips" style="margin-bottom:12px">${ps.map(x => `<button class="chip" data-a="pElegir" data-v="${esc(x.id)}" aria-pressed="${x.id === pSel}">${esc(x.nombre)}${x.id === planes.activo ? ' ★' : ''}</button>`).join('')}<button class="chip" data-a="pNuevo">+ Nuevo plan</button></div>`;
-  if (!p) return h + `<p class="mut">${rutinas().length ? 'Crea tu primer plan.' : 'Primero crea una rutina en la pestaña Rutinas.'} También puedes cargar un plan listo desde la <button class="link" data-a="pTab" data-v="biblio" style="padding:0;min-height:0">Biblioteca</button>.</p>`;
+  if (!p) return h + `<p class="mut">${rutinas().length ? 'Crea tu primer plan.' : 'Primero crea una rutina en la pestaña Rutinas.'} También puedes cargar un plan listo desde la <button class="link toca" data-a="pTab" data-v="biblio" style="padding:0;min-height:0">Biblioteca</button>.</p>`;
   const act = p.id === planes.activo, nE = p.dias.filter(Boolean).length, scN = semanaCiclo();
-  if (scN) h += `<div class="card note">Estás en el ciclo <b>${esc(scN.c.nombre)}</b> (semana ${scN.i + 1} de ${scN.n}). Mientras dure, Entrenar usa el plan que elegiste para cada semana del ciclo: ahora ${scN.p ? esc(scN.p.nombre) : 'descanso'}. <button class="link" data-a="irCiclos" style="padding:0;min-height:0">Ver ciclos</button></div>`;
+  if (scN) h += `<div class="card note">Estás en el ciclo <b>${esc(scN.c.nombre)}</b> (semana ${scN.i + 1} de ${scN.n}). Mientras dure, Entrenar usa el plan que elegiste para cada semana del ciclo: ahora ${scN.p ? esc(scN.p.nombre) : 'descanso'}. <button class="link toca" data-a="irCiclos" style="padding:0;min-height:0">Ver ciclos</button></div>`;
   h += `<div class="card"><label class="f" for="pNom" style="margin-top:0">Nombre del plan</label><input class="t" id="pNom" value="${esc(p.nombre)}" maxlength="40">`
     + `<div class="row" style="margin:10px 0 4px">${act ? '<span class="badge des">★ Plan activo: es el que usa Entrenar y Progreso</span>' : '<button class="btn" data-a="pActivar">Usar este plan</button>'}</div>`
     + `<label class="f" for="pIni">La semana parte el</label><select class="t" id="pIni">${DIAS.map((n, k) => `<option value="${k}"${k === iniPlan(p) ? ' selected' : ''}>${n}</option>`).join('')}</select><p class="small mut" style="margin:4px 0 10px">Tu semana va de ${DIAS[iniPlan(p)].toLowerCase()} a ${DIAS[(iniPlan(p) + 6) % 7].toLowerCase()}.</p>`
@@ -2046,7 +2054,7 @@ function vEditorRut(){
   h += `<label class="f" for="rNom">Nombre</label><input class="t" id="rNom" value="${esc(r.nombre)}" maxlength="40" placeholder="Por ejemplo: Torso A"><div style="height:12px"></div>`;
   h += r.ejercicios.map((e, i) => {
     const ms = musculosDe(e.ej), vu = videoDe(e.ej), eq = equipoDe(e.ej), fl = [['trabajo', 0], ['casa', 1]].filter(([g]) => faltaEquipo(e.ej, g)).map(([, k]) => lugaresGym()[k]);
-    return `<section class="card"><h3 style="font-size:18px">${i + 1}. ${esc(e.ej)}</h3>${eq ? `<div class="small" style="margin:0 0 2px${fl.length ? ';color:#b45309;font-weight:600' : ''}">${fl.length ? '⚠ ' : ''}Equipo: ${esc(eq)}${fl.length ? ' · no hay en ' + fl.map(esc).join(' ni en ') : ''}</div>` : ''}<div class="small mut">${ms.length ? ms.map(([g, f]) => esc(g) + (f < 1 ? ' (' + String(f).replace('.', ',') + ')' : '')).join(' · ') : 'Sin músculos en tu base: no suma volumen'}${vu ? ` · <a href="${esc(vu)}" target="_blank" rel="noopener" style="color:var(--red2);font-weight:600">▶ Video</a>` : ''}</div>`
+    return `<section class="card"><h3 style="font-size:18px">${i + 1}. ${esc(e.ej)}</h3>${eq ? `<div class="small" style="margin:0 0 2px${fl.length ? ';color:#b45309;font-weight:600' : ''}">${fl.length ? '⚠ ' : ''}Equipo: ${esc(eq)}${fl.length ? ' · no hay en ' + fl.map(esc).join(' ni en ') : ''}</div>` : ''}<div class="small mut">${ms.length ? ms.map(([g, f]) => esc(g) + (f < 1 ? ' (' + String(f).replace('.', ',') + ')' : '')).join(' · ') : 'Sin músculos en tu base: no suma volumen'}${vu ? ` · <a href="${esc(vu)}" target="_blank" rel="noopener" class="vidT">▶ Video</a>` : ''}</div>`
       + `<div class="rg">${campo(i, 'series', 'Series', 'numeric', e.series)}${campo(i, 'rmin', 'Reps mín.', 'numeric', e.rmin)}${campo(i, 'rmax', 'Reps máx.', 'numeric', e.rmax)}${campo(i, 'carga', 'Carga (kg)', 'decimal', e.carga)}${campo(i, 'rir', 'RIR', 'numeric', e.rir)}${campo(i, 'desc', 'Descanso (s)', 'numeric', e.desc)}</div>`
       + `<label class="rc" style="margin-top:8px"><span>Técnica o nota</span><input class="t" data-r="tec" data-i="${i}" value="${esc(e.tec ?? '')}"></label>`
       + `<div class="row"><button class="link" data-a="rMover" data-i="${i}" data-d="-1" ${i ? '' : 'disabled'} aria-label="Subir">↑ Subir</button><button class="link" data-a="rMover" data-i="${i}" data-d="1" ${i < r.ejercicios.length - 1 ? '' : 'disabled'} aria-label="Bajar">↓ Bajar</button><button class="link" data-a="rDupEj" data-i="${i}">Duplicar</button><button class="link" data-a="rQuitarEj" data-i="${i}">Quitar</button></div></section>`;
@@ -2175,6 +2183,58 @@ async function restaurar(nom, r){
   return `Respaldo ${nom}: ${x.docs} datos y ${x.fotos} fotos traídos.`;
 }
 
+// ---------- aviso al terminar el descanso: sonido, vibración y pantalla encendida
+// iPhone no deja vibrar desde una app web. Con la pantalla bloqueada el celular puede pausar la app,
+// por eso se pide mantenerla encendida mientras dura el descanso.
+const puedeVibrar = 'vibrate' in navigator;
+const avisoDesc = () => ({sonido: true, vibra: true, ...LS.get('gymreg.avisoDesc')});
+let audio = null, tAudio = null, pantalla = null;
+// El navegador solo permite sonido después de un toque: se activa al marcar la serie.
+function prepararSonido(){
+  if (!avisoDesc().sonido) return;
+  try {
+    clearTimeout(tAudio);
+    audio ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state !== 'running') audio.resume().catch(() => {});
+  } catch (e) { audio = null; }
+}
+async function avisarDescanso(){
+  const av = avisoDesc();
+  if (av.vibra && puedeVibrar) navigator.vibrate([300, 120, 300, 120, 500]);
+  if (!av.sonido || !audio) return;
+  try {
+    if (audio.state !== 'running') await audio.resume();
+    [0, .28, .56].forEach((t, k) => {
+      const o = audio.createOscillator(), g = audio.createGain(), t0 = audio.currentTime + .05 + t, dur = k === 2 ? .45 : .18;
+      o.type = 'triangle'; o.frequency.value = k === 2 ? 1320 : 990;
+      g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.7, t0 + .015); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+      o.connect(g).connect(audio.destination); o.start(t0); o.stop(t0 + dur + .02);
+    });
+    clearTimeout(tAudio); tAudio = setTimeout(() => { if (!timer || timer.avisado) audio?.suspend().catch(() => {}); }, 2000);
+  } catch (e) {}
+}
+async function pedirPantalla(){
+  if (!timer || timer.avisado || pantalla || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+  try {
+    const w = await navigator.wakeLock.request('screen');
+    if (!timer || timer.avisado || pantalla) { w.release(); return; }
+    pantalla = w; w.addEventListener('release', () => { if (pantalla === w) pantalla = null; });
+  } catch (e) {}
+}
+function soltarPantalla(){ const w = pantalla; pantalla = null; w?.release().catch(() => {}); }
+function ponerTimer(fin){
+  timer = fin ? {fin} : null; LS.set('gymreg.timer', timer);
+  if (timer) { prepararSonido(); pedirPantalla(); } else soltarPantalla();
+}
+document.addEventListener('visibilitychange', pedirPantalla);
+// Si la app se recargó en pleno descanso, el primer toque vuelve a activar el sonido.
+document.addEventListener('click', () => { if (timer && !timer.avisado) { prepararSonido(); pedirPantalla(); } });
+pedirPantalla();
+function tarjetaAviso(){
+  const av = avisoDesc(), ch = (k, n) => `<button class="chip" data-a="avisoDesc" data-v="${k}" aria-pressed="${av[k]}">${n}</button>`;
+  return `<div class="card" style="margin-top:12px"><h3 style="font-size:18px">Aviso de descanso</h3><div class="small mut" style="margin:2px 0 8px">Al terminar el descanso entre series</div><div class="chips">${ch('sonido', 'Sonido')}${puedeVibrar ? ch('vibra', 'Vibración') : ''}<button class="link" data-a="avisoProbar">Probar</button></div><div class="small mut" style="margin-top:8px">${puedeVibrar ? '' : 'Este navegador no permite vibrar. '}La pantalla queda encendida mientras descansas. Si la bloqueas o cambias de app, el aviso puede no llegar.</div></div>`;
+}
+
 // ---------- barra de abajo (descanso + terminar)
 function pie(){
   const f = $('#foot'), show = view === 'entrenar' && draft && paso === 'series';
@@ -2192,7 +2252,8 @@ setInterval(() => {
   if (!timer) return;
   const s = Math.max(0, Math.round((timer.fin - Date.now()) / 1000)), el = $('#tim');
   if (el) el.firstChild.textContent = s ? Math.floor(s/60) + ':' + pad(s % 60) : '¡Listo!';
-  if (Date.now() - timer.fin > 20000) { timer = null; pie(); }
+  if (!s && !timer.avisado && Date.now() - timer.fin < 20000) { timer.avisado = true; soltarPantalla(); avisarDescanso(); }
+  if (Date.now() - timer.fin > 20000) { ponerTimer(null); pie(); }
 }, 500);
 
 // ---------- dialogo propio (confirm está bloqueado)
@@ -2660,7 +2721,7 @@ function indicComida(){
   h += leyMas('Esta comida');
   if (!dashMeta?.config) h += `<p class="small mut">Sin metas: carga Dashboard Fitness.html en Datos para ver tu meta diaria.</p>`;
   const ts = Object.keys(por);
-  if (ts.length) h += `<details style="margin-top:8px"><summary class="small" style="font-weight:600;cursor:pointer;min-height:32px">Lo que comiste ${f === hoy() ? 'hoy' : 'ese día'}</summary>${ts.map(t => `<div class="small" style="margin-top:6px"><b>${esc(t)}</b> · ${n0(por[t].reduce((a, x) => a + x[2], 0))} kcal<div class="mut">${por[t].map(x => esc(x[0]) + ' ' + n0(x[1]) + ' g').join(' · ')}</div></div>`).join('')}</details>`;
+  if (ts.length) h += `<details style="margin-top:8px"><summary class="small" style="font-weight:600;cursor:pointer;padding:12px 0">Lo que comiste ${f === hoy() ? 'hoy' : 'ese día'}</summary>${ts.map(t => `<div class="small" style="margin-top:6px"><b>${esc(t)}</b> · ${n0(por[t].reduce((a, x) => a + x[2], 0))} kcal<div class="mut">${por[t].map(x => esc(x[0]) + ' ' + n0(x[1]) + ' g').join(' · ')}</div></div>`).join('')}</details>`;
   else h += `<p class="small mut" style="margin:8px 0 0">Todavía no registras comidas ${f === hoy() ? 'hoy' : 'ese día'}.</p>`;
   return caja(f === hoy() ? 'Tu día hasta ahora' : 'Ese día', h);
 }
@@ -2824,11 +2885,11 @@ function vAjustes(){
   h += `<div class="card"><h3 style="font-size:20px">Series por músculo a la semana</h3><p class="small mut" style="margin:4px 0 8px">Tu rango de series ponderadas. Marca “Con límite” en los músculos que quieres vigilar: esos se pintan azul, verde o rojo en el mapa.</p>`
     + `<div class="row" style="margin-bottom:8px"><span class="small">A todos:</span><input class="t" id="ajTodosMin" inputmode="numeric" placeholder="mín." style="width:76px"><input class="t" id="ajTodosMax" inputmode="numeric" placeholder="máx." style="width:76px"><button class="btn alt" data-a="ajTodos" style="min-height:44px">Aplicar</button></div>`
     + `<div class="limT"><span></span><span class="small mut">Con límite</span><span class="small mut">Mín.</span><span class="small mut">Máx.</span></div>`
-    + a.limites.map((l, i) => `<div class="limT"><b class="small">${esc(l.g)}</b><input type="checkbox" data-lim="con" data-i="${i}" ${l.con ? 'checked' : ''} aria-label="${esc(l.g)} con límite"><input class="t" data-lim="min" data-i="${i}" inputmode="numeric" value="${esc(l.min ?? '')}" aria-label="${esc(l.g)} mínimo"><input class="t" data-lim="max" data-i="${i}" inputmode="numeric" value="${esc(l.max ?? '')}" aria-label="${esc(l.g)} máximo"></div>`).join('') + `</div>`;
+    + a.limites.map((l, i) => `<div class="limT"><b class="small">${esc(l.g)}</b><label class="ckT"><input type="checkbox" data-lim="con" data-i="${i}" ${l.con ? 'checked' : ''} aria-label="${esc(l.g)} con límite"></label><input class="t" data-lim="min" data-i="${i}" inputmode="numeric" value="${esc(l.min ?? '')}" aria-label="${esc(l.g)} mínimo"><input class="t" data-lim="max" data-i="${i}" inputmode="numeric" value="${esc(l.max ?? '')}" aria-label="${esc(l.g)} máximo"></div>`).join('') + `</div>`;
   if (a.equipo?.length) { const [g1, g2] = lugaresGym();
     h += `<div class="card"><h3 style="font-size:20px">Equipo en cada gym</h3><p class="small mut" style="margin:4px 0 8px">Marca lo que hay en cada lugar. Al entrenar te aviso si un ejercicio usa algo que no hay donde estás, y al armar una rutina puedes ver solo los ejercicios que puedes hacer ahí.</p>`
       + `<div class="eqT"><span></span><span class="small mut">${esc(g1)}<br>(días de trabajo)</span><span class="small mut">${esc(g2)}<br>(días de descanso)</span></div>`
-      + a.equipo.map((e, i) => `<div class="eqT"><span class="small"><b>${esc(e.eq)}</b>${e.n ? ` <span class="mut">${e.n} ej.</span>` : ''}</span><input type="checkbox" data-eq="trabajo" data-i="${i}" ${e.trabajo ? 'checked' : ''} aria-label="${esc(e.eq)} en ${esc(g1)}"><input type="checkbox" data-eq="casa" data-i="${i}" ${e.casa ? 'checked' : ''} aria-label="${esc(e.eq)} en ${esc(g2)}"></div>`).join('')
+      + a.equipo.map((e, i) => `<div class="eqT"><span class="small"><b>${esc(e.eq)}</b>${e.n ? ` <span class="mut">${e.n} ej.</span>` : ''}</span><label class="ckT"><input type="checkbox" data-eq="trabajo" data-i="${i}" ${e.trabajo ? 'checked' : ''} aria-label="${esc(e.eq)} en ${esc(g1)}"></label><label class="ckT"><input type="checkbox" data-eq="casa" data-i="${i}" ${e.casa ? 'checked' : ''} aria-label="${esc(e.eq)} en ${esc(g2)}"></label></div>`).join('')
       + `<div class="row"><button class="link" data-a="ajEqTodo" data-v="trabajo">Todo en ${esc(g1)}</button><button class="link" data-a="ajEqTodo" data-v="casa">Todo en ${esc(g2)}</button></div></div>`; }
   h += cardTurnos(a);
   h += `<div class="card"><h3 style="font-size:20px">Cálculos de fuerza y volumen</h3><label class="f">Fórmula del 1RM</label><div class="chips">${FORMULAS.map(([v, t]) => `<button class="chip small" data-a="ajRm" data-v="${v}" aria-pressed="${a.rmFormula === v}">${t}</button>`).join('')}</div>`
@@ -3133,7 +3194,7 @@ async function borrarDatos(sel){
   const delCol = async (col, filtro) => { const q = await db.collection(col).get(); for (const d of q.docs) if (!filtro || filtro(d.data())) { if (d.data().foto) try { await ast.delete(d.data().foto); } catch (e) {} await db.doc(col + '/' + d.id).delete(); } };
   const quitarPend = f => { for (const [k, v] of Object.entries(pend)) if (f(v)) delete pend[k]; LS.set('gymreg.pend', pend); };
   try {
-    if (sel.ses) { await delCol('sesiones'); quitarPend(v => !v.tipo); draft = null; LS.set('gymreg.draft', null); timer = null; }
+    if (sel.ses) { await delCol('sesiones'); quitarPend(v => !v.tipo); draft = null; LS.set('gymreg.draft', null); ponerTimer(null); }
     if (sel.bas) { await delCol('pesajes'); quitarPend(v => v.tipo === 'pesaje'); }
     const fs = FORMAS_DIARIO.map(x => x[0]).filter(f => sel['d:' + f]);
     if (fs.includes('cardio')) fs.push('pasos');
@@ -3546,7 +3607,7 @@ document.addEventListener('click', async ev => {
       if (!era) {
         const nx = e.series[sel[1] + 1];
         if (nx && !nx.hecha && s.tipo !== 'Calentamiento') { if (nx.peso == null) nx.peso = s.peso; if (e.modo === 'seg' && nx.seg == null) nx.seg = s.seg; }
-        if (e.desc) timer = {fin: Date.now() + e.desc * 1000};
+        if (e.desc) ponerTimer(Date.now() + e.desc * 1000);
         sel = siguiente();
       }
       guardar(); render(); verEditor(); break;
@@ -3563,7 +3624,7 @@ document.addEventListener('click', async ev => {
       draft.ejercicios.push(nuevoEjercicio(v, {series:3}));
       sel = [draft.ejercicios.length - 1, 0]; guardar(); render(); verEditor(); break;
     }
-    case 'cancelar': preguntar('¿Descartar la sesión? Se borra lo anotado.', 'Descartar', async () => { const id = draft.id; draft = null; LS.set('gymreg.draft', null); timer = null; delete pend[id]; LS.set('gymreg.pend', pend); sesiones.delete(id); render(); if (db) try { await db.doc('sesiones/' + id).delete(); } catch(e){} }); break;
+    case 'cancelar': preguntar('¿Descartar la sesión? Se borra lo anotado.', 'Descartar', async () => { const id = draft.id; draft = null; LS.set('gymreg.draft', null); ponerTimer(null); delete pend[id]; LS.set('gymreg.pend', pend); sesiones.delete(id); render(); if (db) try { await db.doc('sesiones/' + id).delete(); } catch(e){} }); break;
     case 'terminar': leerEditor(); if (!draft.fin) draft.fin = hora(); paso = 'fin'; guardar(); render(); scrollTo(0,0); break;
     case 'volver': leerFin(); paso = 'series'; guardar(); render(); break;
     case 'escala': leerFin(); draft[d.k] = draft[d.k] === +d.v ? null : +d.v; guardar(); render(); break;
@@ -3571,7 +3632,7 @@ document.addEventListener('click', async ev => {
     case 'enviar': {
       leerFin();
       draft.estado = 'enviada'; draft.enviada = Date.now(); draft.actualizada = Date.now();
-      const s = draft; draft = null; LS.set('gymreg.draft', null); clearTimeout(tGuardar); timer = null;
+      const s = draft; draft = null; LS.set('gymreg.draft', null); clearTimeout(tGuardar); ponerTimer(null);
       sesiones.set(s.id, s);
       b.disabled = true;
       const ok = await subir(s);
@@ -3605,11 +3666,13 @@ document.addEventListener('click', async ev => {
     case 'nuevoP': bas = null; if (smp === null) { view = 'diario'; basMsg = ''; } render(); break;
     case 'borrarP': preguntar('¿Borrar este pesaje? Se borra de este celular; si ya está en el Excel, allá no se borra.', 'Borrar', async () => { pesajes.delete(d.id); delete pend[d.id]; LS.set('gymreg.pend', pend); render(); if (db) try { await db.doc('pesajes/' + d.id).delete(); } catch(e){} }); break;
     case 'seccion': irSeccion(d.v); break;
+    case 'avisoDesc': { const v = avisoDesc(); v[d.v] = !v[d.v]; LS.set('gymreg.avisoDesc', v); render(); if (v[d.v]) { prepararSonido(); avisarDescanso(); } break; }
+    case 'avisoProbar': prepararSonido(); avisarDescanso(); break;
     case 'temaP': TEMA.poner({p: d.v}); dashFrame = null; render(); break;
     case 'temaM': TEMA.poner({m: d.v}); dashFrame = null; render(); break;
     case 'irExcel': view = 'rutinas'; render(); scrollTo(0,0); break;
     case 'irBandeja': msg = ''; view = 'bandeja'; render(); scrollTo(0,0); break;
-    case 'sinTimer': timer = null; pie(); break;
+    case 'sinTimer': ponerTimer(null); pie(); break;
   }
 });
 function leerFin(){
