@@ -320,6 +320,7 @@ nav#nav button[aria-current=true] .ico.act{display:block}
 .regT{display:flex;align-items:center;gap:10px}.regT .hIco{flex:none}.regT h3{min-width:0}.regT h3{margin:0}
 .hTl{padding:4px 16px}.hTl div{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.hTl div:last-child{border:0}.hTl div>span:first-child{width:44px;flex:none;font-variant-numeric:tabular-nums}.hTl i{width:8px;height:8px;border-radius:99px;background:var(--acc);margin-top:7px;flex:none}
 /* Entrenador */
+.enB .btn{padding:0 14px;font-size:15px}
 .enC{display:flex;flex-direction:column;gap:10px;margin:12px 0}
 .enM{max-width:88%;padding:10px 14px;border-radius:20px;background:var(--card);border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere;align-self:flex-start;border-bottom-left-radius:6px}
 .enM.yo{align-self:flex-end;background:var(--acc-soft);border-color:transparent;border-radius:20px 20px 6px 20px}
@@ -2894,7 +2895,7 @@ async function cargarEntrenador(){
 }
 function tarjetaEntrenador(){
   if (!hayEntrenador()) return '';
-  return `<section class="card"><div class="regT"><span class="hIco">${ico('comentario', 18)}</span><h3 style="font-size:18px">Entrenador</h3></div><p class="small mut" style="margin:6px 0 10px">Cuéntale qué comiste, mándale una foto o pregúntale cómo vas.</p><div class="row"><button class="btn" data-a="enIr">Hablar</button><label class="btn alt" for="enCam0" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">${ico('camara', 18)}Sacar foto</label><input type="file" id="enCam0" data-en="foto" accept="image/*" capture="environment" style="position:absolute;width:1px;height:1px;opacity:0"></div></section>`;
+  return `<section class="card"><div class="regT"><span class="hIco">${ico('comentario', 18)}</span><h3 style="font-size:18px">Entrenador</h3></div><p class="small mut" style="margin:6px 0 10px">Cuéntale qué comiste, mándale una foto o pregúntale cómo vas.</p><div class="row enB"><button class="btn" data-a="enIr">Hablar</button><label class="btn alt" for="enCam0" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">${ico('camara', 18)}Foto</label><label class="btn alt" for="enGal0" style="display:inline-flex;align-items:center;cursor:pointer">Galería</label><input type="file" id="enCam0" data-en="foto" accept="image/*" capture="environment" style="position:absolute;width:1px;height:1px;opacity:0"><input type="file" id="enGal0" data-en="foto" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0"></div></section>`;
 }
 function enPropuesta(p){
   const E = {guardada: '✓ Guardado', descartada: 'Descartado', reemplazada: 'Reemplazado por uno más nuevo'}, pend = p.estado === 'pendiente';
