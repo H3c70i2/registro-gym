@@ -60,6 +60,18 @@ try {
   r = await pide('/api/entrenador/descartar', {id: agua}); assert.equal(r.s, 200); assert.equal((await tool('ver_diario', {forma: 'agua'})).total, 0); paso('descartar no guarda');
   const ch = await tool('ver_chat_app'); assert.equal(ch.total, 6); assert.equal(ch.mensajes[0].de, 'persona'); paso('Claude puede leer la conversación');
 
+  // reglas de la persona
+  assert.equal((await pide('/api/entrenador')).j.reglas, ''); assert.ok(!JSON.stringify(pedidos.at(-1).b.systemInstruction).includes('reglas_de_la_persona'));
+  assert.equal((await pide('/api/entrenador/reglas', {reglas: 'x'}, 'mala-clave-xxxxx')).s, 401);
+  assert.equal((await pide('/api/entrenador/reglas', {})).s, 400); assert.equal((await pide('/api/entrenador/reglas', {reglas: 'x'.repeat(8001)})).s, 400);
+  assert.equal((await pide('/api/entrenador/reglas', {reglas: '  No me propongas mariscos.\n'})).j.reglas, 'No me propongas mariscos.');
+  guion = [{partes: [{text: 'ya'}]}]; await pide('/api/entrenador', {texto: 'hola'});
+  let s = pedidos.at(-1).b.systemInstruction.parts[0].text; assert.ok(s.indexOf('mariscos') > 0 && s.indexOf('mariscos') < s.indexOf('NO guardan')); assert.match(s, /siempre mandan/);
+  await pide('/api/entrenador/limpiar', {}); assert.equal((await pide('/api/entrenador')).j.reglas, 'No me propongas mariscos.');
+  assert.ok(!JSON.stringify((await pide('/api/cambios?desde=0')).j).includes('mariscos'));
+  await pide('/api/entrenador/reglas', {reglas: ''}); guion = [{partes: [{text: 'ya'}]}]; await pide('/api/entrenador', {texto: 'hola'});
+  s = pedidos.at(-1).b.systemInstruction.parts[0].text; assert.ok(!s.includes('mariscos') && s.includes('NO guardan')); paso('las reglas de la persona se usan al tiro y las fijas siguen mandando');
+
   // errores
   guion = [{estado: 429}, {partes: [{text: 'desde el otro'}]}];
   r = await pide('/api/entrenador', {texto: 'hola'}); assert.equal(ult(r).texto, 'desde el otro'); assert.equal(pedidos.at(-1).modelo, 'dos'); paso('sin cupo en un modelo, sigue con el otro');

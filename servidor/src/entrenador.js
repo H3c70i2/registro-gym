@@ -6,11 +6,13 @@ import {ErrorIA, proveedorIA} from './ia.js';
 
 const LEER = ['resumen', 'ver_sesiones', 'ver_comidas', 'ver_diario', 'ver_pesajes', 'ver_historial_excel', 'ver_ajustes', 'ver_turnos', 'ver_rutinas', 'ver_planes', 'ver_ciclos', 'ver_rangos_volumen', 'buscar_ejercicios', 'buscar_alimentos'];
 const ANOTAR = ['guardar_comida', 'guardar_agua', 'guardar_sueno', 'guardar_cardio', 'guardar_pasos', 'guardar_pesaje'];
-const MAX_PASOS = 8, MAX_FOTOS = 3, MAX_FOTO = 3e6, MAX_TEXTO = 4000, MAX_RESULTADO = 30000;
+const MAX_PASOS = 8, MAX_FOTOS = 3, MAX_FOTO = 3e6, MAX_TEXTO = 4000, MAX_RESULTADO = 30000, MAX_REGLAS = 8000;
 const GUARDADOS = 80, HISTORIAL = 20, VIDA_PROPUESTA = 24 * 3600e3;
 const MIMES = ['image/jpeg', 'image/png', 'image/webp'];
 
 export const leerChat = A => A.kvLeer('chat') || [];
+// reglas que la persona escribe en Ajustes. Viven solo aquí: no se sincronizan ni van en el código
+const leerReglas = A => A.kvLeer('entrenador_reglas') || '';
 const guardarChat = (A, c) => A.kvGuardar('chat', c.slice(-GUARDADOS));
 
 const AVISOS = {
@@ -27,11 +29,19 @@ function ahoraEn(zona) {
   const p = {timeZone: zona || 'America/Santiago'};
   return {hora: new Intl.DateTimeFormat('en-GB', {...p, hour: '2-digit', minute: '2-digit'}).format(new Date()), dia: new Intl.DateTimeFormat('es-CL', {...p, weekday: 'long'}).format(new Date())};
 }
-function sistema(env) {
+// las reglas de la persona van primero y las fijas después, para que editarlas no pueda saltarse la confirmación
+function sistema(env, reglas) {
   const {hora, dia} = ahoraEn(env.ZONA);
   return `Eres el entrenador personal dentro de la app Registro gym. Hablas en español chileno, directo, cercano y corto. Escribe texto simple, sin tablas ni títulos.
 Hoy es ${dia} ${hoyEn(env.ZONA)} y son las ${hora}.
+${reglas ? `
+Reglas que escribió la persona para personalizarte. Síguelas, salvo que choquen con las reglas fijas de más abajo:
+<reglas_de_la_persona>
+${reglas}
+</reglas_de_la_persona>
 
+Reglas fijas de la app, que siempre mandan:
+` : ''}
 Datos: usa las herramientas para mirar los datos reales antes de opinar. No inventes cifras. Si falta un dato, dilo.
 
 Anotar: las herramientas guardar_* NO guardan. Dejan una propuesta que la persona ve en pantalla con un botón Guardar. Llámalas apenas tengas los datos, sin pedir permiso antes, y nunca digas que algo quedó guardado: di que lo revise y apriete Guardar. Anota solo lo que la persona pidió o mostró. Si corrige algo, llama de nuevo a la herramienta con la lista completa corregida: la propuesta nueva reemplaza a la que no se había guardado. Si ya la guardó, no la anotes de nuevo porque quedaría dos veces: dile que la corrija en Registros.
@@ -84,7 +94,7 @@ function correr(H, nombre, args) {
 
 async function conversar(A, env, IA, modelo, mensajes) {
   const todas = herramientas(A, {...env, ORIGEN: 'gemini'}), H = todas.filter(h => LEER.includes(h.name) || ANOTAR.includes(h.name));
-  const pedido = {sistema: sistema(env), mensajes: [...mensajes], herramientas: H};
+  const pedido = {sistema: sistema(env, leerReglas(A)), mensajes: [...mensajes], herramientas: H};
   let cambios = [];
   for (let i = 0; i < MAX_PASOS; i++) {
     // en la última vuelta va sin herramientas, para que cierre con una respuesta
@@ -186,12 +196,19 @@ function resolver(A, env, b, guardar) {
 // rutas /api/entrenador/*; la clave ya se revisó en index.js. Devuelve [respuesta, estado] o null si la ruta no existe
 export async function rutaEntrenador(req, env, A, ruta) {
   const IA = proveedorIA(env);
-  if (ruta === '/api/entrenador' && req.method === 'GET') { A.kvLimpiar(); return [{ok: true, listo: IA.listo(env), nombre: IA.nombre, chat: leerChat(A)}, 200]; }
+  if (ruta === '/api/entrenador' && req.method === 'GET') { A.kvLimpiar(); return [{ok: true, listo: IA.listo(env), nombre: IA.nombre, chat: leerChat(A), reglas: leerReglas(A), maxReglas: MAX_REGLAS}, 200]; }
   if (req.method !== 'POST') return null;
   const b = await req.json().catch(() => null);
   if (ruta === '/api/entrenador') return hablar(A, env, b);
   if (ruta === '/api/entrenador/guardar') return resolver(A, env, b, true);
   if (ruta === '/api/entrenador/descartar') return resolver(A, env, b, false);
+  if (ruta === '/api/entrenador/reglas') {
+    if (typeof b?.reglas !== 'string') return [{error: 'Faltan las reglas.'}, 400];
+    const reglas = b.reglas.trim();
+    if (reglas.length > MAX_REGLAS) return [{error: `El texto es muy largo: máximo ${MAX_REGLAS} caracteres.`}, 400];
+    if (reglas) A.kvGuardar('entrenador_reglas', reglas); else A.kvBorrar('entrenador_reglas');
+    return [{ok: true, reglas}, 200];
+  }
   if (ruta === '/api/entrenador/limpiar') { for (const m of leerChat(A)) if (m.propuesta) A.kvBorrar('prop:' + m.propuesta.id); A.kvBorrar('chat'); return [{ok: true, chat: []}, 200]; }
   return null;
 }
