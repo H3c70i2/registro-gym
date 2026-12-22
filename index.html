@@ -320,6 +320,7 @@ nav#nav button[aria-current=true] .ico.act{display:block}
 #btnFb{display:inline-flex;align-items:center;justify-content:center}
 .regT{display:flex;align-items:center;gap:10px}.regT .hIco{flex:none}.regT h3{min-width:0}.regT h3{margin:0}
 .hTl{padding:4px 16px}.hTl div{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.hTl div:last-child{border:0}.hTl div>span:first-child{width:44px;flex:none;font-variant-numeric:tabular-nums}.hTl i{width:8px;height:8px;border-radius:99px;background:var(--acc);margin-top:7px;flex:none}
+.rCmp{padding:4px 16px 10px}.rCmp>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}.rCmp>div>span:last-child{flex:none;font-weight:700}.rCmp small{display:block;font-size:13px}.rCmp p{margin:10px 0 0}
 /* Entrenador */
 .enB .btn{padding:0 14px;font-size:15px}
 .enC{display:flex;flex-direction:column;gap:10px;margin:12px 0}
@@ -490,7 +491,7 @@ function estado(){
 
 // ---------- vistas
 function render(){
-  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === view || (b.dataset.v === 'hoy' && view === 'entrenador') || (b.dataset.v === 'diario' && view === 'bascula') || (b.dataset.v === 'entrenar' && view === 'plan') || (b.dataset.v === 'rutinas' && (view === 'bandeja' || view === 'ajustes' || view === 'borrar' || view === 'mapaEd'))));
+  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === view || (b.dataset.v === 'hoy' && view === 'entrenador') || (b.dataset.v === 'diario' && view === 'bascula') || (b.dataset.v === 'entrenar' && (view === 'plan' || view === 'resumen')) || (b.dataset.v === 'rutinas' && (view === 'bandeja' || view === 'ajustes' || view === 'borrar' || view === 'mapaEd'))));
   if (view === 'diario' && forma && $('#dForm')) leerForma();
   if (view === 'diario' && forma === 'comida') leerCom();
   document.body.classList.toggle('ancho', view === 'progreso');
@@ -506,6 +507,7 @@ function render(){
     return;
   }
   if (view === 'progreso') { vProgreso(m); pie(); return; }
+  if (view === 'resumen') { m.innerHTML = vResumen(); pie(); return; }
   if (view === 'bascula') m.innerHTML = vBascula();
   else if (view === 'diario') m.innerHTML = vDiario();
   else if (view === 'bandeja') m.innerHTML = vBandeja();
@@ -579,10 +581,20 @@ function rachaDias(){
   while (fs.has(diaMenos(k))) { n++; k++; }
   return n;
 }
-// récords de hoy: mejor 1RM estimado de cada ejercicio frente a todas tus sesiones anteriores
-function recordsHoy(ses){
+// series, kilos y minutos de una o más sesiones, sin contar el calentamiento
+const seriesHechas = e => (e.series || []).filter(x => x.hecha && x.tipo !== 'Calentamiento');
+function totalesSes(ses){
+  let ser = 0, ton = 0, min = 0;
+  for (const s of ses) {
+    for (const e of s.ejercicios || []) for (const x of seriesHechas(e)) { ser++; ton += (x.peso || 0) * (x.reps || 0); }
+    const a = horasSueno(s.inicio, s.fin); if (a && a < 6) min += a * 60;
+  }
+  return {ser, ton, min: Math.round(min)};
+}
+// récords del día: mejor 1RM estimado de cada ejercicio frente a todas tus sesiones de días anteriores
+function recordsHoy(ses, dia = hoy()){
   const antes = {};
-  for (const s of listaBandeja()) if (s.fecha < hoy()) for (const e of s.ejercicios || []) for (const x of e.series || []) if (x.hecha && x.tipo !== 'Calentamiento') antes[e.ej] = Math.max(antes[e.ej] || 0, e1rm(x.peso, x.reps));
+  for (const s of listaBandeja()) if (s.fecha < dia) for (const e of s.ejercicios || []) for (const x of e.series || []) if (x.hecha && x.tipo !== 'Calentamiento') antes[e.ej] = Math.max(antes[e.ej] || 0, e1rm(x.peso, x.reps));
   const out = [];
   for (const s of ses) for (const e of s.ejercicios || []) {
     let mejor = null; for (const x of e.series || []) if (x.hecha && x.tipo !== 'Calentamiento' && (!mejor || e1rm(x.peso, x.reps) > e1rm(mejor.peso, mejor.reps))) mejor = x;
@@ -598,11 +610,8 @@ function tarjetaEntrenoHoy(D){
     if (rh) return `<section class="card hoyToca hEnt"><div class="hLab">Hoy toca${et ? ' · ' + et : ''}</div><h2>${esc(rh)}</h2><p class="small mut" style="margin:0 0 12px">Todavía no entrenas hoy.</p><button class="btn big" data-a="hoyEmpezar" data-v="${esc(rh)}">Empezar ${esc(rh)}</button></section>`;
     return `<section class="card hEnt"><div class="hLab">Entreno de hoy${et ? ' · ' + et : ''}</div><h2>${planHoy() ? 'Descanso' : 'Sin entreno'}</h2><p class="small mut" style="margin:0 0 10px">${planHoy() ? 'Hoy no te toca rutina. Si igual quieres, elige una en Entrenar.' : 'Elige una rutina en Entrenar cuando quieras.'}</p><button class="btn alt" data-a="hoyIr" data-v="entrenar">Ir a Entrenar</button></section>`;
   }
-  let ser = 0, ton = 0, min = 0; const hoyG = {};
-  for (const s of D.ses) {
-    for (const e of s.ejercicios || []) { const n = (e.series || []).filter(x => x.hecha && x.tipo !== 'Calentamiento'); ser += n.length; for (const x of n) ton += (x.peso || 0) * (x.reps || 0); if (n.length) for (const [g, f] of musculosDe(e.ej)) hoyG[g] = (hoyG[g] || 0) + n.length * f; }
-    const a = horasSueno(s.inicio, s.fin); if (a && a < 6) min += a * 60;
-  }
+  const {ser, ton, min} = totalesSes(D.ses), hoyG = {};
+  for (const s of D.ses) for (const e of s.ejercicios || []) { const n = seriesHechas(e).length; if (n) for (const [g, f] of musculosDe(e.ej)) hoyG[g] = (hoyG[g] || 0) + n * f; }
   const rec = recordsHoy(D.ses);
   // la semana (lunes a hoy) frente al mínimo de series de tus metas
   const lun = diaMenos((new Date().getDay() + 6) % 7), semG = {};
@@ -613,7 +622,7 @@ function tarjetaEntrenoHoy(D){
     return `<div class="hMus"><span>${esc(g)}</span><div class="hBar"><i class="sem" style="width:${s / tope * 100}%"></i><i style="width:${hoyG[g] / tope * 100}%"></i></div><span class="mut">${f1(s)}${mn ? ' / ' + mn : ''}</span></div>`; }).join('');
   const nom = D.ses.map(s => s.rutina || 'Sesión libre').join(' + ');
   return `<section class="card hoyToca hEnt"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="hLab">Entreno de hoy${et ? ' · ' + et : ''}</div><span class="hOk">Hecho</span></div><h2>${esc(nom)}</h2>`
-    + `<div class="hTri"><div><b>${ser}</b><span>series</span></div><div><b>${n0(ton)}</b><span>kg volumen</span></div><div><b>${min ? Math.round(min) : '–'}</b><span>minutos</span></div></div>`
+    + `<div class="hTri"><div><b>${ser}</b><span>series</span></div><div><b>${n0(ton)}</b><span>kg volumen</span></div><div><b>${min || '–'}</b><span>minutos</span></div></div>`
     + (rec.length ? `<div class="hRec">${icoHoy('record', 'var(--ok, #6fd892)')}<span><b>${rec.length} récord${rec.length === 1 ? '' : 's'}:</b> ${rec.slice(0, 3).map(r => esc(r.ej) + ' ' + fmt(r.peso) + ' × ' + r.reps).join(' · ')}</span></div>` : '')
     + (filasG ? `<div class="small mut" style="margin:12px 0 6px">Series de la semana por músculo (la parte fuerte es hoy)${LIMS?.orden?.length ? ' · meta mínima' : ''}</div>${filasG}` : '')
     + `<button class="link" data-a="hoyProg" style="padding-left:0;margin-top:6px">Ver la semana en Progreso →</button></section>`;
@@ -820,6 +829,44 @@ function listaDiario(){
   return [...m.values()].sort((a,b) => (b.fecha + (b.hora || '')).localeCompare(a.fecha + (a.hora || '')) || b.creada - a.creada);
 }
 const todosReg = () => [...listaBandeja(), ...listaPesajes(), ...listaDiario()];
+// ---------- resumen al guardar la sesión
+let resSes = null;   // la sesión recién guardada
+const coma = v => fmt(v).replace('.', ',');
+// la mejor serie de un ejercicio: más peso y, a igual peso, más reps (o segundos)
+function mejorSerie(s, ej){
+  let m = null;
+  for (const e of s.ejercicios || []) if (e.ej === ej) for (const x of seriesHechas(e)) {
+    const y = {peso: x.peso || 0, n: (e.modo === 'seg' ? x.seg : x.reps) || 0, seg: e.modo === 'seg'};
+    if (!m || y.peso > m.peso || (y.peso === m.peso && y.n > m.n)) m = y;
+  }
+  return m;
+}
+// cada ejercicio frente a la última vez que hiciste la misma rutina
+function compararRutina(s){
+  const k = x => x.fecha + (x.inicio || '');
+  const ant = s.rutina ? listaBandeja().find(x => x.id !== s.id && x.rutina === s.rutina && k(x) < k(s)) : null;
+  if (!ant) return null;
+  const filas = [];
+  for (const ej of new Set((s.ejercicios || []).map(e => e.ej))) {
+    const a = mejorSerie(ant, ej), b = mejorSerie(s, ej);
+    if (!a || !b || a.seg !== b.seg) continue;
+    const dp = b.peso - a.peso, dn = b.n - a.n, d = dp || dn;
+    const u = dp ? ' kg' : b.seg ? ' s' : Math.abs(dn) === 1 ? ' rep' : ' reps';
+    filas.push({ej, a, b, sube: d > 0, dif: d ? (d > 0 ? '+' : '−') + coma(Math.abs(d)) + u : 'Igual'});
+  }
+  return {fecha: ant.fecha, filas};
+}
+function vResumen(){
+  const s = resSes, t = totalesSes([s]), rec = recordsHoy([s], s.fecha), c = compararRutina(s);
+  const marca = m => (m.peso ? coma(m.peso) + ' kg × ' : '') + m.n + (m.seg ? ' s' : m.peso ? '' : m.n === 1 ? ' rep' : ' reps');
+  let h = `<section class="card hoyToca hEnt" style="margin-top:0"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="hLab">${fechaTxt(s.fecha)}</div><span class="hOk">Sesión guardada</span></div><h2>${esc(s.rutina || 'Sesión libre')}</h2>`
+    + `<div class="hTri"><div><b>${t.min || '–'}</b><span>minutos</span></div><div><b>${t.ser}</b><span>series</span></div><div><b>${n0(t.ton)}</b><span>kg totales</span></div></div>`
+    + (rec.length ? `<div class="hRec" style="align-items:flex-start">${icoHoy('record', 'var(--ok, #6fd892)')}<div><b>${rec.length} récord${rec.length === 1 ? '' : 's'}</b>${rec.map(r => `<div>${esc(r.ej)}: ${coma(r.peso)} kg × ${r.reps}</div>`).join('')}</div></div>` : '') + `</section>`;
+  if (c?.filas.length) h += `<div class="hSec">Frente a la última vez (${fechaTxt(c.fecha)})</div><section class="card rCmp">${c.filas.map(f => `<div><span><b>${esc(f.ej)}</b><small class="mut">${marca(f.a)} → ${marca(f.b)}</small></span><span class="${f.sube ? 'hVerde' : 'mut'}">${f.dif}</span></div>`).join('')}<p class="small mut">Compara tu mejor serie de cada ejercicio.</p></section>`;
+  else if (s.rutina) h += `<p class="small mut">${c ? 'No repetiste ejercicios de la última vez, así que no hay con qué comparar.' : 'Es la primera vez que guardas esta rutina en la app. La próxima verás aquí cuánto avanzaste.'}</p>`;
+  if (usaExcel()) h += `<p class="small mut">Queda en la bandeja para pasarla al Excel cuando quieras.</p>`;
+  return h + `<button class="btn big" data-a="resListo" style="margin-top:6px">Listo</button>`;
+}
 function listaBandeja(){
   const m = new Map(sesiones);
   for (const s of Object.values(pend)) if (s.estado !== 'borrador' && !s.tipo) m.set(s.id, {...s, _pend:true});
@@ -3636,9 +3683,11 @@ document.addEventListener('click', async ev => {
       sesiones.set(s.id, s);
       b.disabled = true;
       const ok = await subir(s);
-      msg = ok ? (usaExcel() ? '¡Sesión guardada! 💪 Queda en la bandeja para pasarla al Excel cuando quieras.' : '¡Sesión guardada! 💪 Mírala en Progreso.') : 'No se pudo guardar la sesión. Intenta de nuevo.';
-      paso = 'series'; view = 'entrenar'; render(); scrollTo(0,0); break;
+      msg = ok ? '' : 'No se pudo guardar la sesión. Intenta de nuevo.';
+      if (ok) resSes = s;
+      paso = 'series'; view = ok ? 'resumen' : 'entrenar'; render(); scrollTo(0,0); break;
     }
+    case 'resListo': resSes = null; view = 'hoy'; render(); scrollTo(0,0); break;
     case 'reabrir': {
       if (draft) { msg = 'Primero termina o descarta la sesión que tienes abierta.'; render(); break; }
       const s = sesiones.get(d.id) || pend[d.id]; if (!s) break;
