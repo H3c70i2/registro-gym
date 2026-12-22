@@ -5,11 +5,29 @@
 // ver = número que sube con cada cambio, para que el celular pida solo lo nuevo.
 
 export class Almacen {
-  constructor(sql) {
-    this.sql = sql;
+  constructor(storage) {
+    const sql = this.sql = storage.sql;
+    this.storage = storage;
     sql.exec(`CREATE TABLE IF NOT EXISTS docs (p TEXT PRIMARY KEY, v TEXT, t INTEGER NOT NULL, ver INTEGER NOT NULL)`);
     sql.exec(`CREATE INDEX IF NOT EXISTS docs_ver ON docs(ver)`);
     sql.exec(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT, vence INTEGER)`);
+  }
+
+  // corre fn y deshace todo lo que haya escrito: sirve para ver el resultado antes de guardar
+  probar(fn) {
+    const deshacer = {};
+    let r;
+    try { this.storage.transactionSync(() => { r = fn(); throw deshacer; }); }
+    catch (e) { if (e !== deshacer) throw e; }
+    return r;
+  }
+  // corre fn como un solo cambio: si devuelve algo (un error), no queda nada escrito
+  juntos(fn) {
+    const deshacer = {};
+    let r;
+    try { this.storage.transactionSync(() => { r = fn(); if (r) throw deshacer; }); }
+    catch (e) { if (e !== deshacer) throw e; }
+    return r;
   }
 
   ultimaVer() {

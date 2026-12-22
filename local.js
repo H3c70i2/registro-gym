@@ -185,6 +185,13 @@
       const p = {}; for (const k of ks) p[k] = 1; lsSet(NUBE_PEND, p);
       return this.sincronizar();
     },
+    // chat con el entrenador: pasa por el servidor propio, que es el que tiene la clave de Gemini
+    async entrenador(accion, cuerpo){
+      if (!this.activa()) throw new Error('Este celular no está conectado a tu servidor.');
+      if (navigator.onLine === false) throw new Error('Sin internet. El entrenador necesita conexión.');
+      try { return await this._pedir('/api/entrenador' + (accion ? '/' + accion : ''), cuerpo ? {method: 'POST', body: JSON.stringify(cuerpo)} : {}); }
+      catch (e) { throw e instanceof TypeError ? new Error('No pude llegar a tu servidor. Revisa tu internet.') : e; }
+    },
     desconectar(){ clearTimeout(this._t); lsSet(NUBE, null); lsSet(NUBE_PEND, null); },
     sincronizar(){
       if (!this.activa()) return Promise.resolve(null);

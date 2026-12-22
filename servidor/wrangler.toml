@@ -7,6 +7,10 @@ compatibility_date = "2025-09-01"
 
 [vars]
 ZONA = "America/Santiago"
+# Entrenador dentro de la app. Se activa con el secreto GEMINI_API_KEY (tampoco va aquí).
+# Se prueban en orden: si uno se queda sin cupo gratis o Google lo retira, sigue el otro.
+PROVEEDOR_IA = "gemini"
+MODELOS_GEMINI = "gemini-3.5-flash-lite, gemini-3.1-flash-lite"
 
 [[durable_objects.bindings]]
 name = "DATOS"
