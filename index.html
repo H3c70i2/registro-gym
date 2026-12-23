@@ -3562,7 +3562,7 @@ function barraSecciones(){
   return `<div class="subnav" id="subnav" role="navigation" aria-label="Secciones del progreso">${SECCIONES.map(([id, t]) => `<button class="chip" data-a="seccion" data-v="${id}" aria-pressed="${id === seccion}">${t}</button>`).join('')}</div>`;
 }
 // lo que mueve toda la pestaña (Semana y Volumen) va fijo aquí, no dentro del iframe: ahí adentro no se puede fijar al bajar
-let dashFiltros = null;
+let dashFiltros = null, pgVolver = 0;
 function pintarFiltros(){
   const el = $('#subfil'); if (!el) return;
   const f = dashFiltros;
@@ -3591,6 +3591,9 @@ function irSeccion(id){
 addEventListener('message', ev => {
   if (!dashFrame || ev.source !== dashFrame.contentWindow) return;
   if (ev.data?.dashAlto) dashFrame.style.height = ev.data.dashAlto + 'px';
+  // Composición: al entrar al gráfico de una tarjeta se sube a su inicio, y al volver se queda donde estaba
+  if (ev.data?.dashDetalle === true) { pgVolver = scrollY; const y = scrollY + dashFrame.getBoundingClientRect().top - $('#subnav').offsetHeight - 8; if (y < scrollY) scrollTo({top: y, behavior: 'instant'}); }
+  if (ev.data?.dashDetalle === false) scrollTo({top: pgVolver, behavior: 'instant'});
   if (ev.data?.dashMover) scrollBy({top: ev.data.dashMover, behavior: 'instant'});
   if (ev.data?.dashFiltros && JSON.stringify(ev.data.dashFiltros) !== JSON.stringify(dashFiltros)) { dashFiltros = ev.data.dashFiltros; pintarFiltros(); }
 });
