@@ -241,10 +241,10 @@ input.armNom[aria-invalid=true]{border-color:#FF6B6B}
 .col{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;padding-bottom:18px}
 .col i{display:block;width:70%;max-width:28px;background:var(--serie);border-radius:4px 4px 0 0;min-height:0}
 .col.hoy .cl{color:var(--ink);font-weight:700}
-.cv{position:relative;z-index:2;background:var(--card);padding:0 2px;border-radius:3px;font-size:11px;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.cv{position:relative;z-index:2;background:linear-gradient(var(--card),var(--card)),var(--bg);padding:0 2px;border-radius:3px;font-size:11px;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
 .cl{position:absolute;bottom:0;font-size:12px;color:var(--mut)}
 .cols .ref{position:absolute;left:0;right:0;border-top:2px dashed var(--mut);pointer-events:none;z-index:1}
-.cols .ref span{position:absolute;right:0;top:-16px;font-size:10px;color:var(--mut);background:var(--card);padding:0 2px}
+.fG{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}.fG>.an{grid-column:1/-1}.fG .esc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}.fG .esc .chip{padding:0}
 .excT{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 0;border-top:1px solid var(--line)}.excT .link{justify-self:start;padding-left:0}
 .calW{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:4px}.calM{display:block;margin:4px 0}
 .calG{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.calD{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:8px;font-size:14px;font-weight:600;background:var(--chip)}
@@ -516,7 +516,7 @@ function render(){
   if (view === 'diario' && forma && $('#dForm')) leerForma();
   if (view === 'diario' && forma === 'comida') leerCom();
   document.body.classList.toggle('ancho', view === 'progreso');
-  if (view === 'bascula' && bas && $('#bFecha')) leerFormP();
+  if (view === 'bascula' && bas && $('#b_peso')) leerFormP();
   const m = $('#main');
   if (view === 'bienvenida') { m.innerHTML = vBienvenida(); pie(); return; }
   if (view === 'hoy') { m.innerHTML = vHoy(); pie(); return; }
@@ -732,9 +732,8 @@ function vHoy(){
   h += `<div class="hSec">Movimiento</div><div class="hDos">`
     + `<button class="card hMini${pasos ? '' : ' hVacia'}" data-a="hoyIr" data-v="pasos"><div class="hTit">${icoHoy(ICO.pasos)}Pasos</div>${pasos ? `<b class="hNum">${n0(pasos)}</b>${m.pasos ? barraHoy(pasos, m.pasos, 'var(--ok,#6fd892)') + `<span class="small mut">${pasos >= m.pasos ? '✓ meta cumplida' : 'Faltan ' + n0(m.pasos - pasos) + ' para ' + n0(m.pasos)}</span>` : ''}` : `<span class="small mut">Sin anotar</span><span class="hMas">+ Anotar pasos</span>`}</button>`
     + `<button class="card hMini${cardio.length ? '' : ' hVacia'}" data-a="hoyIr" data-v="cardio"><div class="hTit">${icoHoy(ICO.cardio)}Cardio</div>${cardio.length ? `<b class="hNum">${n0(cMin)} <small>min</small></b><span class="small">${esc([...new Set(cardio.map(r => campo(r, 'Actividad')))].join(', '))}</span>` : `<span class="small mut">Sin cardio hoy</span><span class="hMas">+ Anotar cardio</span>`}</button></div>`;
-  const ultZ = {}; for (const r of listaDiario()) if (r.forma === 'molestia') { const z = campo(r, 'Zona'); if (z && !ultZ[z]) ultZ[z] = r; }
-  const act = Object.values(ultZ).filter(r => campo(r, 'Estado') !== 'Resuelta' && !campo(r, 'Fin') && r.fecha >= diaMenos(60));
-  if (act.length) h += `<div class="card hMol">${icoHoy('M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z', '#ff8f8f')}<span class="small" style="flex:1">${act.length > 1 ? 'Molestias activas' : 'Molestia activa'}: ${act.map(r => `<b>${esc(campo(r, 'Zona'))}</b>${campo(r, 'Dolor (1-10)') != null ? ' · dolor ' + campo(r, 'Dolor (1-10)') : ''}`).join(', ')}</span><button class="link" data-a="hoyIr" data-v="molestia">Actualizar</button></div>`;
+  const act = molestiasAct().filter(r => r.fecha >= diaMenos(60));
+  if (act.length) h += `<div class="card hMol">${icoHoy('M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z', '#ff8f8f')}<span class="small" style="flex:1">${act.every(esEnf) ? (act.length > 1 ? 'Enfermedades' : 'Enfermedad') : act.length > 1 ? 'Molestias activas' : 'Molestia activa'}: ${act.map(r => `<b>${esc(zonaTxt(r))}</b>${dolorTxt(r) ? ' · ' + dolorTxt(r) : ''}`).join(', ')}</span><button class="link" data-a="hoyIr" data-v="molestia">Actualizar</button></div>`;
   // atajos
   h += `<div class="hSec">Anotar rápido</div><div class="hAtajos">${ATAJOS.map(([k, t, d]) => `<button class="card" data-a="hoyIr" data-v="${k}"><span class="hIco">${icoHoy(d)}</span>${t}</button>`).join('')}</div>`;
   // línea del día
@@ -764,6 +763,7 @@ function accionHoy(a, d){
       msg = ''; dMsg = ''; basMsg = ''; cerrarReg();
       if (d.v === 'entrenar') { view = 'entrenar'; render(); scrollTo(0, 0); return true; }
       if (d.v === 'bascula') { view = 'bascula'; bas = null; render(); scrollTo(0, 0); return true; }
+      if (d.v === 'molestia') { const act = molestiasAct(); view = 'diario'; regDet = 'molestia'; if (act.length === 1) abrirCambio(act[0].id); else { render(); scrollTo(0, 0); } return true; }
       view = 'diario';
       if (d.v === 'comida') { forma = 'comida'; com = nuevaCom(); render(); scrollTo(0, 0); }
       else abrirForma(d.v);
@@ -2603,13 +2603,19 @@ const FORMAS = {
   supl: {nom:'Suplemento', tabla:'tblSuplementos', campos:[['Fecha','d','Fecha'],['Hora','h','Hora'],['Suplemento','t','Suplemento'],['Dosis','n','Dosis'],['Unidad','c','Unidad',['g','mg','cápsulas','ml','scoop']],['Nota','x','Nota']]},
   cardio: {nom:'Cardio', tabla:'tblCardio', campos:[['Fecha','d','Fecha'],['Actividad','c','Actividad',ACTIVIDADES],['Minutos','n','Minutos'],['Distancia (km)','n','Distancia (km)'],['Pasos','n','Pasos'],['Pulso medio','n','Pulso medio'],['Calorías (kcal)','n','Calorías (kcal)'],['Nota','x','Nota']], fijos:[['Fuente','t','Manual']]},
   pasos: {nom:'Pasos del día', tabla:'tblCardio', campos:[['Fecha','d','Fecha'],['Pasos','n','Pasos'],['Distancia (km)','n','Distancia (km)'],['Nota','x','Nota']], fijos:[['Actividad','t','Pasos del día'],['Fuente','t','Manual']]},
-  sueno: {nom:'Sueño', tabla:'tblSueno', campos:[['Fecha','d','Fecha (día en que despertaste)'],['Acostarse','h','Me acosté'],['Despertar','h','Desperté'],['Calidad (1-10)','s','Calidad (1-10)'],['Pulso en reposo','n','Pulso en reposo'],['HRV (ms)','n','HRV (ms)'],['Profundo (min)','n','Sueño profundo (min)'],['REM (min)','n','REM (min)'],['Estrés (1-10)','s','Estrés (1-10)'],['Nota','x','Nota']], fijos:[['Fuente','t','Manual']]},
-  molestia: {nom:'Molestia', tabla:'tblLesiones', campos:[['Inicio','d','Desde'],['Zona','c','Zona',null],['Dolor (1-10)','s','Dolor (1-10)'],['Estado','c','Estado',['Activa','En recuperación','Resuelta']],['Ejercicio relacionado','t','Ejercicio relacionado'],['Fin','d','Hasta (si ya pasó)'],['Nota','x','Nota']]},
-  medidas: {nom:'Medidas (somatocarta)', tabla:'tblAntropometria', campos:[['Fecha','d','Fecha'],['','g',"Básicos"],["Peso (kg) *",'n',"Peso (kg) ★"],["Talla (cm) *",'n',"Talla (cm) ★"],['','g',"Pliegues (mm)"],["Pl. tríceps *",'n',"Tríceps ★"],["Pl. subescapular *",'n',"Subescapular ★"],["Pl. supraespinal *",'n',"Supraespinal ★"],["Pl. pantorrilla *",'n',"Pantorrilla ★"],["Pl. bíceps",'n',"Bíceps"],["Pl. abdominal",'n',"Abdominal"],["Pl. muslo",'n',"Muslo"],['','g',"Perímetros (cm)"],["Per. brazo contraído *",'n',"Brazo contraído ★"],["Per. pantorrilla *",'n',"Pantorrilla ★"],["Per. brazo relajado",'n',"Brazo relajado"],["Per. cintura",'n',"Cintura"],["Per. cadera",'n',"Cadera"],["Per. pecho",'n',"Pecho"],["Per. muslo",'n',"Muslo"],["Per. cuello",'n',"Cuello"],['','g',"Diámetros (cm)"],["Diám. húmero *",'n',"Húmero ★"],["Diám. fémur *",'n',"Fémur ★"],["Diám. muñeca",'n',"Muñeca"],['Nota','x','Nota']]},
+  sueno: {nom:'Sueño', tabla:'tblSueno', campos:[['Fecha','d','Fecha (día en que despertaste)'],['Acostarse','h','Me acosté'],['Despertar','h','Desperté'],['Calidad (1-10)','s','¿Cómo dormiste? 1 mal, 10 excelente'],['Pulso en reposo','n','Pulso en reposo'],['HRV (ms)','n','HRV (ms)'],['Profundo (min)','n','Sueño profundo (min)'],['REM (min)','n','REM (min)'],['Estrés (1-10)','s','Estrés. 1 nada, 10 muchísimo'],['Nota','x','Nota']], fijos:[['Fuente','t','Manual']]},
+  molestia: {nom:'Molestia o enfermedad', tabla:'tblLesiones', campos:[['Inicio','d','Desde'],['Zona','c','¿Dónde?',null],['Dolor (1-10)','s','¿Cuánto te molesta? 1 casi nada, 10 muchísimo'],['Estado','c','¿Cómo está?',['Activa','En recuperación','Resuelta']],['Ejercicio relacionado','t','¿Con qué ejercicio?'],['Fin','d','Hasta (si ya pasó)'],['Nota','x','Nota']]},
+  medidas: {nom:'Medidas del cuerpo', tabla:'tblAntropometria', campos:[['Fecha','d','Fecha'],['','g',"Básicos"],["Peso (kg) *",'n',"Peso (kg) ★"],["Talla (cm) *",'n',"Talla (cm) ★"],['','g',"Pliegues (mm)"],["Pl. tríceps *",'n',"Tríceps ★"],["Pl. subescapular *",'n',"Subescapular ★"],["Pl. supraespinal *",'n',"Supraespinal ★"],["Pl. pantorrilla *",'n',"Pantorrilla ★"],["Pl. bíceps",'n',"Bíceps"],["Pl. abdominal",'n',"Abdominal"],["Pl. muslo",'n',"Muslo"],['','g',"Perímetros (cm)"],["Per. brazo contraído *",'n',"Brazo contraído ★"],["Per. pantorrilla *",'n',"Pantorrilla ★"],["Per. brazo relajado",'n',"Brazo relajado"],["Per. cintura",'n',"Cintura"],["Per. cadera",'n',"Cadera"],["Per. pecho",'n',"Pecho"],["Per. muslo",'n',"Muslo"],["Per. cuello",'n',"Cuello"],['','g',"Diámetros (cm)"],["Diám. húmero *",'n',"Húmero ★"],["Diám. fémur *",'n',"Fémur ★"],["Diám. muñeca",'n',"Muñeca"],['Nota','x','Nota']]},
   foto: {nom:'Foto de progreso', tabla:'tblFotos', campos:[['Fecha','d','Fecha'],['Vista','c','Vista',['Frente','Perfil','Espalda']],['Nota','x','Nota']]}
 };
 const ZONAS = ['Bíceps','Tríceps','Antebrazos','Hombros','Pecho','Dorsales','Trapecios','Zona lumbar','Cuello','Abdominales','Oblicuos','Glúteos','Cuádriceps','Isquiotibiales','Aductores','Pantorrillas','Rodilla','Codo','Muñeca','Tobillo','Pies'];
-const opciones = c => c[3] || (c[0] === 'Zona' ? (conf?.zonas || ZONAS) : []);
+const ARTIC = ['Rodilla','Codo','Muñeca','Tobillo'];   // la lista de zonas del Excel es de músculos: las articulaciones se suman aquí
+const opciones = c => c[3] || (c[0] === 'Zona' ? [...new Set([...(conf?.zonas || ZONAS), ...ARTIC])] : []);
+// una enfermedad se guarda en la misma columna Zona, como «Enfermedad: Gripe»: así pasa igual al Excel y al servidor
+const ENF = 'Enfermedad: ';
+const esEnf = r => String(campo(r, 'Zona') || '').startsWith(ENF);
+const zonaTxt = r => { const z = String(campo(r, 'Zona') || ''); return esEnf(r) ? z.slice(ENF.length) : z; };
+const dolorTxt = r => campo(r, 'Dolor (1-10)') != null ? (esEnf(r) ? 'malestar ' : 'dolor ') + campo(r, 'Dolor (1-10)') : '';
 const videoDe = ej => { const v = conf?.videos?.[ej]; if (!v) return ''; const u = v.startsWith('https://') ? v : (conf.videoBase || '') + v; return u.startsWith('https://') ? u : ''; };
 function aguaHoy(){
   let t = 0;
@@ -2624,7 +2630,7 @@ function resumenReg(r){
     case 'cardio': return [v('Actividad'), v('Minutos') != null ? v('Minutos') + ' min' : '', v('Distancia (km)') != null ? v('Distancia (km)') + ' km' : '', v('Pasos') != null ? v('Pasos') + ' pasos' : ''].filter(Boolean).join(' · ');
     case 'pasos': return v('Pasos') + ' pasos';
     case 'sueno': return [v('Acostarse') && v('Despertar') ? v('Acostarse') + '–' + v('Despertar') : '', v('Calidad (1-10)') != null ? 'calidad ' + v('Calidad (1-10)') : ''].filter(Boolean).join(' · ');
-    case 'molestia': return [v('Zona'), v('Dolor (1-10)') != null ? 'dolor ' + v('Dolor (1-10)') : '', v('Estado')].filter(Boolean).join(' · ');
+    case 'molestia': return [zonaTxt(r), dolorTxt(r), v('Estado')].filter(Boolean).join(' · ');
     case 'foto': return v('Vista') || '';
     case 'medidas': { const n = r.campos.filter(c => c[1] === 'n' && c[2] != null).length; return n + ' medidas' + (v('Peso (kg) *') != null ? ' · ' + coma(v('Peso (kg) *')) + ' kg' : ''); }
     case 'comida': { const m = macrosDe(r); return [v('Comida'), v('Alimento'), v('Gramos') + ' g', m ? Math.round(m.k) + ' kcal' : ''].filter(Boolean).join(' · '); }
@@ -2642,7 +2648,7 @@ const dReg = () => regDia || hoy();
 const UNO_AL_DIA = ['pasos', 'sueno'];   // un solo registro por día: el nuevo reemplaza al anterior
 const cerrarReg = () => { forma = null; regDet = null; regDia = null; edD = null; regTodos = false; };
 const REG_DIA = [['comida','Comida','comida'],['agua','Agua','agua'],['supl','Suplementos','suplemento'],['sueno','Sueño','sueno'],['pasos','Pasos','pasos'],['cardio','Cardio','cardio']];
-const REG_VEZ = [['bascula','Peso y báscula','pesaje'],['medidas','Medidas del cuerpo','medidas'],['foto','Fotos de progreso','camara'],['molestia','Molestias','molestia']];
+const REG_VEZ = [['bascula','Peso y báscula','pesaje'],['medidas','Medidas del cuerpo','medidas'],['foto','Fotos de progreso','camara'],['molestia','Molestias y enfermedades','molestia']];
 const esDiaria = k => REG_DIA.some(x => x[0] === k);
 const MES3 = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const diaCorto = f => { const [y, m, d] = f.split('-'); return nomDia(f).slice(0, 3) + ' ' + +d + ' ' + MES3[m - 1] + (y === hoy().slice(0, 4) ? '' : ' ' + y); };
@@ -2681,7 +2687,7 @@ function vDiario(){
     bascula: () => { const p = listaPesajes().find(p => p.peso != null && p.fecha <= f); return [p ? f1(p.peso) + ' kg · ' + haceDias(p.fecha) : 'Todavía no te pesas']; },
     medidas: () => { const r = listaDiario().find(r => r.forma === 'medidas' && r.fecha <= f); return [r ? 'Última: ' + haceDias(r.fecha) : 'Cintura, brazos, pliegues']; },
     foto: () => { const r = listaDiario().find(r => r.forma === 'foto' && r.fecha <= f); return [r ? 'Última: ' + haceDias(r.fecha) : 'Todavía no tienes']; },
-    molestia: () => { const a = molestiasAct(); return [a.length ? a.map(r => esc(campo(r, 'Zona'))).join(', ') : 'Ninguna activa']; }
+    molestia: () => { const a = molestiasAct(); return [a.length ? a.map(r => esc(zonaTxt(r))).join(', ') : 'Ninguna activa']; }
   };
   const grupo = (t, l) => `<div class="hSec">${t}</div><div class="card exL">${l.map(x => fila(x, ...res[x[0]]())).join('')}</div>`;
   return h + grupo(esHoy ? 'Todos los días' : 'Ese día', REG_DIA) + grupo('De vez en cuando', REG_VEZ);
@@ -2697,7 +2703,7 @@ function vRegDet(){
   const boton = t => `<button class="btn${k === 'agua' ? ' alt' : ''} big" style="margin:14px 0 0" data-a="forma" data-v="${k}">${t}</button>`;
   let hay = false;
   // el historial es largo: el botón para anotar va antes
-  if (!diaria) h += boton({bascula: 'Anotar pesaje', medidas: 'Anotar medidas', foto: 'Subir foto', molestia: 'Anotar molestia'}[k]) + '<div style="height:14px"></div>';
+  if (!diaria) h += boton({bascula: 'Anotar pesaje', medidas: 'Anotar medidas', foto: 'Subir foto', molestia: 'Anotar molestia o enfermedad'}[k]) + '<div style="height:14px"></div>';
   if (k === 'bascula') {
     const l = listaPesajes(); hay = l.length > 0;
     h += `<div id="indic"></div>` + lista((regTodos ? l : l.slice(0, 8)).map(p => fila(p, con(p.peso, ' kg'), juntar(diaReg(p.fecha), con(p.grasa, ' % de grasa'), con(p.mme, ' kg de músculo')), 'regEdP')));
@@ -2705,7 +2711,7 @@ function vRegDet(){
   } else if (!diaria) {
     const l = listaDiario().filter(r => r.forma === k); hay = l.length > 0;
     if (k === 'medidas') h += `<div id="indic"></div>`;
-    h += lista((regTodos ? l : l.slice(0, 8)).map(r => k === 'molestia' ? fila(r, campo(r, 'Zona') || 'Molestia', juntar(campo(r, 'Dolor (1-10)') != null ? 'dolor ' + campo(r, 'Dolor (1-10)') : '', campo(r, 'Estado'), diaReg(r.fecha))) : fila(r, k === 'foto' ? campo(r, 'Vista') || 'Foto' : diaReg(r.fecha), k === 'foto' ? diaReg(r.fecha) : resumenReg(r))));
+    h += lista((regTodos ? l : l.slice(0, 8)).map(r => k === 'molestia' ? fila(r, zonaTxt(r) || 'Molestia', juntar(esEnf(r) ? 'enfermedad' : '', dolorTxt(r), campo(r, 'Estado'), diaReg(r.fecha))) : fila(r, k === 'foto' ? campo(r, 'Vista') || 'Foto' : diaReg(r.fecha), k === 'foto' ? diaReg(r.fecha) : resumenReg(r))));
     if (!regTodos && l.length > 8) h += `<button class="link" data-a="regTodos" style="padding-left:0">Ver los ${l.length}</button>`;
   } else {
     const l = listaDiario().filter(r => r.forma === k && r.fecha === f); hay = l.length > 0;
@@ -2726,38 +2732,79 @@ function vRegDet(){
   if (diaria && k !== 'supl') h += `<div style="height:14px"></div><div id="indic"></div>`;
   return h;
 }
+// qué se ve de entrada en cada formulario; el resto va en «Más datos», y la fecha y la hora en «Cambiar»
+const BASICO = {
+  comida: ['Gramos', 'Comida'], agua: ['Cantidad (ml)'], supl: ['Suplemento', 'Dosis', 'Unidad'], cardio: ['Actividad', 'Minutos', 'Distancia (km)'], pasos: ['Pasos'],
+  sueno: ['Acostarse', 'Despertar', 'Calidad (1-10)'], molestia: ['Zona', 'Dolor (1-10)', 'Estado'], foto: ['Vista']
+};
+const MAS = {comida: 'Nota', supl: 'Nota', cardio: 'Pasos, pulso, calorías y nota', pasos: 'Distancia y nota', sueno: 'Pulso, HRV, sueño profundo, REM, estrés y nota', molestia: 'Ejercicio, fecha en que pasó y nota', foto: 'Nota'};
+const OTRO = {'Cantidad (ml)': 'Otra cantidad en ml', 'Unidad': 'Otra unidad', 'Zona': 'Otra zona', 'Actividad': 'Otra actividad'};
+let dAb = new Set();   // partes abiertas del formulario: cuando, mas, zona o un grupo de medidas
+const colFecha = k => k === 'molestia' ? 'Inicio' : 'Fecha';
+const abreDet = (k, tit, det) => `<div class="card exL" style="margin:14px 0 0"><button type="button" data-a="dAbre" data-v="${esc(k)}" aria-expanded="${dAb.has(k)}"><span class="n"><b>${esc(tit)}</b>${det ? `<span class="small mut">${esc(det)}</span>` : ''}</span><span class="mut" aria-hidden="true">${dAb.has(k) ? '▴' : '▾'}</span></button></div>`;
+function campoForma(c, ancho, previo){
+  const [col, t, lab] = c, id = 'dF-' + col.replace(/[^a-zA-Z0-9áéíóúñ]+/g, '-'), v = dVals[col] ?? '';
+  const chip = o => `<button type="button" class="chip" data-a="dChip" data-k="${esc(col)}" data-v="${esc(o)}" aria-pressed="${String(v) === o}">${esc(o)}</button>`;
+  let h = '';
+  if (t === 's') h = `<label class="f">${esc(lab)}</label><div class="chips esc" role="group" aria-label="${esc(lab)}">${[1,2,3,4,5,6,7,8,9,10].map(n => chip(String(n))).join('')}</div>`;
+  else if (t === 'c') {
+    const ops = opciones(c), elegida = col === 'Zona' && v !== '' && !dAb.has('zona');   // con la zona elegida, la lista larga se guarda
+    h = `<label class="f">${esc(lab)}</label><div class="chips" role="group" aria-label="${esc(lab)}">${elegida ? `<button type="button" class="chip" data-a="dAbre" data-v="zona" aria-pressed="true">${esc(v)}</button><button type="button" class="link" data-a="dAbre" data-v="zona">Cambiar</button>` : ops.map(chip).join('')}</div>`;
+    if (OTRO[col] && !elegida) h += `<input class="t" id="${id}" data-k="${esc(col)}" style="margin-top:6px" aria-label="${OTRO[col]}" placeholder="${OTRO[col]}" ${col === 'Cantidad (ml)' ? 'inputmode="numeric"' : ''} value="${esc(ops.includes(String(v)) ? '' : v)}">`;
+  } else if (t === 'x') h = `<label class="f" for="${id}">${esc(lab)}</label><textarea class="t" id="${id}" data-k="${esc(col)}">${esc(v)}</textarea>`;
+  else h = `<label class="f" for="${id}">${esc(lab)}</label><input class="t" type="${t === 'd' ? 'date' : t === 'h' ? 'time' : 'text'}" id="${id}" data-k="${esc(col)}" ${t === 'n' ? 'inputmode="decimal"' : col === 'Ejercicio relacionado' ? 'list="lstEj2"' : ''} ${previo != null ? `placeholder="${esc(coma(previo))}"` : ''} value="${esc(v)}">`;
+  return `<div${ancho ? ' class="an"' : ''}>${h}</div>`;
+}
+// dos números u horas seguidos van lado a lado; lo demás usa todo el ancho
+function camposForma(cs, previos){
+  let h = '', i = 0; const corto = c => c && (c[1] === 'n' || c[1] === 'h' || c[1] === 'd' && c[0] !== 'Fin');
+  while (i < cs.length) {
+    if (corto(cs[i]) && corto(cs[i + 1])) { h += campoForma(cs[i], false, previos?.(cs[i][0])) + campoForma(cs[i + 1], false, previos?.(cs[i + 1][0])); i += 2; }
+    else { h += campoForma(cs[i], true, previos?.(cs[i][0])); i++; }
+  }
+  return `<div class="fG">${h}</div>`;
+}
+// suplementos que ya has anotado, del más reciente al más antiguo, con la dosis de la última vez
+function suplUsados(){
+  const v = new Map();
+  for (const r of listaDiario()) if (r.forma === 'supl') { const n = String(campo(r, 'Suplemento') || '').trim(); if (n && !v.has(n)) v.set(n, r); if (v.size >= 8) break; }
+  return v;
+}
+const vivoSueno = () => { const h = horasSueno(dVals['Acostarse'], dVals['Despertar']), m = metas().sueno; return h == null ? '' : `Dormiste <b>${hmTxt(h)} min</b>${m ? ` <span class="mut small">· meta ${coma(m)} h</span>` : ''}`; };
 function vForma(){
-  const F = FORMAS[forma];
-  const ed = edD ? buscarReg(edD) : null;
+  const F = FORMAS[forma], FC = camposDe(forma), ed = edD ? buscarReg(edD) : null, enf = forma === 'molestia' && dVals._tipo === ENF;
+  const de = cols => cols.map(k => FC.find(c => c[0] === k)).filter(Boolean), cf = colFecha(forma), hayHora = FC.some(c => c[0] === 'Hora');
   let h = cabDet('irDiario', ed && forma === 'comida' ? campo(ed, 'Alimento') || F.nom : F.nom);
-  if (dMsg) h += `<div class="card note">${esc(dMsg)}</div>`;
-  if (!ed) h += `<div id="indic"></div>`;
-  else if (ed.descargada && usaExcel()) h += `<p class="mut small">Este registro ya pasó al Excel. Si lo cambias aquí, corrígelo también allá.</p>`;
+  h += `<p class="mut small" style="margin:0 0 4px">${{sueno: 'Despertaste: ', molestia: 'Desde: '}[forma] || ''}${dVals[cf] ? (['sueno', 'molestia'].includes(forma) ? diaReg(dVals[cf]).replace(/^[HA]/, x => x.toLowerCase()) : diaReg(dVals[cf])) : 'Sin fecha'}${dVals['Hora'] ? ', ' + esc(dVals['Hora']) : ''}<button class="link" data-a="dAbre" data-v="cuando" aria-expanded="${dAb.has('cuando')}">${dAb.has('cuando') ? 'Cerrar' : 'Cambiar'}</button></p>`;
+  if (dMsg) h += `<div class="card note" role="status">${esc(dMsg)}</div>`;
+  if (ed?.descargada && usaExcel()) h += `<p class="mut small">Este registro ya pasó al Excel. Si lo cambias aquí, corrígelo también allá.</p>`;
   h += `<form id="dForm" onsubmit="return false">`;
-  if (forma === 'medidas') h += `<p class="mut small">Los campos con ★ son los que necesita la somatocarta (Heath-Carter). Anota cada pliegue en milímetros.</p>`;
-  const FC = camposDe(forma);
-  FC.forEach(([col, t, lab], i) => {
-    const id = 'dF' + i, v = dVals[col] ?? '';
-    if (t === 'g') { h += `<h3 style="font-size:18px;margin:18px 0 0">${esc(lab)}</h3>`; return; }
-    if (t === 'c' || t === 's') {
-      const ops = t === 's' ? ['1','2','3','4','5','6','7','8','9','10'] : opciones(FC[i]);
-      h += `<label class="f">${esc(lab)}</label><div class="chips">${ops.map(o => `<button type="button" class="chip" data-a="dChip" data-k="${esc(col)}" data-v="${esc(o)}" aria-pressed="${String(v) === o}">${esc(o)}</button>`).join('')}</div>`;
-      if (t === 'c' && (col === 'Cantidad (ml)' || col === 'Unidad' || col === 'Zona' || col === 'Actividad')) h += `<input class="t" id="${id}" data-k="${esc(col)}" style="margin-top:6px" placeholder="u otro valor" ${col === 'Cantidad (ml)' ? 'inputmode="numeric"' : ''} value="${esc(ops.includes(String(v)) ? '' : v)}">`;
-    } else if (t === 'x') {
-      h += `<label class="f" for="${id}">${esc(lab)}</label><textarea class="t" id="${id}" data-k="${esc(col)}">${esc(v)}</textarea>`;
-    } else {
-      const ty = t === 'd' ? 'date' : t === 'h' ? 'time' : 'text';
-      const extra = t === 'n' ? 'inputmode="decimal"' : (col === 'Suplemento' ? 'list="lstSupl"' : col === 'Ejercicio relacionado' ? 'list="lstEj2"' : '');
-      h += `<label class="f" for="${id}">${esc(lab)}</label><input class="t" type="${ty}" id="${id}" data-k="${esc(col)}" ${extra} value="${esc(v)}">`;
-    }
-  });
-  if (ed?.foto) h += `<img data-foto="${esc(ed.foto)}" alt="Foto ${esc(resumenReg(ed))}" style="width:160px;margin-top:14px;aspect-ratio:3/4;object-fit:cover;border-radius:10px">`;
-  else if (forma === 'foto') h += `<label class="f" for="dFoto">Foto</label><input class="t" type="file" id="dFoto" accept="image/jpeg,image/png,image/webp">${ast ? '' : '<p class="mut small">Subir fotos no está disponible en esta vista.</p>'}`;
+  if (dAb.has('cuando')) h += `<div class="card" style="padding-top:4px">${camposForma(de(hayHora ? [cf, 'Hora'] : [cf]))}</div>`;
+  if (forma === 'medidas') {
+    // cada grupo se abre al tocarlo; en gris va la medición anterior
+    const ant = listaDiario().find(r => r.forma === 'medidas' && r.id !== edD), previo = k => ant ? num(campo(ant, k)) : null, gr = [];
+    for (const c of FC) { if (c[1] === 'g') gr.push([c[2], []]); else if (c[1] === 'n') gr[gr.length - 1][1].push(c); }
+    h += `<p class="mut small">Anota solo lo que te midas.${ant ? ' En gris ves tu medición anterior.' : ''} Las que llevan ★ son las que pide la somatocarta.</p>`;
+    h += camposForma(gr[0][1], previo) + gr.slice(1).map(([t, cs]) => { const n = cs.filter(c => (dVals[c[0]] ?? '') !== '').length; return abreDet(t, t, n ? n + ' de ' + cs.length + ' anotadas' : cs.map(c => c[2].replace(' ★', '')).join(', ')) + (dAb.has(t) ? camposForma(cs, previo) : ''); }).join('');
+    h += abreDet('mas', 'Agregar una nota') + (dAb.has('mas') ? camposForma(de(['Nota'])) : '');
+  } else {
+    if (forma === 'molestia') h += `<label class="f">¿Qué es?</label><div class="chips">${[['', 'Dolor o lesión'], [ENF, 'Enfermedad']].map(([k, t]) => `<button type="button" class="chip" data-a="dTipo" data-v="${k}" aria-pressed="${(dVals._tipo || '') === k}">${t}</button>`).join('')}</div>`;
+    if (forma === 'supl') { const u = [...suplUsados().keys()]; if (u.length) h += `<label class="f">Los que has anotado</label><div class="chips">${u.map(n => `<button type="button" class="chip" data-a="dSupl" data-v="${esc(n)}" aria-pressed="${dVals['Suplemento'] === n}">${esc(n)}</button>`).join('')}</div>`; }
+    let bas = de(BASICO[forma]);
+    if (enf) bas = [['_enf', 't', '¿Qué enfermedad?'], ...bas.slice(1)];
+    if (forma === 'molestia' && dVals['Estado'] === 'Resuelta') bas.push(...de(['Fin']));
+    h += camposForma(bas);
+    if (forma === 'sueno') h += `<p id="dVivo" style="margin:12px 0 0">${vivoSueno()}</p>`;
+    if (ed?.foto) h += `<img data-foto="${esc(ed.foto)}" alt="Foto ${esc(resumenReg(ed))}" style="width:160px;margin-top:14px;aspect-ratio:3/4;object-fit:cover;border-radius:10px">`;
+    else if (forma === 'foto') h += `<label class="f" for="dFoto">Foto</label><input class="t" type="file" id="dFoto" accept="image/jpeg,image/png,image/webp">${dFile ? `<p class="mut small">Elegida: ${esc(dFile.name)}</p>` : ''}${ast ? '' : '<p class="mut small">Subir fotos no está disponible en esta vista.</p>'}`;
+    const mas = FC.filter(c => c[1] !== 'g' && !bas.includes(c) && c[0] !== cf && c[0] !== 'Hora' && c[0] !== 'Zona' && !(enf && c[0] === 'Ejercicio relacionado'));
+    if (mas.length) h += abreDet('mas', mas.length === 1 && mas[0][0] === 'Nota' ? 'Agregar una nota' : 'Más datos', mas.length === 1 ? '' : enf ? 'Fecha en que pasó y nota' : forma === 'molestia' && dVals['Estado'] === 'Resuelta' ? 'Ejercicio y nota' : MAS[forma]) + (dAb.has('mas') ? camposForma(mas) : '');
+  }
   h += `</form>`;
-  if (forma === 'supl') h += `<datalist id="lstSupl">${[...new Set(listaDiario().filter(r => r.forma === 'supl').map(r => r.campos.find(c => c[0] === 'Suplemento')?.[2]).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
   if (forma === 'molestia') h += `<datalist id="lstEj2">${rutinas().flatMap(r => r.ejercicios.map(e => e.ej)).filter((x, i, a) => a.indexOf(x) === i).map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
   h += `<div style="height:14px"></div><button class="btn big" data-a="guardarD" ${dOcupado ? 'disabled' : ''}>${dOcupado ? 'Subiendo foto…' : ed ? 'Guardar cambios' : 'Guardar'}</button>`;
   if (ed) h += `<button class="link" data-a="borrarD" data-id="${esc(ed.id)}">Borrar este registro</button>`;
+  else h += `<div style="height:16px"></div><div id="indic"></div>`;
   return h;
 }
 // al cambiar una comida se editan la porción y el momento; el alimento queda igual
@@ -2766,12 +2813,15 @@ function abrirCambio(id){
   const r = buscarReg(id); if (!r) return;
   forma = r.forma; edD = id; dMsg = ''; dFile = null; dVals = {};
   for (const [c, , v] of r.campos) if (v != null) dVals[c] = typeof v === 'number' ? fmt(v) : v;
+  if (forma === 'molestia' && esEnf(r)) { dVals._tipo = ENF; dVals._enf = zonaTxt(r); dVals['Zona'] = ''; }
+  // si ya tiene datos opcionales, se muestran
+  dAb = new Set(camposDe(forma).some(c => (forma === 'medidas' ? c[0] === 'Nota' : !BASICO[forma].includes(c[0])) && ![colFecha(forma), 'Hora', 'Fin'].includes(c[0]) && dVals[c[0]] != null) ? ['mas'] : []);
   render(); scrollTo(0,0);
 }
 function abrirForma(k){
   const f = esDiaria(k) ? dReg() : hoy(), ya = UNO_AL_DIA.includes(k) && listaDiario().find(r => r.forma === k && r.fecha === f);
   if (ya) { abrirCambio(ya.id); return; }
-  forma = k; edD = null; dMsg = ''; dFile = null; dVals = {};
+  forma = k; edD = null; dMsg = ''; dFile = null; dVals = {}; dAb = new Set();
   for (const [col, t] of FORMAS[k].campos) { if (t === 'd' && col !== 'Fin') dVals[col] = f; if (t === 'h' && k !== 'sueno' && f === hoy()) dVals[col] = hora(); }
   if (k === 'cardio') dVals['Actividad'] = 'Caminata';
   if (k === 'molestia') dVals['Estado'] = 'Activa';
@@ -2785,6 +2835,12 @@ function leerForma(){
 }
 async function guardarForma(reemplazar){
   leerForma();
+  if (forma === 'molestia') {
+    if (dVals._tipo === ENF) { const e = String(dVals._enf || '').trim(); if (!e) { dMsg = 'Escribe qué enfermedad es.'; render(); return; } dVals['Zona'] = ENF + e; dVals['Ejercicio relacionado'] = null; }
+    else if (String(dVals['Zona'] || '').startsWith(ENF)) dVals['Zona'] = '';
+    if (dVals['Estado'] === 'Resuelta') dVals['Fin'] = dVals['Fin'] || hoy();
+    if (!String(dVals['Zona'] || '').trim()) { dMsg = 'Elige dónde te molesta.'; render(); return; }
+  }
   const F = FORMAS[forma], ed = edD ? buscarReg(edD) : null; let campos = [];
   for (const [col, t] of [...camposDe(forma), ...(F.fijos || [])]) {
     if (t === 'g') continue;
@@ -2797,7 +2853,7 @@ async function guardarForma(reemplazar){
   const val = k => campos.find(c => c[0] === k)?.[2];
   const falta = {comida:'Gramos', agua:'Cantidad (ml)', supl:'Suplemento', cardio:'Actividad', pasos:'Pasos', sueno:'Fecha', molestia:'Zona', foto:'Vista', medidas:'Fecha'}[forma];
   if (forma === 'medidas' && !campos.some(c => c[1] === 'n' && c[2] != null)) { dMsg = 'Anota al menos una medida.'; render(); return; }
-  if (val(falta) == null) { dMsg = 'Falta: ' + falta + '.'; render(); return; }
+  if (val(falta) == null) { dMsg = 'Falta: ' + falta.replace(' (ml)', '').toLowerCase() + '.'; render(); return; }
   if (forma === 'sueno' && val('Acostarse') == null && val('Calidad (1-10)') == null) { dMsg = 'Anota al menos la hora o la calidad.'; render(); return; }
   if (forma === 'comida' && !(val('Gramos') > 0)) { dMsg = 'Los gramos tienen que ser más que 0.'; render(); return; }
   const fecha = val('Fecha') || val('Inicio') || (ed ? ed.fecha : dReg()), hr = val('Hora') || '';
@@ -2827,7 +2883,7 @@ async function guardarForma(reemplazar){
   for (const o of otros) quitarReg('diario', o.id);
   diario.set(r.id, r);
   // vuelve a donde estabas, en el día del registro
-  const nom = F.nom.toLowerCase();
+  const nom = forma === 'molestia' ? (esEnf(r) ? 'enfermedad' : 'molestia') : F.nom.toLowerCase();
   if (esDiaria(forma)) regDia = fecha === hoy() ? null : fecha;
   forma = null; edD = null; dMsg = (ed ? 'Cambio guardado: ' : 'Guardado: ') + nom + '.';
   render(); scrollTo(0,0);
@@ -2856,7 +2912,7 @@ function accionReg(a, d){
       regRapido('supl', [['Suplemento','t',d.v],['Dosis','n',u ? campo(u, 'Dosis') : null],['Unidad','t',u ? campo(u, 'Unidad') : null],['Nota','t',null]], d.v + ' anotado.'); return true;
     }
     case 'regEd': abrirCambio(d.id); return true;
-    case 'regEdP': { const p = pesajes.get(d.id) || pend[d.id]; if (p) { bas = limpio(p); delete bas._pend; basMsg = ''; view = 'bascula'; render(); scrollTo(0,0); } return true; }
+    case 'regEdP': { const p = pesajes.get(d.id) || pend[d.id]; if (p) { basAb = false; bas = limpio(p); delete bas._pend; basMsg = ''; view = 'bascula'; render(); scrollTo(0,0); } return true; }
   }
   return false;
 }
@@ -3053,7 +3109,7 @@ function medidor(nom, ya, mas, meta, u, o){
 // columnas de los últimos 7 días
 function columnas(pts, ref, u, dec){
   const mx = Math.max(ref || 0, ...pts.map(p => p.v || 0), 1) * 1.12, f = v => dec ? f1(v) : n0(v);
-  return `<div class="cols" role="img" aria-label="Últimos 7 días">${ref ? `<i class="ref" style="bottom:calc(18px + (100% - 34px) * ${ref / mx})"><span>${f(ref)} ${u}</span></i>` : ''}${pts.map(p => `<div class="col${p.f === hoy() ? ' hoy' : ''}" title="${fechaTxt(p.f)}: ${p.v != null ? f(p.v) + ' ' + u : 'sin dato'}"><span class="cv">${p.v ? f(p.v) : ''}</span><i style="height:${(p.v || 0) / mx * 100}%"></i><span class="cl">${p.f === hoy() ? 'Hoy' : letraDia(p.f)}</span></div>`).join('')}</div>`;
+  return `<div class="cols" role="img" aria-label="Últimos 7 días">${ref ? `<i class="ref" style="bottom:calc(18px + (100% - 34px) * ${ref / mx})"></i>` : ''}${pts.map(p => `<div class="col${p.f === hoy() ? ' hoy' : ''}" title="${fechaTxt(p.f)}: ${p.v != null ? f(p.v) + ' ' + u : 'sin dato'}"><span class="cv">${p.v ? f(p.v) : ''}</span><i style="height:${(p.v || 0) / mx * 100}%"></i><span class="cl">${p.f === hoy() ? 'Hoy' : letraDia(p.f)}</span></div>`).join('')}</div>`;
 }
 const caja = (t, h) => `<div class="card indic"><h3 style="font-size:18px;margin-bottom:8px">${t}</h3>${h}</div>`;
 const leyMas = t => `<div class="ley small mut"><span><i class="ya"></i>Ya llevas</span><span><i class="mas"></i>${t}</span><span><i class="metaL"></i>Meta</span></div>`;
@@ -3085,7 +3141,7 @@ function indicAgua(){
   const pts = ult7().map(d => ({f: d, v: listaDiario().filter(r => r.forma === 'agua' && r.fecha === d).reduce((a, r) => a + (num(campo(r, 'Cantidad (ml)')) || 0), 0)}));
   return caja(f === hoy() ? 'Agua de hoy' : 'Agua de ese día', medidor('Agua', tot, mas, m.agua, 'ml') + (det ? '' : leyMas('Este vaso'))
     + (ya.length && !det ? `<p class="small mut" style="margin:6px 0 0">${ya.map(r => (r.hora || '') + ' · ' + n0(campo(r, 'Cantidad (ml)')) + ' ml').join(' &nbsp; ')}</p>` : '')
-    + `<div class="lab" style="margin-top:12px"><span>Últimos 7 días (ml)</span></div>` + columnas(pts, m.agua, 'ml'));
+    + `<div class="lab" style="margin-top:12px"><span>Últimos 7 días (ml)${m.agua ? ' · la línea es tu meta' : ''}</span></div>` + columnas(pts, m.agua, 'ml'));
 }
 function indicSupl(){
   const f = dVals['Fecha'] || hoy(), ya = listaDiario().filter(r => r.forma === 'supl' && r.fecha === f);
@@ -3111,17 +3167,9 @@ function horasSueno(a, d){ const fa = /^(\d{1,2}):(\d{2})/.exec(a || ''), fd = /
 function indicSueno(dd){
   const m = metas(), s = filas(dd, 'tblSueno');
   const pts = ult7().map(d => ({f: d, v: sumDia(s, 'Horas', d)}));
-  const h = enDet() ? null : horasSueno(dVals['Acostarse'], dVals['Despertar']), con = pts.filter(p => p.v), prom = con.length ? con.reduce((a, p) => a + p.v, 0) / con.length : null;
+  const con = pts.filter(p => p.v), prom = con.length ? con.reduce((a, p) => a + p.v, 0) / con.length : null;
   const hm = v => { const t = Math.round(v * 60); return Math.floor(t / 60) + ' h ' + pad(t % 60) + ' min'; };
-  const nota = h == null ? '' : h >= m.sueno ? '✓ cumples tu meta' : 'te faltaron ' + hm(m.sueno - h);
-  return caja('Tu sueño', (h != null ? medidor('Esta noche', h, 0, m.sueno, 'h', {fmt: f1, nota}) : enDet() ? '' : `<p class="small mut" style="margin:0 0 6px">Anota a qué hora te acostaste y despertaste para ver cuánto dormiste.</p>`)
-    + (prom ? `<p class="small" style="margin:8px 0 4px">Promedio 7 días: <b>${hm(prom)}</b> · meta ${coma(m.sueno)} h (línea)</p>` : '') + columnas(pts, m.sueno, 'h', true));
-}
-function indicMolestia(){
-  const ult = {};
-  for (const r of listaDiario()) if (r.forma === 'molestia') { const z = campo(r, 'Zona'); if (z && !ult[z]) ult[z] = r; }
-  const act = Object.values(ult).filter(r => campo(r, 'Estado') !== 'Resuelta');
-  return caja('Molestias abiertas', act.length ? `<ul class="small" style="margin:0;padding-left:20px">${act.map(r => `<li><b>${esc(campo(r, 'Zona'))}</b> · dolor ${esc(campo(r, 'Dolor (1-10)') ?? '–')}/10 · ${esc(campo(r, 'Estado') || '')} <span class="mut">· desde ${fechaTxt(campo(r, 'Inicio') || r.fecha)}</span></li>`).join('')}</ul><p class="small mut" style="margin:6px 0 0">Si una ya está mejor, anótala de nuevo con su estado nuevo.</p>` : '<p class="small mut" style="margin:0">No tienes molestias abiertas. 💪</p>');
+  return caja('Tu sueño', (prom ? `<p class="small" style="margin:8px 0 4px">Promedio 7 días: <b>${hm(prom)}</b> · meta ${coma(m.sueno)} h (línea)</p>` : '') + columnas(pts, m.sueno, 'h', true));
 }
 const haceDias = f => { const n = Math.round((new Date(hoy() + 'T12:00') - new Date(String(f).slice(0, 10) + 'T12:00')) / 864e5); return n === 0 ? 'hoy' : n === 1 ? 'ayer' : 'hace ' + n + ' días'; };
 function indicFoto(){
@@ -3143,7 +3191,7 @@ function indicBascula(dd){
   const prev = b.length > 1 ? +b[b.length - 2]['Peso (kg)'] : null, dif = prev != null ? +u['Peso (kg)'] - prev : null;
   return caja('Tus últimos pesajes', `<p class="small" style="margin:0 0 6px">Último: <b>${f1(u['Peso (kg)'])} kg</b> ${haceDias(u['Fecha'])}${dif != null ? ` · ${dif > 0 ? '+' : ''}${f1(dif)} kg vs el anterior` : ''}${u['Grasa (%)'] != null ? ' · grasa ' + f1(u['Grasa (%)']) + ' %' : ''}</p><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Peso de los últimos pesajes"><path d="${d}" fill="none" stroke="var(--serie)" stroke-width="2"/>${pts.map((r, i) => `<circle cx="${X(i)}" cy="${Y(+r['Peso (kg)'])}" r="4" fill="var(--serie)" stroke="var(--card)" stroke-width="2"><title>${fechaTxt(String(r['Fecha']).slice(0, 10))}: ${f1(r['Peso (kg)'])} kg</title></circle>`).join('')}<text x="0" y="${Y(mx) + 4}" font-size="11" fill="var(--mut)">${f1(mx)}</text><text x="0" y="${Y(mn) + 4}" font-size="11" fill="var(--mut)">${f1(mn)}</text></svg>`);
 }
-const INDIC_SYNC = {comida: indicComida, agua: indicAgua, supl: indicSupl, molestia: indicMolestia, foto: indicFoto};
+const INDIC_SYNC = {comida: indicComida, agua: indicAgua, supl: indicSupl, foto: indicFoto};
 const INDIC_HIST = {cardio: indicCardio, pasos: indicPasos, sueno: indicSueno, medidas: indicMedidas, bascula: indicBascula};
 function pintarIndic(){
   const el = $('#indic'); if (!el) return;
@@ -3722,13 +3770,13 @@ function abrirComentario(){
 }
 
 // ---------- báscula: foto de Salud de Huawei -> Claude lee -> confirmas -> bandeja
-let smp = null, imgLim = null, bas = null, basMsg = '', basOcupado = false;
+let basAb = false, smp = null, imgLim = null, bas = null, basMsg = '', basOcupado = false;
 const CAMPOS_B = [['peso','Peso (kg)'],['grasa','Grasa (%)'],['agua','Agua (%)'],['musculo','Músculo (kg)'],['mme','Masa musculoesquelética (kg)'],['hueso','Hueso (kg)'],['proteina','Proteína (%)'],['visceral','Grasa visceral'],['basal','Basal (kcal)'],['pulso','Pulso']];
 function vBascula(){
+  if (!bas) basAb = false;
   if (!bas && smp === null && db) bas = {fecha: hoy(), hora: hora(), nota: ''};   // sin Claude: directo a anotar a mano
   let h = `${cabDet('irDiario', bas?.id ? 'Cambiar pesaje' : 'Pesaje de la báscula')}`;
   if (basMsg) { h += `<div class="card note">${esc(basMsg)}</div>`; }
-  if (!bas?.id) h += `<div id="indic"></div>`;
   if (!bas) {
     h += `<p class="mut small">En Salud de Huawei abre tu última medición y saca captura de la pantalla (si los datos ocupan dos pantallas, saca dos). Súbelas aquí: Claude lee los valores y tú los revisas antes de guardar.</p>`;
     if (!smp || !imgLim) return h + `<p class="mut">${smp === null && db ? 'En esta versión los valores se escriben a mano (leer la captura necesita Claude).' : 'Preparando…'}</p><button class="btn alt" data-a="nuevoManual">Escribir a mano</button>`;
@@ -3737,16 +3785,17 @@ function vBascula(){
   }
   const up = listaPesajes()[0];
   if (bas.id) { if (bas.descargada && usaExcel()) h += `<p class="mut small">Este pesaje ya pasó al Excel. Si lo cambias aquí, corrígelo también allá.</p>`; }
-  else h += `<p class="mut small">${smp === null ? 'Abre tu última medición en Huawei Salud y copia los números en el mismo orden. En gris ves tu pesaje anterior. Deja vacío lo que no aparezca.' : 'Revisa que cada número calce con la pantalla de Huawei. Deja vacío lo que no aparezca.'}</p>`;
-  h += `<div class="row"><div style="flex:1"><label class="f" for="bFecha">Fecha</label><input class="t" type="date" id="bFecha" value="${esc(bas.fecha)}"></div><div style="flex:1"><label class="f" for="bHora">Hora</label><input class="t" type="time" id="bHora" value="${esc(bas.hora)}"></div></div>`;
+  else h += `<p class="mut small">${smp === null ? 'Copia los números de Huawei Salud, en el mismo orden. En gris ves tu pesaje anterior. Con el peso basta.' : 'Revisa que cada número calce con la pantalla de Huawei. Deja vacío lo que no aparezca.'}</p>`;
+  h += `<p class="mut small" style="margin:0">${bas.fecha ? diaReg(bas.fecha) : ''}${bas.hora ? ', ' + esc(bas.hora) : ''}<button class="link" data-a="bCuando" aria-expanded="${basAb}">${basAb ? 'Cerrar' : 'Cambiar'}</button></p>`;
+  if (basAb) h += `<div class="row"><div style="flex:1"><label class="f" for="bFecha">Fecha</label><input class="t" type="date" id="bFecha" value="${esc(bas.fecha)}"></div><div style="flex:1"><label class="f" for="bHora">Hora</label><input class="t" type="time" id="bHora" value="${esc(bas.hora)}"></div></div>`;
   h += `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px">${CAMPOS_B.map(([k, t]) => `<div><label class="f" for="b_${k}">${esc(t)}</label><input class="t" id="b_${k}" inputmode="decimal" value="${esc(fmt(bas[k]))}" placeholder="${esc(up && up[k] != null ? fmt(up[k]) : '')}"></div>`).join('')}</div>`;
   h += `<label class="f" for="bNota">Nota</label><input class="t" id="bNota" value="${esc(bas.nota || '')}">`;
-  h += `<div style="height:14px"></div><button class="btn big" data-a="guardarP">${bas.id ? 'Guardar cambios' : 'Guardar'}</button><button class="link" data-a="nuevoP">Cancelar</button>${bas.id ? `<button class="link" data-a="borrarP" data-id="${esc(bas.id)}">Borrar este pesaje</button>` : ''}`;
+  h += `<div style="height:14px"></div><button class="btn big" data-a="guardarP">${bas.id ? 'Guardar cambios' : 'Guardar'}</button><button class="link" data-a="nuevoP">Cancelar</button>${bas.id ? `<button class="link" data-a="borrarP" data-id="${esc(bas.id)}">Borrar este pesaje</button>` : ''}${bas.id ? '' : '<div style="height:16px"></div><div id="indic"></div>'}`;
   return h;
 }
 function leerFormP(){
   if (!bas) return;
-  bas.fecha = $('#bFecha')?.value || bas.fecha; bas.hora = $('#bHora')?.value || '';
+  bas.fecha = $('#bFecha')?.value || bas.fecha; if ($('#bHora')) bas.hora = $('#bHora').value || '';
   for (const [k] of CAMPOS_B) { const e = $('#b_' + k); if (e) bas[k] = num(e.value.replace(',', '.')); }
   bas.nota = $('#bNota')?.value || '';
 }
@@ -4070,10 +4119,14 @@ document.addEventListener('click', async ev => {
     case 'forma': if (d.v === 'comida') { forma = 'comida'; dMsg = ''; edD = null; com = nuevaCom(); render(); scrollTo(0,0); } else if (d.v === 'bascula') { view = 'bascula'; bas = null; render(); scrollTo(0,0); } else abrirForma(d.v); break;
     case 'irDiario': if (forma === 'comida' && !edD && com?.items.length) { preguntar('¿Salir sin guardar lo que agregaste?', 'Salir', () => { com = null; forma = null; dMsg = ''; render(); scrollTo(0,0); }); break; }
       if (forma || view === 'bascula') { forma = null; edD = null; bas = null; basMsg = ''; } else { regDet = null; regTodos = false; } dMsg = ''; view = 'diario'; render(); scrollTo(0,0); break;
-    case 'dChip': leerForma(); dVals[d.k] = String(dVals[d.k]) === d.v ? '' : d.v; { const e = document.querySelector(`#dForm input[data-k="${CSS.escape(d.k)}"]`); if (e) e.value = ''; } render(); break;
+    case 'dAbre': leerForma(); dAb.has(d.v) ? dAb.delete(d.v) : dAb.add(d.v); render(); break;
+    case 'dTipo': leerForma(); if ((dVals._tipo || '') !== d.v) { dVals._tipo = d.v; dVals['Zona'] = ''; } render(); break;
+    case 'dSupl': { leerForma(); const u = suplUsados().get(d.v); dVals['Suplemento'] = d.v; if (u) { dVals['Dosis'] = fmt(campo(u, 'Dosis')); dVals['Unidad'] = campo(u, 'Unidad') || ''; } document.querySelectorAll('#dForm input').forEach(e => { if (e.dataset.k in dVals) e.value = dVals[e.dataset.k]; }); render(); break; }
+    case 'dChip': leerForma(); if (d.k === 'Zona') dAb.delete('zona'); dVals[d.k] = String(dVals[d.k]) === d.v ? '' : d.v; if (d.k === 'Estado') { dVals['Fin'] = dVals['Estado'] === 'Resuelta' ? dVals['Fin'] || hoy() : ''; const e = document.querySelector('#dForm input[data-k=Fin]'); if (e) e.value = dVals['Fin']; } { const e = document.querySelector(`#dForm input[data-k="${CSS.escape(d.k)}"]`); if (e) e.value = ''; } render(); break;
     case 'guardarD': guardarForma(); break;
     case 'borrarD': preguntar('¿Borrar este registro?' + (usaExcel() ? ' Si ya está en el Excel, allá no se borra.' : ''), 'Borrar', () => { quitarReg('diario', d.id); if (edD === d.id) { forma = null; edD = null; dMsg = 'Registro borrado.'; scrollTo(0,0); } render(); }); break;
     case 'guardarP': guardarPesaje(); break;
+    case 'bCuando': leerFormP(); basAb = !basAb; render(); break;
     case 'nuevoP': { const ed = bas?.id; bas = null; if (smp === null || ed) { view = 'diario'; basMsg = ''; } render(); break; }
     case 'borrarP': preguntar('¿Borrar este pesaje?' + (usaExcel() ? ' Si ya está en el Excel, allá no se borra.' : ''), 'Borrar', () => { quitarReg('pesajes', d.id); if (view === 'bascula') { bas = null; view = 'diario'; dMsg = 'Pesaje borrado.'; scrollTo(0,0); } render(); }); break;
     case 'pgSemana': dashFrame?.contentWindow?.postMessage({dashSemana: {dias: +d.d, y: $('#subfil').getBoundingClientRect().bottom - dashFrame.getBoundingClientRect().top}}, '*'); break;
@@ -4101,7 +4154,7 @@ document.addEventListener('input', ev => {
   if (id === 'cBus') { buscarAlim(ev.target.value); return; }
   if (/^cG\d+$/.test(id)) { leerCom(); totalesCom(); return; }
   if (id === 'cFecha') { leerCom(); totalesCom(); return; }
-  if (view === 'diario' && forma && forma !== 'comida' && ev.target.closest?.('#dForm')) { leerForma(); if (['agua','supl','sueno'].includes(forma)) pintarIndic(); }
+  if (view === 'diario' && forma && forma !== 'comida' && ev.target.closest?.('#dForm')) { leerForma(); if (['agua','supl'].includes(forma) && !edD) pintarIndic(); if (forma === 'sueno') $('#dVivo').innerHTML = vivoSueno(); }
   if (id === 'inPeso' || id === 'inReps') { leerEditor(); guardar(); refrescarSerie(); }
   else if (['fFecha','fIni','fFin','fNota'].includes(id)) { leerFin(); guardar(); }
 });
