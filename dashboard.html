@@ -530,6 +530,8 @@ app.innerHTML=
  '<section id="s-nut"><h3 class="stitle">Nutrición</h3><div class="grid">'+
    '<div class="card c6"><h2>Calorías por día</h2><div class="sub" id="nSub1"></div><div class="chart" id="cKcal"></div></div>'+
    '<div class="card c6"><h2>Proteína por día</h2><div class="sub" id="nSub2"></div><div class="chart" id="cProt"></div></div>'+
+   '<div class="card c6"><h2>Carbohidratos por día</h2><div class="sub" id="nSub3"></div><div class="chart" id="cCarb"></div></div>'+
+   '<div class="card c6"><h2>Grasa por día</h2><div class="sub" id="nSub4"></div><div class="chart" id="cGrasaDia"></div></div>'+
  '</div></section>';
 
 /* filtros */
@@ -812,12 +814,16 @@ function renderRec(){
 }
 function renderNut(){
   var dd=dias.filter(function(o){return enRango(o.d)});
-  var mk=num(cfg('Meta de calorías (kcal)')),mp=num(cfg('Meta de proteína (g)'));
-  var ak=avg(dd.map(function(o){return o.kcal})),ap=avg(dd.map(function(o){return o.prot}));
+  var mk=num(cfg('Meta de calorías (kcal)')),ak=avg(dd.map(function(o){return o.kcal}));
   document.getElementById('nSub1').textContent=dd.length?dd.length+' días con comidas registradas · promedio '+f0(ak)+' kcal'+(mk?' (meta '+f0(mk)+')':''):'Sin comidas registradas en el rango';
-  document.getElementById('nSub2').textContent=dd.length?'Promedio '+f0(ap)+' g'+(mp?' (meta '+f0(mp)+' g)':''):'';
   colChart(document.getElementById('cKcal'),{pts:dd.map(function(o){return {x:o.d,y:o.kcal}}),x0:desde(),x1:hasta(),ref:mk,unit:'kcal',name:'consumidas',color:'var(--s1)'});
-  colChart(document.getElementById('cProt'),{pts:dd.map(function(o){return {x:o.d,y:o.prot}}),x0:desde(),x1:hasta(),ref:mp,unit:'g',name:'de proteína',color:'var(--s1)'});
+  [['prot','Meta de proteína (g)','nSub2','cProt','de proteína'],
+   ['carb','Meta de carbohidratos (g)','nSub3','cCarb','de carbohidratos'],
+   ['gras','Meta de grasa (g)','nSub4','cGrasaDia','de grasa']].forEach(function(m){
+    var meta=num(cfg(m[1])),prom=avg(dd.map(function(o){return o[m[0]]}));
+    document.getElementById(m[2]).textContent=dd.length?'Promedio '+f0(prom)+' g'+(meta?' (meta '+f0(meta)+' g)':''):'';
+    colChart(document.getElementById(m[3]),{pts:dd.map(function(o){return {x:o.d,y:o[m[0]]}}),x0:desde(),x1:hasta(),ref:meta,unit:'g',name:m[4],color:'var(--s1)'});
+  });
 }
 
 /* ---------- mapa muscular (lámina con los músculos encima) ---------- */
