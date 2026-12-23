@@ -336,12 +336,7 @@ var ejercicios=Object.keys(EJS).map(function(e){
     var p=num(r['Peso (kg)']);if(p!=null&&(o.peso==null||p>o.peso||(p===o.peso&&(num(r['Reps'])||0)>o.reps))){o.peso=p;o.reps=num(r['Reps'])}});
   var pts=Object.keys(ses).map(function(k){return ses[k]}).filter(function(o){return o.v!=null}).sort(function(a,b){return a.d-b.d});
   var info=EJ[e]||[];
-  var ini=pts.length?pts[0].v:null, act=pts.length?pts[pts.length-1].v:null;
-  var mejor=pts.reduce(function(m,o){return Math.max(m,o.v)},-Infinity);
-  var tend='Estable';
-  if(pts.length>=2){var prev=pts.slice(Math.max(0,pts.length-4),pts.length-1).map(function(o){return o.v});var pa=avg(prev);
-    if(pa){var ch=(act-pa)/pa;tend=ch>0.02?'Sube':ch<-0.02?'Baja':'Estable'}}
-  return {n:e,g:info[0]||'Sin grupo',eq:info[1]||'',m:m,pts:pts,ini:ini,act:act,mejor:mejor,cambio:ini?(act-ini)/ini:null,tend:tend,ult:pts.length?pts[pts.length-1].d:null};
+  return {n:e,g:info[0]||'Sin grupo',eq:info[1]||'',m:m,pts:pts,ult:pts.length?pts[pts.length-1].d:null};
 }).filter(function(x){return x.pts.length}).sort(function(a,b){return (b.ult-a.ult)||a.n.localeCompare(b.n)});
 
 /* ---------- estado de la vista ---------- */
@@ -353,6 +348,7 @@ function semIni(){return toDate(S.sem)}
 function desde(){ var m0=monday(minD); if(S.rango==='todo')return m0; var d=addDays(semIni(),-7*(S.rango-1)); return d<m0?m0:d }
 function hasta(){ return addDays(semIni(),6) }
 function enRango(d){return d>=desde()&&d<=hasta()}
+function txtRango(){return S.rango==='todo'?'todo tu historial':'las últimas '+S.rango+' semanas'}
 
 /* ---------- tooltip ---------- */
 var tt=document.getElementById('tt');
@@ -507,12 +503,12 @@ app.innerHTML=
    '<div class="card c12"><h2>Semana a semana</h2><div class="sub">Series por grupo en el rango de tendencias. Color más intenso = más series; el borde marca la semana elegida.</div><div class="chart" id="heat"></div><div id="heatLeg" class="legend" style="margin-top:8px"></div></div>'+
  '</div></section>'+
  '<section id="s-fza"><h3 class="stitle">Fuerza</h3><div class="grid">'+
-   '<div class="card c5"><h2>Progreso por ejercicio</h2><div class="sub">Mejor marca de cada sesión. Toca un ejercicio para ver su gráfico.</div><div class="scroll" id="ejList"></div></div>'+
+   '<div class="card c5"><h2>Progreso por ejercicio</h2><div class="sub" id="ejListSub"></div><div class="scroll" id="ejList"></div></div>'+
    '<div class="card c7"><div class="head"><div class="grow"><h2 id="ejTit"></h2><div class="sub" id="ejSub"></div></div></div>'+
      '<div class="legend" id="ejLeg"></div><div class="chart" id="ejChart"></div><div id="ejTV"></div></div>'+
-   '<div class="card c12"><h2>Tu nivel frente a los estándares</h2><div class="sub" id="stdSub">Tu 1RM estimado de los últimos 90 días contra el peso de referencia de cada nivel (hoja Estándares).</div><div id="std"></div></div>'+
    '<div class="card c7"><h2>Récords</h2><div class="sub" id="recSub"></div><div id="recList"></div></div>'+
    '<div class="card c5"><h2>Récords por semana</h2><div class="sub">Cuántas veces superaste una marca. La semana elegida va en azul fuerte.</div><div class="chart" id="recChart"></div></div>'+
+   '<div class="card c12"><h2>Tu nivel frente a los estándares</h2><div class="sub" id="stdSub"></div><div id="std"></div></div>'+
  '</div></section>'+
  '<section id="s-comp"><h3 class="stitle">Composición</h3><div class="grid">'+
    '<div class="card c12"><h2>Última medición de la báscula</h2><div class="sub" id="basSub">Como la muestra tu báscula</div><div id="basRep"></div></div>'+
@@ -539,7 +535,7 @@ app.innerHTML=
 /* filtros */
 var selG=document.getElementById('grupo');
 grupos.forEach(function(g){var op=document.createElement('option');op.value=g;op.textContent=g;selG.appendChild(op)});
-selG.addEventListener('change',function(){S.grupo=selG.value;var vis=ejVisibles();if(vis.length&&!vis.some(function(e){return e.n===S.ej}))S.ej=vis[0].n;render()});
+selG.addEventListener('change',function(){S.grupo=selG.value;render()});
 document.getElementById('wPrev').addEventListener('click',function(){S.sem=ymd(addDays(semIni(),-7));render()});
 document.getElementById('wNext').addEventListener('click',function(){S.sem=ymd(addDays(semIni(),7));render()});
 function segBind(id,key){var b=document.getElementById(id);b.addEventListener('click',function(ev){var t=ev.target.closest('button');if(!t)return;var v=t.getAttribute('data-v');S[key]=isNaN(+v)?v:+v;guardar();render()})}
@@ -695,14 +691,29 @@ function renderHeat(){
   document.getElementById('heatLeg').innerHTML='<span style="gap:2px">'+lg+'</span>';
 }
 
-function ejVisibles(){return ejercicios.filter(function(e){return !S.grupo||e.g===S.grupo})}
+/* ejercicios del grupo con sesiones en el rango; el cambio y la mejor marca salen solo de esas sesiones */
+function ejVisibles(){
+  return ejercicios.filter(function(e){return !S.grupo||e.g===S.grupo}).map(function(e){
+    var pts=e.pts.filter(function(p){return enRango(p.d)}); if(!pts.length)return null;
+    var ini=pts[0].v, ult=pts[pts.length-1], act=ult.v, i=e.pts.indexOf(ult), tend=null;
+    /* la tendencia compara con las 3 sesiones anteriores, aunque sean de antes del rango */
+    var pa=avg(e.pts.slice(Math.max(0,i-3),i).map(function(o){return o.v}));
+    if(pa){var ch=(act-pa)/pa;tend=ch>0.02?'Sube':ch<-0.02?'Baja':'Estable'}
+    return {n:e.n,g:e.g,eq:e.eq,m:e.m,pts:pts,act:act,tend:tend,
+      mejor:Math.max.apply(null,pts.map(function(o){return o.v})),cambio:ini&&pts.length>1?(act-ini)/ini:null};
+  }).filter(Boolean);
+}
+/* el ejercicio elegido, o el primero si no tiene sesiones en el rango */
+function ejElegido(vis){return vis.filter(function(e){return e.n===S.ej})[0]||vis[0]}
+function txtSes(n){return n+(n===1?' sesión':' sesiones')}
 function renderEjList(){
-  var vis=ejVisibles(), box=document.getElementById('ejList');
-  if(!vis.length){box.innerHTML='<div class="empty">No hay ejercicios registrados para este grupo.</div>';return}
+  var vis=ejVisibles(), sel=ejElegido(vis), box=document.getElementById('ejList');
+  document.getElementById('ejListSub').textContent='Mejor marca de cada sesión en '+txtRango()+'. Cambio = de la primera a la última. Toca un ejercicio para ver su gráfico.';
+  if(!vis.length){box.innerHTML='<div class="empty">No hay ejercicios registrados en este rango'+(S.grupo?' para este grupo':'')+'.</div>';return}
   var h='<table class="list"><thead><tr><th>Ejercicio</th><th>Evolución</th><th class="num">Actual</th><th class="num">Cambio</th></tr></thead><tbody>';
   vis.forEach(function(e,i){
     var c=e.cambio, cls=c==null?'':c>0.005?'up':c<-0.005?'down':'';
-    h+='<tr class="pick'+(e.n===S.ej?' sel':'')+'" data-i="'+i+'" tabindex="0"><td><div style="font-weight:550">'+esc(e.n)+'</div><div class="muted small">'+esc(e.g)+(e.eq?' · '+esc(e.eq):'')+' · '+e.pts.length+' sesiones</div></td>'+
+    h+='<tr class="pick'+(e===sel?' sel':'')+'" data-i="'+i+'" tabindex="0"><td><div style="font-weight:550">'+esc(e.n)+'</div><div class="muted small">'+esc(e.g)+(e.eq?' · '+esc(e.eq):'')+' · '+txtSes(e.pts.length)+'</div></td>'+
       '<td>'+spark(e.pts.map(function(p){return p.v}),84,24)+'</td><td class="num">'+f1(e.act)+' <span class="muted small">'+e.m.u+'</span></td>'+
       '<td class="num"><span class="'+cls+'">'+(c==null?'–':(c>0?'▲ +':c<0?'▼ −':'')+f0(Math.abs(c)*100)+' %')+'</span></td></tr>';
   });
@@ -713,25 +724,39 @@ function renderEjList(){
   });
 }
 function renderEjChart(){
-  var e=ejercicios.filter(function(x){return x.n===S.ej})[0];
+  var e=ejElegido(ejVisibles());
   var box=document.getElementById('ejChart');
-  if(!e){document.getElementById('ejTit').textContent='Progreso';box.innerHTML='<div class="empty">Sin ejercicios registrados.</div>';document.getElementById('ejLeg').innerHTML='';return}
+  if(!e){document.getElementById('ejTit').textContent='Progreso';box.innerHTML='<div class="empty">Sin ejercicios registrados en este rango.</div>';['ejSub','ejLeg','ejTV'].forEach(function(id){document.getElementById(id).innerHTML=''});return}
   document.getElementById('ejTit').textContent=e.n;
   var ser=[{name:e.m.n,color:'var(--s1)',pts:e.pts.map(function(p){return {x:p.d,y:p.v,note:p.peso!=null?f1(p.peso)+' kg × '+f0(p.reps):''}}),area:true}];
   var leg='<span><i class="key-bar" style="height:2px"></i>'+esc(e.m.n)+'</span>';
   if(e.m.k==='1RM est. (kg)'){ser.push({name:'Serie más pesada',color:'var(--s2)',pts:e.pts.filter(function(p){return p.peso!=null}).map(function(p){return {x:p.d,y:p.peso,note:f0(p.reps)+' reps'}})});leg+='<span><i class="key-bar" style="height:2px;background:var(--s2)"></i>Serie más pesada (peso levantado)</span>'}
   var std=estandares.filter(function(r){return r['Ejercicio']===e.n})[0], refs=[];
-  if(std&&num(std['Siguiente nivel (kg)']))refs.push({y:num(std['Siguiente nivel (kg)']),label:'Próx. nivel'});
+  var sig=std?nivelDe(std,rm1Rango()[e.n]||0).sig:null;
+  if(sig)refs.push({y:sig,label:'Próx. nivel'});
   document.getElementById('ejLeg').innerHTML=leg+(refs.length?'<span><i class="key-dash"></i>Siguiente nivel de Estándares</span>':'');
   var tend={Sube:'▲ sube',Baja:'▼ baja',Estable:'= estable'}[e.tend];
-  document.getElementById('ejSub').textContent=e.g+' · '+e.pts.length+' sesiones desde el '+dm(e.pts[0].d)+' · mejor marca '+f1(e.mejor)+' '+e.m.u+' · última sesión '+tend+' frente al promedio de las 3 anteriores';
-  lineChart(box,{series:ser,unit:e.m.u,h:240,refs:refs,label:'Progreso de '+e.n});
+  document.getElementById('ejSub').textContent=e.g+' · '+txtSes(e.pts.length)+' desde el '+dm(e.pts[0].d)+' · mejor marca '+f1(e.mejor)+' '+e.m.u+(tend?' · última sesión '+tend+' frente al promedio de las 3 anteriores':'');
+  var eje=S.rango==='todo'?{}:{x0:desde(),x1:hasta()};
+  lineChart(box,Object.assign({series:ser,unit:e.m.u,h:240,refs:refs,label:'Progreso de '+e.n},eje));
   document.getElementById('ejTV').innerHTML=tableView(['Fecha',e.m.n+' ('+e.m.u+')','Peso máx. (kg)','Reps'],e.pts.map(function(p){return [dm(p.d),f1(p.v),f1(p.peso),f0(p.reps)]}));
 }
 
+var NIVELES=['Novato','Principiante','Intermedio','Avanzado','Competitivo'];
+/* mejor 1RM estimado de cada ejercicio en el rango */
+function rm1Rango(){
+  var m={};series.forEach(function(r){var v=num(r['1RM est. (kg)']);if(v&&enRango(r._d))m[r['Ejercicio']]=Math.max(m[r['Ejercicio']]||0,v)});
+  return m;
+}
+/* kg de cada nivel, el nivel alcanzado con ese 1RM y lo que falta para el siguiente */
+function nivelDe(r,yo){
+  var peso=/veces|×|peso c/i.test(String(r['Medida']||''))?num(cfg('Peso actual (kg)'))||1:1;
+  var lv=NIVELES.map(function(n){return (num(r[n])||0)*peso}), n=lv.filter(function(x){return x>0&&yo>=x}).length;
+  var sig=lv.filter(function(x){return x>yo})[0]||null;
+  return {lv:lv,nom:!yo?'Sin 1RM':n?NIVELES[n-1]:'Bajo Novato',sig:sig,falta:sig?sig-yo:null};
+}
 function renderStd(){
-  var box=document.getElementById('std'), niveles=['Novato','Principiante','Intermedio','Avanzado','Competitivo'];
-  var pesoAct=num(cfg('Peso actual (kg)'));
+  var box=document.getElementById('std'), niveles=NIVELES, rms=rm1Rango();
   var rows=estandares.filter(function(r){return num(r['Novato'])!=null&&(!S.grupo||((EJ[r['Ejercicio']]||[])[0]===S.grupo))});
   if(!rows.length){box.innerHTML='<div class="empty">'+(S.grupo?'Ningún ejercicio de este grupo tiene niveles definidos.':'Ningún ejercicio tiene niveles definidos en la hoja Estándares.')+'</div>';return}
   box.innerHTML='';
@@ -741,18 +766,17 @@ function renderStd(){
   var W=box.clientWidth||900, compacto=W<560, labW=compacto?0:Math.min(220,W*.3), rowH=compacto?66:44, H=rows.length*rowH+4;
   var s=sv('svg',{width:W,height:H,role:'img','aria-label':'Estándares de fuerza'},box);
   rows.forEach(function(r,i){
-    var mult=/veces|×|peso c/i.test(String(r['Medida']||''))&&pesoAct?pesoAct:1;
-    var lv=niveles.map(function(n){return (num(r[n])||0)*mult}), yo=num(r['Tu 1RM (90 días)'])||0;
+    var yo=rms[r['Ejercicio']]||0, nv=nivelDe(r,yo), lv=nv.lv;
     var hi=Math.max(lv[4]*1.12,yo*1.05), x0=compacto?2:labW+10, x1=compacto?W-4:W-120, X=function(v){return x0+Math.min(v,hi)/hi*(x1-x0)};
-    var y=i*rowH+8, g=sv('g',{},s), falta=num(r['Te faltan (kg)']);
+    var y=i*rowH+8, g=sv('g',{},s), falta=yo?nv.falta:null;
     if(compacto){
       svgText(g,0,y+12,r['Ejercicio'],{style:'fill:var(--ink);font-size:13.5px;font-weight:600'});
-      svgText(g,0,y+28,(r['Tu nivel']||'')+(falta!=null&&falta>0?' · faltan '+f1(falta)+' kg':''),{style:'font-size:12.5px'});
+      svgText(g,0,y+28,nv.nom+(falta!=null&&falta>0?' · faltan '+f1(falta)+' kg':''),{style:'font-size:12.5px'});
       svgText(g,W-4,y+12,yo>0?f1(yo)+' kg':'sin 1RM',{'text-anchor':'end',style:'fill:var(--ink);font-weight:600;font-size:13.5px'});
       y+=36;
     }else{
     svgText(g,labW,y+14,r['Ejercicio'],{'text-anchor':'end',style:'fill:var(--ink);font-size:12px'});
-    svgText(g,labW,y+28,r['Tu nivel']||'',{'text-anchor':'end'});
+    svgText(g,labW,y+28,nv.nom,{'text-anchor':'end'});
     }
     sv('rect',{x:x0,y:y+6,width:X(lv[0])-x0,height:18,fill:'var(--lv0)',rx:3},g);
     for(var j=0;j<5;j++){var a=lv[j],b=j<4?lv[j+1]:hi;sv('rect',{x:X(a)+1,y:y+6,width:Math.max(0,X(b)-X(a)-2),height:18,fill:'var(--lv'+(j+1)+')',rx:3},g)}
@@ -761,12 +785,12 @@ function renderStd(){
     svgText(g,x1+10,y+14,yo>0?f1(yo)+' kg':'sin 1RM',{style:'fill:var(--ink);font-weight:600;font-size:12px'});
     svgText(g,x1+10,y+28,falta!=null&&falta>0?'faltan '+f1(falta)+' kg':'',{});
     }
-    var tip=[{v:yo>0?f1(yo)+' kg':'sin registro',n:'tu 1RM (90 días)'}];niveles.forEach(function(n,j){tip.push({v:f1(lv[j])+' kg',n:n})});
-    if(falta!=null)tip.push({v:f1(falta)+' kg',n:'para '+(r['Siguiente nivel (kg)']?'el siguiente nivel':'')});
+    var tip=[{v:yo>0?f1(yo)+' kg':'sin registro',n:'tu mejor 1RM en el rango'}];niveles.forEach(function(n,j){tip.push({v:f1(lv[j])+' kg',n:n})});
+    if(falta!=null)tip.push({v:f1(falta)+' kg',n:'para el siguiente nivel'});
     bindTip(g,r['Ejercicio'],tip);
   });
   var fuente=rows.map(function(r){return r['Fuente']}).filter(Boolean)[0];
-  document.getElementById('stdSub').textContent='Tu 1RM estimado de los últimos 90 días contra el peso de referencia de cada nivel (hoja Estándares).'+(fuente?' Fuente: '+fuente+'.':'');
+  document.getElementById('stdSub').textContent='Tu mejor 1RM estimado de '+txtRango()+' contra el peso de referencia de cada nivel (hoja Estándares).'+(fuente?' Fuente: '+fuente+'.':'');
 }
 
 function serieT(rows,col){return rows.filter(function(r){return enRango(r._d)&&num(r[col])!=null}).map(function(r){return {x:r._d,y:num(r[col])}})}
@@ -1080,9 +1104,13 @@ function render(){
   renderTiles();renderCal();renderSes();renderPlan();renderMapa();renderRec2();renderRR();renderComp();renderVol();renderHeat();renderEjList();renderEjChart();renderStd();renderCuerpo();renderRec();renderNut();
 }
 var SEC_FILTROS={'s-sem':['fSem'],'s-vol':['fSem','fRango','fGrupo'],'s-fza':['fRango','fGrupo'],'s-comp':['fRango'],'s-rec':['fRango'],'s-nut':['fRango']};
+var semElegida=null;
 function verSeccion(id){
   if(!document.getElementById(id))id='s-sem';
   document.querySelectorAll('section').forEach(function(x){x.classList.toggle('on',x.id===id)});
+  /* sin selector de semana a la vista, los rangos terminan en la semana actual */
+  if(SEC_FILTROS[id].indexOf('fSem')<0){if(!semElegida){semElegida=S.sem;S.sem=ymd(monday(hoy))}}
+  else if(semElegida){S.sem=semElegida;semElegida=null}
   ['fSem','fRango','fGrupo'].forEach(function(f){document.getElementById(f).hidden=SEC_FILTROS[id].indexOf(f)<0});
   render();avisarAlto();
 }
