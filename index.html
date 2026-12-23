@@ -170,24 +170,8 @@ textarea.t{min-height:80px}
 .dlg .card{width:100%;max-width:520px;margin:0;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
 .note{border-left:4px solid var(--red);padding:4px 10px;margin:10px 0;font-size:14px}
 
-.armCab{padding:12px 14px}
-.armTl{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 8px}
-.armTl::-webkit-scrollbar{display:none}
-.armSem{flex:none;min-width:72px;min-height:58px;border-radius:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 8px}
-.armSem b{font-family:Sora;font-size:16px}.armSem span{font-size:12px;color:var(--mut)}.armSem small{font-size:11px;color:var(--mut)}
-.armSem[aria-selected=true]{border:2px solid var(--ink);box-shadow:var(--glow)}
-.armSem.desc{background:color-mix(in srgb,#64748b 22%,transparent)}
-.armSem.mas{border-style:dashed}
-.armAj{margin:0 0 10px}
-.armAlc{margin:4px 0 0;color:var(--mut)}.armAlc .link{padding:0 4px}
-.armDias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
-.armDia{min-height:62px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;min-width:0}
-.armDia span{font-size:11px;color:var(--mut)}.armDia b{font-family:Sora;font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.armDia small{font-size:10px;color:var(--mut)}
-.armDia.des{opacity:.6}.armDia.falta b{color:#FF6B6B}
-.armDia[aria-pressed=true]{border:2px solid var(--ink);opacity:1}
-.armAcc{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
-.armEj{border-top:1px solid var(--line);padding:10px 0 4px}
-.armEjT>span{display:flex;justify-content:space-between;max-width:300px;margin-left:-10px}.armEjT .link{min-width:48px;justify-content:center;font-size:17px}
+.armCabB{width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:start;padding:0;min-height:44px}.armCabB .n{flex:1;min-width:0}.armCabB b,.armCabB .n span{display:block}
+.armEj{border-top:1px solid var(--line)}.exL .armEj:first-child{border-top:0}.exL .armEj>.fila{border-top:0}
 .armSts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-top:8px}
 .armSt{display:flex;flex-direction:column;gap:2px;min-width:0;background:var(--chip);border-radius:14px;padding:6px 8px 4px}
 .armSt>span{font-size:12px;color:var(--mut)}
@@ -197,28 +181,19 @@ textarea.t{min-height:80px}
 .armSt small{font-size:11px;color:var(--mut);text-align:center;min-height:15px}
 .armVol{position:sticky;top:0;z-index:4;background:var(--barbg,var(--bg));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:18px;padding:6px 10px 8px;margin:0 0 10px}
 .armVolTit{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:var(--ink);padding:2px 0;min-height:44px;font-size:14px;gap:8px;text-align:left}
-.armVcs{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-.armVcs::-webkit-scrollbar{display:none}
-.armVc{flex:none;font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 9px;white-space:nowrap}
-.armVc b{font-family:Sora}
 .armVls{display:grid;gap:4px;max-height:46vh;overflow-y:auto}
 .armVl{display:grid;grid-template-columns:96px minmax(0,1fr) 40px 44px;gap:6px;align-items:center;font-size:13px}
 .armVl span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .armVl b{font-family:Sora;text-align:right}.armVl small{text-align:right}
 .armVbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.armVbar i{display:block;height:100%;border-radius:99px}
-.armSwapB[aria-pressed=true]{background:var(--acc-soft);border-radius:10px}
 .armSwap{display:grid;gap:6px;margin:8px 0 2px;padding:8px;border:1px dashed var(--line);border-radius:14px}
 .armSwapOp{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:8px 10px;color:var(--ink);min-height:44px}
 .armSwapOp small{font-size:11.5px;color:var(--mut)}
 .armNom{min-height:44px;padding:4px 10px;font-weight:600}
-input.armNomRut{font:700 19px Sora,sans-serif;flex:1;min-width:0;background:transparent;border-color:transparent;padding-left:4px}
-input.armNomRut:focus,input.armNomRut:hover{border-color:var(--line);background:var(--chip)}
 input.armNom[aria-invalid=true]{border-color:#FF6B6B}
 .armErr{display:block;color:#FF6B6B;font-size:12px;min-height:0}
-.armSepRow{display:flex;gap:4px 12px;flex-wrap:wrap;margin:0}.armSepRow .link{padding:0 2px}
-.armVid{display:inline-flex;align-items:center;text-decoration:none;font-size:14px}
 .armSt small .armSug{width:auto;height:auto;min-height:44px;padding:0 6px;border:0;background:none;font-size:11px;font-weight:600;font-family:inherit;color:var(--red2)}
-.armPie{position:sticky;bottom:calc(88px + env(safe-area-inset-bottom));z-index:3;background:var(--bg);padding:8px 10px 2px;margin-top:8px;border:1px solid var(--line);border-radius:22px}
+.armPie{position:sticky;bottom:calc(88px + env(safe-area-inset-bottom));z-index:3;background:var(--bg);padding:8px 10px;margin-top:8px;border:1px solid var(--line);border-radius:22px}
 .subnav{position:sticky;top:0;z-index:4;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;background:var(--bg);margin:-16px -16px 12px;padding:10px 16px;border-bottom:1px solid var(--line)}
 .subnav::-webkit-scrollbar{display:none}
 .subnav .chip{flex:none;font-size:15px}
@@ -1289,11 +1264,6 @@ function planHoy(){
   return {...(s.p || {id: null, nombre: 'Descanso', dias: Array(7).fill(null)}), inicio: diaSem(s.c.inicio), ciclo: s};
 }
 const txtSemCiclo = s => `${esc(s.c.nombre)} · semana ${s.i + 1} de ${s.n}${s.c.fase ? ' · ' + esc(s.c.fase) : ''}`;
-function seriesPlan(id, aj){
-  const p = planDe(id); if (!p) return 0;
-  let n = 0; for (const d of p.dias) { const r = d && rutinas().find(x => x.nombre === d); if (r) for (const e of ajustarRut(r, aj).ejercicios) n += num(e.series) || 0; }
-  return n;
-}
 function proximoInicio(){
   const u = listaCiclos().filter(c => finCiclo(c) >= hoy()).pop();
   if (u) return masDias(finCiclo(u), 1);
@@ -1307,17 +1277,18 @@ function nuevoCiclo(base){
 // ---------- armador de mesociclos: borrador y funciones de datos
 // El armador edita un borrador. Nada se escribe en conf/rutinas, conf/planes ni conf/ciclos hasta guardarArmador().
 // arm = {i, c (copia del ciclo), P {id: copia de plan tocado o nuevo}, R {nombre: copia de rutina tocada o nueva},
-//        k (semana activa), dia (0 = lunes … 6 = domingo, como plan.dias), tab, volAbierto, ajAbierto, swap}
+//        niv (qué se ve: ciclo → semana → dia, o previa), k (semana activa), dia (0 = lunes … 6 = domingo, como plan.dias),
+//        cab (datos del ciclo abiertos), menu (⋯), ej (ejercicio abierto), volAbierto, swap}
 // Rutinas y Plan semanal leen solo lo guardado: nunca ven el borrador.
 let arm = null;
 const COL_VOL = {lo: '#3b6cf0', ok: '#6FD892', hi: '#FF6B6B'};
 function abrirArmador(i, c){
   c.semanas.forEach(w => { if (w.plan) w.plan = planDe(w.plan)?.id ?? w.plan; });
-  arm = {i, c, P: {}, R: {}, k: 0, dia: null, tab: 'armar', volAbierto: false, ajAbierto: false, swap: null};
+  arm = {i, c, P: {}, R: {}, k: 0, dia: null, niv: 'ciclo', cab: i < 0, menu: false, ej: null, volAbierto: false, swap: null};
   const sh = semanaCiclo(); if (sh && sh.c.id === c.id) arm.k = sh.i;
   const p = armPlanSemana(); arm.dia = armOrden().find(d => p?.dias?.[d]) ?? armOrden()[0];
   cargarLims(); asegurarMotor();
-  edC = {i, c}; // el editor de ciclos actual trabaja sobre el mismo borrador mientras llega la vista nueva
+  edC = {i, c};   // i: lugar en la lista de ciclos (−1: nuevo)
   return arm;
 }
 function cerrarArmador(){ arm = null; edC = null; }
@@ -1376,10 +1347,10 @@ function alcancePlan(id){
 function alcancePlanTxt(id, k = arm.k){
   if (!id) return '';
   const a = alcancePlan(id), t = [];
-  if (a.semanas.length > 1 || a.semanas[0] !== k + 1) t.push('Afecta ' + rangoSem(a.semanas));
-  if (a.ciclos.length) t.push('también ' + (a.ciclos.length === 1 ? 'el ciclo ' + a.ciclos[0] : a.ciclos.length + ' ciclos más'));
-  if (a.activo) t.push('también el plan activo');
-  return t.join(' · ');
+  if (a.semanas.length > 1) t.push('en ' + rangoSem(a.semanas) + ' de este ciclo');
+  if (a.ciclos.length) t.push('en ' + (a.ciclos.length === 1 ? 'el ciclo ' + a.ciclos[0] : a.ciclos.length + ' ciclos más'));
+  if (a.activo) t.push('cuando no hay ciclo');
+  return t.join(', ').replace(/, ([^,]*)$/, ' y $1');
 }
 function alcanceRut(n){
   const ps = [...(planes?.planes || []).filter(p => !arm.P[p.id]), ...Object.values(arm.P)].filter(p => p.dias.includes(n));
@@ -1390,9 +1361,9 @@ function alcanceRut(n){
 function alcanceRutTxt(n, k = arm.k){
   if (!n) return '';
   const a = alcanceRut(n), t = [];
-  if (a.semanas.length > 1 || a.semanas[0] !== k + 1) t.push('Afecta ' + rangoSem(a.semanas));
-  if (a.fuera.length) t.push('también ' + (a.fuera.length === 1 ? 'el plan ' + a.fuera[0] : a.fuera.length + ' planes fuera del ciclo'));
-  return t.join(' · ');
+  if (a.semanas.length > 1) t.push('en ' + rangoSem(a.semanas) + ' de este ciclo');
+  if (a.fuera.length) t.push('en ' + (a.fuera.length === 1 ? 'el plan ' + a.fuera[0] : a.fuera.length + ' planes más'));
+  return t.join(' y ');
 }
 // ---- acciones sobre la semana y el plan
 function separarPlan(k = arm.k, desde = false){
@@ -1560,103 +1531,102 @@ async function guardarArmador(){
   const nom = c.nombre; cerrarArmador();
   return {ok: true, nombre: nom, rutinas: ch.rutinas.length, planes: ch.planes.length};
 }
-// ---- pantalla del armador (paso 2): cabecera, línea de tiempo, barra de días, acciones y editor de rutina
-// abreviatura para la barra de días: conserva el número o letra final (3DiasFullBody1 → FB1, Torso A → TA)
-function abrevRut(n){
-  const t = String(n || '').match(/\d+|[A-ZÁÉÍÓÚÑ]?[a-záéíóúñü]+|[A-ZÁÉÍÓÚÑ]+(?![a-záéíóúñü])/g) || [];
-  if (!t.length) return '';
-  const ult = t[t.length - 1], suf = t.length > 1 && (/^\d+$/.test(ult) || ult.length === 1) ? ult.toUpperCase() : '';
-  const base = suf ? t.slice(0, -1) : t, letras = base.filter(x => !/^\d+$/.test(x));
-  if (letras.length >= 2) return letras.map(x => x[0].toUpperCase()).join('').slice(-(suf ? 2 : 3)) + suf;
-  if (letras.length === 1) return suf ? letras[0][0].toUpperCase() + suf : letras[0].slice(0, 4);
-  return (base.join('') + suf).slice(0, 4);
-}
+// ---- pantalla del armador: el ciclo muestra sus semanas; al tocar una se abren sus días, y al tocar un día, su rutina
 const segTxt = s => s == null ? '—' : s >= 60 ? Math.floor(s / 60) + ':' + pad(s % 60) : s + ' s';
-const AJ_LARGO = {normal: 'Normal', serie: '+1 serie', rir: 'RIR −1', descarga: 'Descarga'};
+const AJ_LARGO = {normal: 'Normal', serie: '+1 serie', rir: 'Más intenso', descarga: 'Descarga'};
 const rutinasArm = () => { const viejos = new Set(Object.values(arm.ren || {})); return [...new Set([...rutinas().map(r => r.nombre).filter(n => !viejos.has(n) || arm.R[n]), ...Object.keys(arm.R)])]; };
 const planesArm = () => [...(planes?.planes || []).filter(p => !arm.P[p.id]), ...Object.values(arm.P)];
+const AJ_AYUDA = {normal: 'Tal como está en el plan.', serie: 'Una serie más en cada ejercicio.', rir: 'Las mismas series, más cerca del límite: te guardas 1 repetición menos.', descarga: 'Cerca de 40% menos series, para recuperarte.'};
+const cabArm = (a, v, tit, sub, menu) => `<button class="link" data-a="${a}" data-v="${v}" style="padding-left:0;margin-top:-10px">${ico('volver', 18)}Volver</button><div class="sesC"><h2 style="font-size:25px;min-width:0;overflow-wrap:anywhere">${tit}</h2>${menu ? `<button class="link masO" data-a="armMenu" aria-expanded="${arm.menu}" aria-label="Opciones">⋯</button>` : ''}</div><p class="small mut" style="margin:4px 0 14px">${sub}</p>`;
+const seriesSemArm = k => { let n = 0; for (const d of armPlanSemana(k)?.dias || []) { const x = aRut(d); if (x) n += seriesRut(ajustarRut(x, armSemana(k).aj)); } return n; };
+const ajTxt = aj => AJ_CORTO[aj] ? AJ_LARGO[aj] : '';
+const ajBadge = aj => AJ_CORTO[aj] ? `<span class="badge"${aj === 'descarga' ? ` style="background:${colFase('Descarga')};color:#fff"` : ''}>${ajTxt(aj)}</span>` : '';
 function vArmador(){
-  if (arm.simple) return `<button class="link" data-a="armSimple" style="padding-left:0">← Volver al armador</button>` + vEditorCiclo();
-  const c = arm.c, k = arm.k, w = armSemana(), ini = masDias(c.inicio, k * 7);
-  let h = `<div class="armCab card"><div class="row" style="justify-content:space-between;margin:0"><div style="min-width:0"><div class="mut small">${edC.i < 0 ? 'Nuevo ciclo' : 'Editar ciclo'} · ${esc(c.fase || '')}</div><h2 style="font-size:22px;margin:2px 0 0">${esc(c.nombre || 'Sin nombre')}</h2><div class="small mut">${c.semanas.length} semana${c.semanas.length === 1 ? '' : 's'} · ${DIAS[diaSem(c.inicio)].toLowerCase()} ${fechaTxt(c.inicio)} al ${fechaTxt(finCiclo(c))}</div></div><button class="link" data-a="armCab" aria-expanded="${!!arm.cab}">${arm.cab ? 'Listo' : 'Datos'}</button></div><div class="chips" style="margin-top:8px"><button class="chip small" data-a="armTab" data-v="armar" aria-pressed="${arm.tab !== 'previa'}">Armar</button><button class="chip small" data-a="armTab" data-v="previa" aria-pressed="${arm.tab === 'previa'}">Vista previa</button></div>`;
+  const v = {semana: vArmSemana, dia: vArmDia, previa: armPrevia}[arm.niv] || vArmCiclo;
+  return v() + `<div id="armPie" class="armPie">${armPie()}</div>`;
+}
+// nivel 1: datos del ciclo y sus semanas
+function vArmCiclo(){
+  const c = arm.c, ps = planesArm(), sh = semanaCiclo();
+  let h = cabArm('armCancelar', '', esc(c.nombre || 'Sin nombre'), `${edC.i < 0 ? 'Ciclo nuevo' : 'Editando el ciclo'} · nada cambia hasta que guardes`) + armAviso();
+  h += `<div class="card"><button class="sesC armCabB" data-a="armCab" aria-expanded="${!!arm.cab}"><span class="n"><b>Datos del ciclo</b><span class="small mut">${c.fase ? esc(c.fase) + ' · ' : ''}${c.semanas.length} semana${c.semanas.length === 1 ? '' : 's'} · ${fechaTxt(c.inicio)} al ${fechaTxt(finCiclo(c))}</span></span><span class="mut" aria-hidden="true">${arm.cab ? '▴' : '▾'}</span></button>`;
   if (arm.cab) h += `<label class="f" for="cNom">Nombre</label><input class="t" id="cNom" value="${esc(c.nombre)}" maxlength="40">`
-    + `<label class="f" for="cFase">Fase</label><select class="t" id="cFase">${FASES.map(([f]) => `<option${f === c.fase ? ' selected' : ''}>${f}</option>`).join('')}</select>`
+    + `<label class="f" for="cFase">Objetivo</label><select class="t" id="cFase">${FASES.map(([f]) => `<option${f === c.fase ? ' selected' : ''}>${f}</option>`).join('')}</select>`
     + `<div class="row" style="gap:10px;align-items:flex-end;margin:0"><div style="flex:1"><label class="f" for="cIni">Parte el</label><input class="t" type="date" id="cIni" value="${esc(c.inicio)}"></div><div style="width:110px"><label class="f" for="cSem">Semanas</label><input class="t" id="cSem" type="number" inputmode="numeric" min="1" max="52" value="${c.semanas.length}"></div></div>`
-    + `<p class="small mut" style="margin:6px 0 0">Cada semana del ciclo parte el ${DIAS[diaSem(c.inicio)].toLowerCase()}, y la barra de días también.</p>`;
-  h += `</div>`;
-  // nivel 1: línea de tiempo
-  h += `<div class="armTl" role="tablist" aria-label="Semanas del ciclo">${c.semanas.map((x, j) => `<button class="armSem${x.aj === 'descarga' ? ' desc' : ''}" role="tab" data-a="armSem" data-i="${j}" aria-selected="${j === k}"><b>S${j + 1}</b><span>${AJ_LARGO[x.aj || 'normal']}</span><small>${ddmm(masDias(c.inicio, j * 7))}</small></button>`).join('')}<button class="armSem mas" data-a="armMasSem" aria-label="Agregar semana"><b>+</b><span>semana</span></button></div>`;
-  if (arm.ajAbierto) h += `<div class="chips armAj"><span class="small mut" style="align-self:center">S${k + 1}:</span>${AJUSTES_SEM.map(([v, t]) => `<button class="chip small" data-a="armAj" data-v="${v}" aria-pressed="${(w.aj || 'normal') === v}">${t}</button>`).join('')}</div>`;
-  else h += `<p class="small mut" style="margin:2px 0 10px">Toca de nuevo S${k + 1} para cambiar su ajuste.</p>`;
+    + `<p class="small mut" style="margin:6px 0 0">Cada semana del ciclo parte el ${DIAS[diaSem(c.inicio)].toLowerCase()}.</p>`
+    + `<label class="f" for="cTodas">Usar el mismo plan en todas las semanas</label><select class="t" id="cTodas"><option value="">Elegir plan…</option>${ps.map(p => `<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join('')}</select>`
+    + `<label class="f" for="cCada">Semana de descarga (más suave, para recuperarte)</label><select class="t" id="cCada"><option value="">Elegir…</option><option value="0">Sin descarga</option>${[3, 4, 5, 6].map(n => `<option value="${n}">Cada ${n} semanas</option>`).join('')}</select>`;
+  h += '</div>';
+  h += `<div class="hSec">Toca una semana para armarla</div><div class="card exL">${c.semanas.map((w, k) => { const p = aPlan(w.plan), hoyS = sh?.c.id === c.id && sh.i === k; return `<button data-a="armSem" data-i="${k}"><span class="diaN${hoyS ? ' on' : ''}">S${k + 1}</span><span class="n"><b${p ? '' : ' class="mut" style="font-weight:500"'}>${p ? esc(p.nombre) : 'Descanso'}</b><span class="small mut">${hoyS ? 'Esta semana · ' : ''}desde el ${ddmm(masDias(c.inicio, k * 7))}${p ? ' · ' + seriesSemArm(k) + ' series' : ''}</span></span>${ajBadge(w.aj)}<span class="mut" aria-hidden="true">›</span></button>`; }).join('')}</div>`;
+  h += `<button class="btn alt big" data-a="armMasSem" style="margin-bottom:12px">+ Agregar semana</button>`;
+  return h + `<button class="card parT" data-a="armNiv" data-v="previa"><span class="n"><span class="tit" style="font-size:17px">Comparar las semanas</span><span class="v">Días, series e intensidad, lado a lado</span></span><span class="mut" aria-hidden="true">›</span></button>`;
+}
+const armAviso = () => arm.aviso ? `<div class="card note">${esc(arm.aviso)}</div>` : '';
+// nivel 2: qué plan usa la semana, qué tan fuerte va y sus 7 días
+function vArmSemana(){
+  const c = arm.c, k = arm.k, w = armSemana(), p = aPlan(w.plan), alc = alcancePlanTxt(w.plan), ini = masDias(c.inicio, k * 7), aj = w.aj || 'normal', n = c.semanas.length;
+  let h = cabArm('armNiv', 'ciclo', `Semana ${k + 1} de ${n}`, `${ddmm(ini)} al ${ddmm(masDias(ini, 6))} · ${esc(c.nombre)}`, !!p) + armAviso();
+  if (arm.menu && p) h += `<div class="card"><label class="f" for="armPlanNom" style="margin-top:0">Nombre del plan</label><input class="t armNom" id="armPlanNom" value="${esc(p.nombre)}" maxlength="40" autocomplete="off"><small id="armPlanErr" class="armErr"></small></div>`;
+  h += `<div class="card"><label class="f" for="armPlan" style="margin-top:0">Plan de esta semana</label><select class="t" id="armPlan"><option value="">Descanso toda la semana</option>${planesArm().map(x => `<option value="${esc(x.id)}"${x.id === p?.id ? ' selected' : ''}>${esc(x.nombre)}</option>`).join('')}<option value="+nuevo">+ Plan nuevo vacío</option></select>`
+    + `<div class="small mut" style="margin:14px 0 6px">Qué tan fuerte va</div><div class="chips">${AJUSTES_SEM.map(([v]) => `<button class="chip small" data-a="armAj" data-v="${v}" aria-pressed="${aj === v}">${AJ_LARGO[v]}</button>`).join('')}</div><p class="small mut" style="margin:8px 0 0">${AJ_AYUDA[aj]}</p></div>`;
+  if (p) {
+    h += `<div class="hSec">Toca un día para cambiar su rutina</div><div class="card exL">${armOrden().map((d, pos) => { const rn = p.dias[d], rt = aRut(rn); return `<button data-a="armDia" data-i="${d}"><span class="diaN">${DIAS[d].slice(0, 3)}</span><span class="n"><b${rn ? '' : ' class="mut" style="font-weight:500"'}>${rn ? esc(rn) : 'Descanso'}</b><span class="small mut">${ddmm(masDias(ini, pos))}${rt ? ` · ${rt.ejercicios.length} ejercicio${rt.ejercicios.length === 1 ? '' : 's'} · ${seriesRut(armAjustada(rt))} series` : rn ? ' · no está en este celular' : ''}</span></span><span class="mut" aria-hidden="true">›</span></button>`; }).join('')}</div>`;
+    if (alc) h += `<div class="card note"><b>Este plan también se usa</b> ${esc(alc)}. Lo que cambies en sus días vale para todas.<div class="row exM" style="margin-top:8px"><button class="chip" data-a="armSepPlan" data-v="sola">Cambiar solo S${k + 1}</button>${k < n - 1 ? `<button class="chip" data-a="armSepPlan" data-v="desde">Cambiar desde S${k + 1}</button>` : ''}</div></div>`;
+  }
   h += armVolumen();
-  h += `<div id="armCuerpo">${armCuerpo()}</div>`;
-  h += `<div id="armPie" class="armPie">${armPie()}</div>`;
+  if (n > 1) h += `<div class="sesC" style="margin-bottom:8px">${k ? `<button class="link" data-a="armSem" data-i="${k - 1}" style="padding-left:0">← Semana ${k}</button>` : '<span></span>'}${k < n - 1 ? `<button class="link" data-a="armSem" data-i="${k + 1}" style="padding-right:0">Semana ${k + 2} →</button>` : ''}</div>`;
   return h;
 }
-function armCuerpo(){ return arm.tab === 'previa' ? armPrevia() : armBarra() + armAcciones() + armEditor(); }
-// nivel 2: plan de la semana y barra de 7 días en el orden del ciclo
-function armBarra(){
-  const c = arm.c, k = arm.k, w = armSemana(), p = aPlan(w.plan), alc = alcancePlanTxt(w.plan), ini = masDias(c.inicio, k * 7);
-  let h = `<div class="card armBarra"><div class="row" style="gap:8px;margin:0"><label class="small mut" for="armPlan">Plan S${k + 1}</label><select class="t" id="armPlan" style="flex:1;min-width:0;min-height:44px"><option value="">Descanso toda la semana</option>${planesArm().map(x => `<option value="${esc(x.id)}"${x.id === w.plan ? ' selected' : ''}>${esc(x.nombre)}</option>`).join('')}<option value="+nuevo">+ Plan nuevo vacío</option></select></div>`;
-  if (p) h += `<div class="row" style="gap:8px;margin:6px 0 0;flex-wrap:nowrap"><label class="small mut" for="armPlanNom" style="flex:none">Nombre</label><input class="t armNom" id="armPlanNom" value="${esc(p.nombre)}" maxlength="40" autocomplete="off"></div><small id="armPlanErr" class="armErr"></small>`;
-  if (p && alc) h += `<div class="small armAlc">${esc(alc)}</div><div class="armSepRow"><button class="link" data-a="armSepPlan" data-v="sola">Separar solo S${k + 1}</button>${k < c.semanas.length - 1 ? `<button class="link" data-a="armSepPlan" data-v="desde">Separar desde S${k + 1}</button>` : ''}</div>`;
-  h += `<div class="armDias">${armOrden().map((d, pos) => { const n = p?.dias?.[d], hay = n && aRut(n); return `<button class="armDia${n ? '' : ' des'}${n && !hay ? ' falta' : ''}" data-a="armDia" data-i="${d}" aria-pressed="${d === arm.dia}" title="${esc(DIAS[d] + ' ' + ddmm(masDias(ini, pos)) + ': ' + (n || 'descanso'))}"><span>${DIAS[d].slice(0, 3)}</span><b>${n ? esc(abrevRut(n)) : '—'}</b><small>${ddmm(masDias(ini, pos))}</small></button>`; }).join('')}</div></div>`;
-  return h;
-}
-function armAcciones(){
-  const d = arm.dia, n = armPlanSemana()?.dias?.[d], o = armOrden(), pos = o.indexOf(d);
-  let h = `<div class="armAcc">`;
-  h += `<select class="t" id="armAsig" aria-label="Rutina del ${DIAS[d].toLowerCase()}" style="min-height:44px;flex:1;min-width:140px"><option value="">Descanso</option>${rutinasArm().map(x => `<option${x === n ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="+nueva">+ Rutina nueva</option></select>`;
-  if (n) h += `<button class="chip small" data-a="armDupB">Duplicar como B</button><button class="chip small" data-a="armMover" data-v="-1" ${pos ? '' : 'disabled'} aria-label="Mover al día anterior">←</button><button class="chip small" data-a="armMover" data-v="1" ${pos < 6 ? '' : 'disabled'} aria-label="Mover al día siguiente">→</button>`;
-  h += `</div>`;
-  if (arm.preg?.t === 'dupB') h += `<div class="card note">No hay días de descanso en S${arm.k + 1}. ¿Reemplazo el ${DIAS[d].toLowerCase()} (${esc(n)}) por la copia ${esc(nombreB(n))}? <div class="row"><button class="btn alt" data-a="armDupB" data-v="reemplazar">Reemplazar</button><button class="link" data-a="armPregNo">No</button></div></div>`;
-  if (arm.aviso) h += `<p class="small" style="margin:0 0 8px">${esc(arm.aviso)}</p>`;
-  return h;
-}
-// nivel 3: rutina del día con −/+ (grande: valor con el ajuste de la semana; gris: base)
-function armEditor(){
-  const d = arm.dia, n = armPlanSemana()?.dias?.[d], r = aRut(n), w = armSemana();
-  if (!n) return `<div class="card"><p class="mut" style="margin:0">El ${DIAS[d].toLowerCase()} es descanso en S${arm.k + 1}. Elige una rutina arriba para entrenar ese día.</p></div>`;
-  if (!r) return `<div class="card note">La rutina ${esc(n)} no está en este celular. Abre la app con internet o elige otra.</div>`;
-  const alc = alcanceRutTxt(n);
-  let h = `<div class="card armEd"><div class="row" style="justify-content:space-between;margin:0;flex-wrap:nowrap"><input class="t armNom armNomRut" id="armRutNom" value="${esc(n)}" maxlength="40" autocomplete="off" aria-label="Nombre de la rutina">${AJ_CORTO[w.aj] ? `<span class="badge" style="flex:none">${AJ_CORTO[w.aj]}</span>` : ''}</div><small id="armRutErr" class="armErr"></small><div class="small mut">${DIAS[d]} · S${arm.k + 1}${alc ? ' · ' + esc(alc) + ' · <button class="link toca" data-a="armSepRut" style="min-height:0;padding:0">Separar</button>' : ''}</div>`;
-  const cortos = r.ejercicios.filter(descCorto).length;
-  if (cortos > 1) h += `<div class="small" style="margin:4px 0 0">${cortos} ejercicios tienen un descanso corto para su tipo. <button class="link toca" data-a="armDescSugTodo" style="min-height:0;padding:0">Usar los sugeridos</button></div>`;
-  h += r.ejercicios.map((_, j) => armFila(n, j)).join('');
-  h += `<div class="row" style="margin-top:8px"><input class="t" id="armNuevo" list="lstEjA" placeholder="Agregar ejercicio" style="flex:1" autocomplete="off"><button class="btn" data-a="armAgregar">Agregar</button></div><datalist id="lstEjA">${(conf?.ejercicios || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>`;
-  return h;
+// nivel 3: la rutina del día, con un ejercicio abierto a la vez. Se muestra con el ajuste de la semana; «base» es el valor sin ajuste
+function vArmDia(){
+  const c = arm.c, k = arm.k, w = armSemana(), d = arm.dia, o = armOrden(), pos = o.indexOf(d), n = armPlanSemana()?.dias?.[d], rt = aRut(n), alc = alcanceRutTxt(n);
+  let h = cabArm('armNiv', 'semana', DIAS[d] + ' ' + ddmm(masDias(c.inicio, k * 7 + pos)), `Semana ${k + 1} de ${c.semanas.length}${AJ_CORTO[w.aj] ? ' · ' + ajTxt(w.aj) : ''}`, !!rt) + armAviso();
+  if (arm.preg?.t === 'dupB') h += `<div class="card note">No hay días de descanso en S${k + 1}. ¿Reemplazo el ${DIAS[d].toLowerCase()} (${esc(n)}) por la copia ${esc(nombreB(n))}? <div class="row"><button class="btn alt" data-a="armDupB" data-v="reemplazar">Reemplazar</button><button class="link" data-a="armPregNo">No</button></div></div>`;
+  if (arm.menu && rt) h += `<div class="card"><label class="f" for="armRutNom" style="margin-top:0">Nombre de la rutina</label><input class="t armNom" id="armRutNom" value="${esc(n)}" maxlength="40" autocomplete="off"><small id="armRutErr" class="armErr"></small><div class="row exM" style="margin-top:12px"><button class="chip" data-a="armMover" data-v="-1" ${pos ? '' : 'disabled'}>← Pasar al día anterior</button><button class="chip" data-a="armMover" data-v="1" ${pos < 6 ? '' : 'disabled'}>Pasar al día siguiente →</button><button class="chip" data-a="armDupB">Duplicar en un día libre</button></div></div>`;
+  h += `<div class="card"><label class="f" for="armAsig" style="margin-top:0">Rutina de este día</label><select class="t" id="armAsig"><option value="">Descanso</option>${n && !rt ? `<option selected>${esc(n)}</option>` : ''}${rutinasArm().map(x => `<option${x === n ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="+nueva">+ Rutina nueva</option></select></div>`;
+  if (n && !rt) return h + `<div class="card note">La rutina ${esc(n)} no está en este celular. Abre la app con internet o elige otra.</div>`;
+  if (!n) return h + '<p class="mut">Este día es de descanso. Elige una rutina si quieres entrenar.</p>';
+  if (alc) h += `<div class="card note"><b>Esta rutina también se usa</b> ${esc(alc)}. Lo que cambies aquí vale para todas.<div class="row exM" style="margin-top:8px"><button class="chip" data-a="armSepRut">Usar una copia en este plan</button></div></div>`;
+  h += armVolumen();
+  const cortos = rt.ejercicios.filter(descCorto).length;
+  if (cortos > 1) h += `<p class="small" style="margin:0 0 10px">${cortos} ejercicios tienen un descanso corto para su tipo. <button class="link toca" data-a="armDescSugTodo" style="min-height:0;padding:0">Usar los sugeridos</button></p>`;
+  if (rt.ejercicios.length) h += `<div class="card exL">${rt.ejercicios.map((_, j) => armFila(n, j)).join('')}</div>`;
+  return h + `<div class="card"><label class="f" for="armNuevo" style="margin-top:0">Agregar ejercicio</label><div class="row"><input class="t" id="armNuevo" list="lstEjA" placeholder="Escribe para buscar" style="flex:1" autocomplete="off"><button class="btn" data-a="armAgregar">Agregar</button></div><datalist id="lstEjA">${(conf?.ejercicios || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>`;
 }
 function armFila(n, j){
-  const r = aRut(n), e = r.ejercicios[j], a = armAjustada(r).ejercicios[j], ms = musculosDe(e.ej), last = r.ejercicios.length - 1;
-  const st = (campo, t, v, base, extra) => `<div class="armSt"><span>${t}</span><div><button data-a="armPaso" data-i="${j}" data-c="${campo}" data-v="-1" aria-label="${t} menos">−</button><b>${v}</b><button data-a="armPaso" data-i="${j}" data-c="${campo}" data-v="1" aria-label="${t} más">+</button></div><small>${extra || (base != null && String(base) !== String(v) ? 'base ' + base : '&nbsp;')}</small></div>`;
-  const seg = usaSeg(e.ej), vu = videoDe(e.ej);
+  const rt = aRut(n), e = rt.ejercicios[j], a = armAjustada(rt).ejercicios[j], ab = arm.ej === j, ns = num(a.series) || 0, pl = planTxt(a);
+  const cab = `<button class="fila" data-a="armEjAb" data-i="${j}" aria-expanded="${ab}"><span class="n"><b>${j + 1}. ${esc(e.ej)}</b>${ab ? '' : `<span class="small mut">${ns} serie${ns === 1 ? '' : 's'}${pl ? ' · ' + esc(pl) : ''}${a.desc != null ? ' · descanso ' + segTxt(a.desc) : ''}</span>`}</span><span class="mut" aria-hidden="true">${ab ? '▴' : '›'}</span></button>`;
+  if (!ab) return `<section class="armEj" id="armEj-${j}">${cab}</section>`;
+  const ms = musculosDe(e.ej), last = rt.ejercicios.length - 1, seg = usaSeg(e.ej), vu = videoDe(e.ej);
+  const st = (campo, t, v, base, extra) => `<div class="armSt"><span>${t}</span><div><button data-a="armPaso" data-i="${j}" data-c="${campo}" data-v="-1" aria-label="${t} menos">−</button><b>${v}</b><button data-a="armPaso" data-i="${j}" data-c="${campo}" data-v="1" aria-label="${t} más">+</button></div><small>${extra || (base != null && String(base) !== String(v) ? 'sin ajuste: ' + base : '&nbsp;')}</small></div>`;
   const reps = x => (x.rmin == null && x.rmax == null ? '—' : x.rmin === x.rmax || x.rmax == null ? (x.rmin ?? x.rmax) : x.rmin + '–' + x.rmax) + (seg && (x.rmin != null || x.rmax != null) ? ' s' : '');
   const sug = descCorto(e) ? `<button class="link armSug" data-a="armDescSug" data-i="${j}">sugerido ${segTxt(descSugerido(e.ej))}</button>` : '';
-  return `<section class="armEj" id="armEj-${j}"><div class="armEjT"><b>${j + 1}. ${esc(e.ej)}</b><span>${vu ? `<a class="link armVid" href="${esc(vu)}" target="_blank" rel="noopener" aria-label="Ver video de ${esc(e.ej)}" title="Ver video">▶</a>` : ''}<button class="link armSwapB" data-a="armSwap" data-i="${j}" aria-pressed="${arm.swap === j}" aria-label="Cambiar por un equivalente">⇄</button><button class="link" data-a="armMovEj" data-i="${j}" data-v="-1" ${j ? '' : 'disabled'} aria-label="Subir">↑</button><button class="link" data-a="armMovEj" data-i="${j}" data-v="1" ${j < last ? '' : 'disabled'} aria-label="Bajar">↓</button><button class="link" data-a="armQuitarEj" data-i="${j}" aria-label="Quitar">✕</button></span></div><div class="small mut">${ms.length ? ms.map(([g, f]) => esc(g) + (f < 1 ? ' (' + String(f).replace('.', ',') + ')' : '')).join(' · ') : 'Sin músculos en tu base: no suma volumen'}</div>`
-    + (arm.swap === j ? armSwapTira(n, j) : '') + `<div class="armSts">${st('series', 'Series', a.series ?? '—', e.series)}${st('reps', seg ? 'Segundos' : 'Reps', reps(a), reps(e))}${st('rir', 'RIR', a.rir ?? '—', e.rir)}${st('desc', 'Descanso', segTxt(a.desc), segTxt(e.desc), sug)}</div></section>`;
+  return `<section class="armEj ejAb" id="armEj-${j}">${cab}<div class="ejB"><div class="sesC small mut"><span style="flex:1;min-width:0">${ms.length ? ms.map(([g, f]) => esc(g) + (f < 1 ? ' (' + String(f).replace('.', ',') + ')' : '')).join(' · ') : 'Sin músculos en tu base: no suma volumen'}</span>${vu ? `<a href="${esc(vu)}" target="_blank" rel="noopener" class="vidT">▶ Video</a>` : ''}</div>`
+    + `<div class="armSts">${st('series', 'Series', a.series ?? '—', e.series)}${st('reps', seg ? 'Segundos' : 'Repeticiones', reps(a), reps(e))}${st('rir', 'RIR', a.rir ?? '—', e.rir)}${st('desc', 'Descanso', segTxt(a.desc), segTxt(e.desc), sug)}</div>`
+    + `<div class="row exM" style="margin-top:10px"><button class="chip" data-a="armSwap" data-i="${j}" aria-pressed="${arm.swap === j}">Cambiar por otro</button><button class="chip" data-a="armMovEj" data-i="${j}" data-v="-1" ${j ? '' : 'disabled'}>↑ Subir</button><button class="chip" data-a="armMovEj" data-i="${j}" data-v="1" ${j < last ? '' : 'disabled'}>↓ Bajar</button><button class="chip" data-a="armQuitarEj" data-i="${j}">Quitar</button></div>${arm.swap === j ? armSwapTira(n, j) : ''}</div></section>`;
 }
 function armPie(){
   const n = cambiosArm().n;
-  return `<button class="btn ok big" data-a="ciGuardar">Guardar ciclo${n ? ' · ' + n + ' cambio' + (n === 1 ? '' : 's') : ''}</button><div class="row" style="justify-content:space-between;margin:0"><button class="link" data-a="armCancelar">Cancelar</button><button class="link" data-a="armSimple">Editor simple</button></div>`;
+  return `<button class="btn ok big" data-a="ciGuardar">Guardar ciclo${n && edC.i >= 0 ? ' · ' + n + ' cambio' + (n === 1 ? '' : 's') : ''}</button>`;
 }
-// repintado: lo estructural repinta el cuerpo; los −/+ solo la fila y el pie
-function pintarArm(todo){
-  if (todo || !$('#armCuerpo')) { const y = scrollY; render(); scrollTo(0, y); return; }
-  $('#armCuerpo').innerHTML = armCuerpo(); $('#armPie').innerHTML = armPie(); pintarVol();
-}
+// repinta sin mover la página; los −/+ repintan solo la fila, el volumen y el pie
+function pintarArm(){ const y = scrollY; render(); scrollTo(0, y); }
+const irArm = niv => { arm.niv = niv; arm.menu = false; arm.preg = null; arm.swap = null; arm.ej = null; render(); scrollTo(0, 0); };
 function accionArmador(a, d, i){
   if (!a?.startsWith('arm')) return false;
   if (!arm) return true;
-  arm.aviso = '';
+  arm.aviso = ''; msg = ''; if (!['armCab', 'armMenu', 'armNiv', 'armSem', 'armDia', 'armPrevSem', 'armEjAb', 'armVol', 'armCancelar', 'armSwap', 'armPregNo'].includes(a)) arm.tocado = true;
   switch (a) {
-    case 'armCab': arm.cab = !arm.cab; pintarArm(true); return true;
-    case 'armSimple': arm.simple = !arm.simple; render(); scrollTo(0, 0); return true;
-    case 'armSem': if (i === arm.k) arm.ajAbierto = !arm.ajAbierto; else { arm.k = i; arm.ajAbierto = false; arm.preg = null; arm.swap = null; } pintarArm(true); return true;
-    case 'armAj': armSemana().aj = d.v; arm.ajAbierto = false; pintarArm(true); return true;
-    case 'armMasSem': { const u = arm.c.semanas[arm.c.semanas.length - 1]; if (arm.c.semanas.length >= 52) return true; arm.c.semanas.push({plan: u?.plan ?? null, aj: 'normal'}); arm.k = arm.c.semanas.length - 1; pintarArm(true); return true; }
-    case 'armSepPlan': { const p = separarPlan(arm.k, d.v === 'desde'); if (p) arm.aviso = 'Ahora S' + (arm.k + 1) + (d.v === 'desde' ? ' en adelante usa' : ' usa') + ' el plan ' + p.nombre + '. Los cambios ya no tocan las otras semanas.'; pintarArm(true); return true; }
-    case 'armDia': arm.dia = i; arm.preg = null; arm.swap = null; pintarArm(); return true;
-    case 'armMover': arm.dia = moverDia(arm.dia, +d.v); pintarArm(); return true;
+    case 'armCab': arm.cab = !arm.cab; pintarArm(); return true;
+    case 'armMenu': arm.menu = !arm.menu; pintarArm(); return true;
+    case 'armNiv': irArm(d.v); return true;
+    case 'armEjAb': arm.ej = arm.ej === i ? null : i; arm.swap = null; pintarArm(); verEjRut(); return true;
+    case 'armSem': arm.k = i; arm.volAbierto = false; irArm('semana'); return true;
+    case 'armAj': armSemana().aj = d.v; pintarArm(); return true;
+    case 'armMasSem': { const u = arm.c.semanas[arm.c.semanas.length - 1]; if (arm.c.semanas.length >= 52) return true; arm.c.semanas.push({plan: u?.plan ?? null, aj: 'normal'}); pintarArm(); return true; }
+    case 'armSepPlan': { const p = separarPlan(arm.k, d.v === 'desde'); if (p) arm.aviso = 'Ahora S' + (arm.k + 1) + (d.v === 'desde' ? ' en adelante usa' : ' usa') + ' el plan ' + p.nombre + '. Los cambios ya no tocan las otras semanas.'; pintarArm(); scrollTo(0, 0); return true; }
+    case 'armDia': arm.dia = i; irArm('dia'); return true;
+    case 'armMover': arm.dia = moverDia(arm.dia, +d.v); arm.aviso = 'Ahora esta rutina va el ' + DIAS[arm.dia].toLowerCase() + '.'; pintarArm(); return true;
     case 'armDupB': { const r = duplicarComoB(arm.dia, d.v === 'reemplazar');
       if (r.sinDescanso) arm.preg = {t: 'dupB'};
       else { arm.preg = null; if (r.error) arm.aviso = r.error; else { arm.aviso = 'Dejé ' + r.nombre + ' el ' + DIAS[r.dia].toLowerCase() + '.'; arm.dia = r.dia; } }
@@ -1667,21 +1637,20 @@ function accionArmador(a, d, i){
     case 'armVol': arm.volAbierto = !arm.volAbierto; pintarVol(); return true;
     case 'armDescSug': { const n = armPlanSemana()?.dias?.[arm.dia], e = tocarRut(n)?.ejercicios?.[i]; if (!e) return true; e.desc = descSugerido(e.ej); pintarArm(); return true; }
     case 'armDescSugTodo': { const n = armPlanSemana()?.dias?.[arm.dia], r = tocarRut(n); if (!r) return true; for (const e of r.ejercicios) if (descCorto(e)) e.desc = descSugerido(e.ej); pintarArm(); return true; }
-    case 'armTab': arm.tab = d.v; arm.swap = null; arm.ajAbierto = false; pintarArm(true); return true;
-    case 'armPrevSem': arm.k = i; arm.tab = 'armar'; arm.ajAbierto = false; pintarArm(true); return true;
-    case 'armSwap': { const n = armPlanSemana()?.dias?.[arm.dia], prev = arm.swap; arm.swap = prev === i ? null : i; if (prev != null && prev !== i) { const o = $('#armEj-' + prev); if (o) o.outerHTML = armFila(n, prev); } const el = $('#armEj-' + i); if (el) el.outerHTML = armFila(n, i); return true; }
+    case 'armPrevSem': arm.k = i; irArm('semana'); return true;
+    case 'armSwap': arm.swap = arm.swap === i ? null : i; pintarArm(); return true;
     case 'armSwapGym': { const n = armPlanSemana()?.dias?.[arm.dia]; arm.gym = d.v || ''; const el = $('#armEj-' + arm.swap); if (el) el.outerHTML = armFila(n, arm.swap); return true; }
     case 'armSwapA': { const n = armPlanSemana()?.dias?.[arm.dia]; cambiarEj(n, i, d.v); arm.swap = null; const el = $('#armEj-' + i); if (el) el.outerHTML = armFila(n, i); $('#armPie').innerHTML = armPie(); pintarVol(); return true; }
-    case 'armMovEj': { const n = armPlanSemana()?.dias?.[arm.dia]; moverEj(n, i, +d.v); pintarArm(); return true; }
-    case 'armQuitarEj': { const n = armPlanSemana()?.dias?.[arm.dia]; quitarEj(n, i); pintarArm(); return true; }
-    case 'armAgregar': { const n = armPlanSemana()?.dias?.[arm.dia], v = $('#armNuevo')?.value.trim(); if (!n || !v) return true; const j = agregarEj(n, v); pintarArm(); requestAnimationFrame(() => $('#armEj-' + j)?.scrollIntoView({block: 'center'})); return true; }
-    case 'armCancelar': { const salir = () => { cerrarArmador(); msg = ''; render(); scrollTo(0, 0); }; if (cambiosArm().n && edC.i >= 0) preguntar('¿Salir sin guardar el ciclo? Se pierden los cambios a rutinas y planes.', 'Salir', salir); else salir(); return true; }
+    case 'armMovEj': { const n = armPlanSemana()?.dias?.[arm.dia]; arm.ej = moverEj(n, i, +d.v); arm.swap = null; pintarArm(); verEjRut(); return true; }
+    case 'armQuitarEj': { const n = armPlanSemana()?.dias?.[arm.dia]; quitarEj(n, i); arm.ej = arm.swap = null; pintarArm(); return true; }
+    case 'armAgregar': { const n = armPlanSemana()?.dias?.[arm.dia], v = $('#armNuevo')?.value.trim(); if (!n || !v) return true; arm.ej = agregarEj(n, v); arm.swap = null; pintarArm(); verEjRut(); return true; }
+    case 'armCancelar': { const salir = () => { cerrarArmador(); msg = ''; render(); scrollTo(0, 0); }; if (cambiosArm().n && (edC.i >= 0 || arm.tocado)) preguntar('¿Salir sin guardar el ciclo? Se pierden los cambios a rutinas y planes.', 'Salir', salir); else salir(); return true; }
   }
   return true;
 }
 // nombres en vivo: cada tecla actualiza el borrador y lo que muestra el nombre, sin tocar el campo que se escribe
 document.addEventListener('input', ev => {
-  if (view !== 'plan' || !arm || arm.simple) return;
+  if (view !== 'plan' || !arm) return;
   const t = ev.target;
   if (t.id === 'armPlanNom') {
     const id = armSemana()?.plan, r = renombrarPlanArm(id, t.value), err = $('#armPlanErr');
@@ -1690,31 +1659,26 @@ document.addEventListener('input', ev => {
   } else if (t.id === 'armRutNom') {
     const viejo = armPlanSemana()?.dias?.[arm.dia], r = renombrarRutArm(viejo, t.value), err = $('#armRutErr');
     t.setAttribute('aria-invalid', r.error ? 'true' : 'false'); if (err) err.textContent = r.error || '';
-    if (r.ok) {
-      const b = document.querySelector('.armBarra'); if (b) b.outerHTML = armBarra();
-      const a = document.querySelector('.armAcc'); if (a) { const tmp = document.createElement('div'); tmp.innerHTML = armAcciones(); a.replaceWith(tmp.querySelector('.armAcc')); }
-      $('#armPie').innerHTML = armPie();
-    }
+    if (r.ok) { const o = $('#armAsig')?.selectedOptions[0]; if (o) o.textContent = o.value = t.value.trim(); $('#armPie').innerHTML = armPie(); }
   }
 });
 // al salir del campo con un nombre inválido, vuelve al nombre que quedó
 document.addEventListener('change', ev => { if (view === 'plan' && arm && (ev.target.id === 'armPlanNom' || ev.target.id === 'armRutNom') && ev.target.getAttribute('aria-invalid') === 'true') pintarArm(); });
 // selects del armador: plan de la semana y rutina del día
 document.addEventListener('change', ev => {
-  if (view !== 'plan' || !arm || arm.simple) return;
+  if (view !== 'plan' || !arm) return;
   const t = ev.target;
-  if (t.id === 'armPlan') { if (t.value === '+nuevo') { const p = planNuevoArm(arm.c.nombre + ' S' + (arm.k + 1)); elegirPlanSemana(p.id); } else elegirPlanSemana(t.value); arm.aviso = ''; pintarArm(true); }
-  else if (t.id === 'armAsig') { if (t.value === '+nueva') { const nn = nombreLibre('Rutina nueva', usadoRutArm); arm.R[nn] = {nombre: nn, ejercicios: []}; asignarDia(arm.dia, nn); } else asignarDia(arm.dia, t.value); arm.aviso = ''; pintarArm(); }
+  if (t.id === 'armPlan') { if (t.value === '+nuevo') { const p = planNuevoArm(arm.c.nombre + ' S' + (arm.k + 1)); elegirPlanSemana(p.id); arm.menu = true; } else elegirPlanSemana(t.value); arm.aviso = ''; arm.tocado = true; pintarArm(); }
+  else if (t.id === 'armAsig') { if (t.value === '+nueva') { const nn = nombreLibre('Rutina nueva', usadoRutArm); arm.R[nn] = {nombre: nn, ejercicios: []}; asignarDia(arm.dia, nn); arm.menu = true; } else asignarDia(arm.dia, t.value); arm.aviso = ''; arm.tocado = true; arm.ej = arm.swap = null; pintarArm(); }
 });
 // ---- paso 3: volumen vivo, swap por equivalentes y vista previa del mesociclo
 function armVolumen(){
   const k = arm.k, filas = volVivoArm(k).filter(x => x.v || x.min != null), tot = Object.values(volSemanaArm(k)).reduce((a, b) => a + b, 0);
   const cargando = LIMS?.cargando || !motorCalc;
-  const chip = x => `<span class="armVc" style="${x.col ? `border-color:${x.col};background:color-mix(in srgb,${x.col} 22%,transparent)` : ''}" title="${esc(x.g)}: ${f1(x.v)} series${x.min != null ? ' · rango ' + x.min + '–' + (x.max ?? '') : ''}">${esc(x.g)} <b>${x.v ? f1(x.v) : '0'}</b></span>`;
-  let h = `<div id="armVol" class="armVol${arm.volAbierto ? ' abierto' : ''}"><button class="armVolTit" data-a="armVol" aria-expanded="${!!arm.volAbierto}"><span>Volumen S${k + 1}${AJ_CORTO[armSemana()?.aj] ? ' · ' + AJ_CORTO[armSemana().aj] : ''} · <b>${f1(tot)}</b> series</span><span class="mut small">${arm.volAbierto ? 'Cerrar' : 'Ver todo'}</span></button>`;
-  if (cargando) h += `<div class="small mut">Cargando tus rangos y músculos…</div>`;
-  else if (!arm.volAbierto) h += `<div class="armVcs">${filas.length ? filas.map(chip).join('') : '<span class="small mut">Esta semana no suma volumen.</span>'}</div>`;
-  else h += `<div class="armVls">${filas.map(x => `<div class="armVl"><span>${esc(x.g)}</span><span class="armVbar"><i style="width:${Math.min(100, x.max ? x.v / x.max * 100 : x.v ? 60 : 0)}%;background:${x.col || 'var(--mut)'}"></i></span><b>${f1(x.v)}</b><small class="mut">${x.min != null ? x.min + '–' + (x.max ?? '') : '—'}</small></div>`).join('')}</div><div class="small mut" style="margin-top:4px"><span style="color:${COL_VOL.lo}">●</span> bajo tu mínimo · <span style="color:${COL_VOL.ok}">●</span> en rango · <span style="color:${COL_VOL.hi}">●</span> sobre tu máximo</div>`;
+  const nLo = filas.filter(x => x.st === 'lo' || (x.st === 'na' && x.min)).length, nHi = filas.filter(x => x.st === 'hi').length;
+  const res = !tot ? 'Esta semana no suma series' : [nHi && `${nHi} músculo${nHi === 1 ? '' : 's'} sobre tu máximo`, nLo && `${nLo} bajo tu mínimo`].filter(Boolean).join(' · ') || 'Todo en tu rango';
+  let h = `<div id="armVol" class="armVol${arm.volAbierto ? ' abierto' : ''}"><button class="armVolTit" data-a="armVol" aria-expanded="${!!arm.volAbierto}"><span><b>Series por músculo en S${k + 1}</b><br><span class="small mut">${cargando ? 'Cargando tus rangos…' : res}</span></span><span class="mut small">${arm.volAbierto ? 'Cerrar' : 'Ver'}</span></button>`;
+  if (!cargando && arm.volAbierto) h += `<div class="armVls">${filas.map(x => `<div class="armVl"><span>${esc(x.g)}</span><span class="armVbar"><i style="width:${Math.min(100, x.max ? x.v / x.max * 100 : x.v ? 60 : 0)}%;background:${x.col || 'var(--mut)'}"></i></span><b>${f1(x.v)}</b><small class="mut">${x.min != null ? x.min + '–' + (x.max ?? '') : '—'}</small></div>`).join('')}</div><div class="small mut" style="margin-top:4px"><span style="color:${COL_VOL.lo}">●</span> bajo tu mínimo · <span style="color:${COL_VOL.ok}">●</span> en rango · <span style="color:${COL_VOL.hi}">●</span> sobre tu máximo</div>`;
   return h + `</div>`;
 }
 function pintarVol(){ const el = $('#armVol'); if (el && arm) el.outerHTML = armVolumen(); }
@@ -1728,9 +1692,9 @@ function armSwapTira(n, j){
 function armPrevia(){
   const fs = previaCiclo(), td = 'padding:6px 6px;text-align:right;font-variant-numeric:tabular-nums;border-top:1px solid var(--line);white-space:nowrap';
   const fila = (t, f) => `<tr><th style="text-align:left;padding:6px;border-top:1px solid var(--line);position:sticky;left:0;background:var(--bg);font-weight:600;white-space:nowrap">${t}</th>${fs.map(x => `<td style="${td}${x.k === arm.k ? ';font-weight:700' : ''}">${f(x)}</td>`).join('')}</tr>`;
-  return `<div class="card"><h3 style="font-size:18px;margin:0 0 2px">Vista previa del mesociclo</h3><p class="small mut" style="margin:0 0 8px">Ya con el ajuste de cada semana. Volumen: series ponderadas por músculo. Toca una semana para armarla.</p><div style="overflow-x:auto"><table class="small" style="border-collapse:collapse;min-width:100%"><thead><tr><th></th>${fs.map(x => `<th style="padding:4px 6px;text-align:right"><button class="link" data-a="armPrevSem" data-i="${x.k}" style="min-width:44px;padding:0;${x.k === arm.k ? 'text-decoration:underline' : ''}">S${x.k + 1}</button></th>`).join('')}</tr></thead><tbody>`
-    + fila('Ajuste', x => AJ_LARGO[x.aj]) + fila('Plan', x => x.plan ? `<span title="${esc(x.plan)}">${esc(x.plan.length > 10 ? x.plan.slice(0, 9) + '…' : x.plan)}</span>` : 'Descanso') + fila('Días', x => x.dias) + fila('Series', x => x.series) + fila('Volumen', x => f1(x.vol)) + fila('RIR medio', x => x.rir == null ? '—' : f1(x.rir))
-    + fila('Δ vs S1', x => x.delta == null ? '—' : (x.delta > 0 ? '+' : x.delta < 0 ? '−' : '') + Math.abs(Math.round(x.delta * 100)) + '%')
+  return cabArm('armNiv', 'ciclo', 'Comparar las semanas', 'Ya con el ajuste de cada una. Toca una semana para armarla.') + `<div class="card"><div style="overflow-x:auto"><table class="small" style="border-collapse:collapse;min-width:100%"><thead><tr><th></th>${fs.map(x => `<th style="padding:4px 6px;text-align:right"><button class="link" data-a="armPrevSem" data-i="${x.k}" style="min-width:44px;padding:0;${x.k === arm.k ? 'text-decoration:underline' : ''}">S${x.k + 1}</button></th>`).join('')}</tr></thead><tbody>`
+    + fila('Ajuste', x => AJ_LARGO[x.aj]) + fila('Plan', x => `<span style="display:inline-block;min-width:84px;white-space:normal">${x.plan ? esc(x.plan) : 'Descanso'}</span>`) + fila('Días', x => x.dias) + fila('Series', x => x.series) + fila('Series por músculo', x => f1(x.vol)) + fila('RIR medio', x => x.rir == null ? '—' : f1(x.rir))
+    + fila('Frente a S1', x => x.delta == null ? '—' : (x.delta > 0 ? '+' : x.delta < 0 ? '−' : '') + Math.abs(Math.round(x.delta * 100)) + '%')
     + `</tbody></table></div></div>`;
 }
 // ---- vista de ciclos
@@ -1784,7 +1748,6 @@ function vCicloDet(c){
   return h + `<button class="btn alt big" data-a="ciEditar" data-i="${i}">Editar ciclo</button>`;
 }
 function vCiclos(){
-  if (edC) return vEditorCiclo();
   if (!ciclosOk) return '<p class="mut">Cargando…</p>';
   const sh = semanaCiclo(), lista = listaCiclos();
   let h = '';
@@ -1807,20 +1770,6 @@ function vCiclos(){
       + fila('Cambio de peso', d => d.peso == null ? '—' : (d.peso > 0 ? '+' : '') + f1(d.peso) + ' kg');
     h += `</tbody></table></div></div>`;
   }
-  return h;
-}
-function vEditorCiclo(){
-  const c = edC.c, ps = planes?.planes || [];
-  let h = `<h2 style="font-size:25px;margin:0 0 6px">${edC.i < 0 ? 'Nuevo ciclo' : 'Editar ciclo'}</h2>`;
-  if (!ps.length) h += `<div class="card note">Primero arma un plan semanal: cada semana del ciclo usa uno de tus planes.</div>`;
-  h += `<label class="f" for="cNom">Nombre</label><input class="t" id="cNom" value="${esc(c.nombre)}" maxlength="40">`
-    + `<label class="f" for="cFase">Fase</label><select class="t" id="cFase">${FASES.map(([f]) => `<option${f === c.fase ? ' selected' : ''}>${f}</option>`).join('')}</select>`
-    + `<div class="row" style="gap:10px;align-items:flex-end;margin:0"><div style="flex:1"><label class="f" for="cIni">Parte el</label><input class="t" type="date" id="cIni" value="${esc(c.inicio)}"></div><div style="width:110px"><label class="f" for="cSem">Semanas</label><input class="t" id="cSem" type="number" inputmode="numeric" min="1" max="52" value="${c.semanas.length}"></div></div>`
-    + `<p class="small mut" style="margin:4px 0 0">${DIAS[diaSem(c.inicio)]} ${fechaTxt(c.inicio)} al ${DIAS[diaSem(finCiclo(c))].toLowerCase()} ${fechaTxt(finCiclo(c))}. Cada semana del ciclo parte el ${DIAS[diaSem(c.inicio)].toLowerCase()}.</p>`;
-  h += `<div class="card" style="margin-top:12px"><h3 style="font-size:16px">Rápido</h3><div class="row" style="gap:10px;margin:0"><div style="flex:1;min-width:140px"><label class="f" for="cTodas">Mismo plan siempre</label><select class="t" id="cTodas"><option value="">Elegir…</option>${ps.map(p => `<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join('')}</select></div><div style="flex:1;min-width:140px"><label class="f" for="cCada">Descarga cada</label><select class="t" id="cCada"><option value="">Elegir…</option><option value="0">Sin descarga</option>${[3, 4, 5, 6].map(n => `<option value="${n}">${n} semanas</option>`).join('')}</select></div></div></div>`;
-  h += `<h3 style="font-size:18px;margin:14px 0 6px">Semana a semana</h3>`;
-  h += c.semanas.map((w, k) => `<div class="card" style="padding:10px 12px;margin-bottom:8px;border-left:6px solid ${w.aj === 'descarga' ? colFase('Descarga') : colFase(c.fase)}"><div class="row" style="justify-content:space-between;margin:0 0 6px"><b>Semana ${k + 1} · ${ddmm(masDias(c.inicio, k * 7))}</b><span class="small mut">${seriesPlan(w.plan, w.aj)} series</span></div><div class="row" style="gap:8px;margin:0"><select class="t" data-cplan="${k}" aria-label="Plan de la semana ${k + 1}" style="flex:1;min-width:130px"><option value="">Descanso</option>${ps.map(p => `<option value="${esc(p.id)}"${p.id === w.plan ? ' selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select><select class="t" data-caj="${k}" aria-label="Intensidad de la semana ${k + 1}" style="flex:1;min-width:130px">${AJUSTES_SEM.map(([v, t]) => `<option value="${v}"${v === (w.aj || 'normal') ? ' selected' : ''}>${t}</option>`).join('')}</select></div></div>`).join('');
-  h += `<div class="row" style="margin-top:12px"><button class="btn ok big" data-a="ciGuardar">Guardar ciclo</button></div><div class="row"><button class="link" data-a="ciCancelar">Cancelar</button></div>`;
   return h;
 }
 function accionCiclos(a, d, i){
@@ -1846,9 +1795,9 @@ function accionCiclos(a, d, i){
     case 'ciEditar': msg = ''; abrirArmador(i, limpio(ciclos.ciclos[i])); render(); scrollTo(0, 0); return true;
     case 'ciDup': { const c = limpio(ciclos.ciclos[i]); c.id = uid(); c.nombre += ' (copia)'; c.inicio = proximoInicio(); ciSel = null; pMenu = false; abrirArmador(-1, c); msg = 'Revisa la fecha de la copia y aprieta Guardar.'; render(); scrollTo(0, 0); return true; }
     case 'ciBorrar': preguntar('¿Borrar el ciclo ' + ciclos.ciclos[i].nombre + '? Tus planes, rutinas y sesiones no se borran.', 'Borrar', async () => { const n = ciclos.ciclos[i].nombre; ciclos.ciclos.splice(i, 1); ciSel = null; pMenu = false; await guardarCiclos(); msg = 'Borré el ciclo ' + n + '.'; render(); scrollTo(0, 0); }); return true;
-    case 'ciCancelar': cerrarArmador(); msg = ''; render(); scrollTo(0, 0); return true;
     case 'ciGuardar': (async () => {
       const r = await guardarArmador();
+      if (!r.ok && arm && !/^La rutina/.test(r.error)) { irArm('ciclo'); arm.cab = true; }   // los errores de nombre o fecha se arreglan en los datos
       msg = r.ok ? 'Ciclo ' + r.nombre + ' guardado.' + (r.rutinas || r.planes ? ' También guardé ' + [r.rutinas ? r.rutinas + ' rutina' + (r.rutinas === 1 ? '' : 's') : '', r.planes ? r.planes + ' plan' + (r.planes === 1 ? '' : 'es') : ''].filter(Boolean).join(' y ') + '.' : '') : r.error;
       render(); scrollTo(0, 0);
     })(); return true;
@@ -1866,10 +1815,8 @@ document.addEventListener('change', ev => {
   else if (t.id === 'cSem') { const n = Math.max(1, Math.min(52, Math.round(+t.value) || 1)), u = c.semanas[c.semanas.length - 1] || {plan: planActivo()?.id || null, aj: 'normal'}; while (c.semanas.length < n) c.semanas.push({plan: u.plan, aj: 'normal'}); c.semanas.length = n; }
   else if (t.id === 'cTodas') { if (t.value) c.semanas.forEach(w => w.plan = t.value); }
   else if (t.id === 'cCada') { if (t.value !== '') { const n = +t.value; c.semanas.forEach((w, k) => { if (n && (k + 1) % n === 0) w.aj = 'descarga'; else if (w.aj === 'descarga') w.aj = 'normal'; }); } }
-  else if (t.dataset.cplan != null) c.semanas[+t.dataset.cplan].plan = t.value || null;
-  else if (t.dataset.caj != null) c.semanas[+t.dataset.caj].aj = t.value;
   else return;
-  if (arm && arm.k >= c.semanas.length) arm.k = c.semanas.length - 1;
+  if (arm) { arm.tocado = true; if (arm.k >= c.semanas.length) arm.k = c.semanas.length - 1; }
   const y = scrollY; render(); scrollTo(0, y);
 });
 // avance del ciclo en Entrenar
@@ -2162,7 +2109,7 @@ function pintarVolCiclo(){
 function vPlan(){
   if (edR && pTab === 'rutinas') return vEditorRut();
   if (volC && pTab === 'ciclos' && !edC) { setTimeout(pintarVolCiclo, 0); return vVolCiclo(); }
-  if (edC && pTab === 'ciclos') return (msg ? `<div class="card note">${esc(msg)}</div>` : '') + (arm ? vArmador() : vEditorCiclo());
+  if (edC && pTab === 'ciclos') return (msg ? `<div class="card note">${esc(msg)}</div>` : '') + vArmador();
   cargarLims(); cargarMapa();
   const aviso = msg ? `<div class="card note">${esc(msg)}</div>` : '';
   if (pTab === 'inicio') return `<button class="link" data-a="irEntrenar" style="padding-left:0;margin-top:-10px">${ico('volver', 18)}Entrenar</button>` + aviso + (sinPlanes() ? vArmarSemana() : vPlanInicio());
