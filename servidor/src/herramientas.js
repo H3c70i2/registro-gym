@@ -231,7 +231,7 @@ export function herramientas(A, env) {
   def('ver_turnos', 'Calendario de turnos de trabajo (por ejemplo 14x14): qué días trabaja y cuáles descansa, con vacaciones y licencias. Sirve para saber en qué gym entrena cada día y planificar los ciclos según los bloques.', {
     ...rango
   }, [], a => {
-    const t = turnosDoc(A); if (!t) return {nota: 'No configuró turnos de trabajo. Se activan en la app, en Datos → Metas y ajustes → Turnos.'};
+    const t = turnosDoc(A); if (!t) return {nota: 'No configuró turnos de trabajo. Se activan en la app, en Datos → Turnos.'};
     const f = hoy(), desde = esFecha(a.desde) ? a.desde : f, hasta = esFecha(a.hasta) ? a.hasta : masDias(desde, 83);
     if (diasEntre(desde, hasta) > 400) falla('El rango puede ser de hasta 400 días.');
     if (hasta < desde) falla('hasta no puede ir antes de desde.');
