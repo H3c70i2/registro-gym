@@ -109,6 +109,16 @@ table.dias7{width:100%;border-collapse:collapse;font-size:13px}
 .dias7 td:last-child{font-weight:600;font-variant-numeric:tabular-nums}
 .dias7 .st{justify-content:center}
 .rrDice{font-size:17px;line-height:1.35;font-weight:600;margin:12px 0 10px}
+.rrBar{display:flex;gap:10px;text-align:center;max-width:460px}
+.rrBar>div{flex:1;min-width:0}
+.rrBar .sobre{height:112px;display:flex;flex-direction:column;justify-content:flex-end;border-bottom:1px solid var(--axis)}
+.rrBar i{display:block;width:60%;margin:0 auto;background:var(--s1);border-radius:6px 6px 0 0}
+.rrBar .bajo{display:flex;flex-direction:column-reverse;justify-content:flex-end}
+.rrBar .bajo i{background:var(--ink-3);border-radius:0 0 6px 6px}
+.rrBar b{font-size:15px;line-height:1.5;font-variant-numeric:tabular-nums}
+.rrBar small{color:var(--ink-2);font-size:12px;padding-bottom:4px}
+.rrBar span{display:block;font-size:13px;margin-top:4px}
+.rrBar em{display:block;font-style:normal;font-size:12px;color:var(--ink-2)}
 .volver{min-height:44px;margin-bottom:10px;font-size:14px}
 .detVal{font-size:28px;font-weight:650;margin-top:4px}
 .detVal small{font-size:14px;font-weight:500;color:var(--ink-2);margin-left:4px}
@@ -562,7 +572,7 @@ app.innerHTML=
  '<section id="s-rec"><h3 class="stitle">Recuperación</h3><div class="grid">'+
    '<div class="card c6"><h2>Último sueño</h2><div class="sub" id="sSub"></div><div class="basTiles dos" id="recSueno"></div></div>'+
    '<div class="card c6"><h2>Última sesión</h2><div class="sub" id="rSub"></div><div class="basTiles" id="recSes"></div></div>'+
-   '<div class="card c12"><h2>Recuperación frente a rendimiento</h2><div class="hueco rangoAqui" id="rrRango" style="margin-top:10px"></div><p class="rrDice" id="rrDice"></p><div class="basTiles dos" id="rrTiles"></div><div class="sub" id="rrSub" style="margin-top:10px"></div><div class="grid"><div class="c6"><div class="chart" id="rrSueno"></div></div><div class="c6"><div class="chart" id="rrEnergia"></div></div></div></div>'+
+   '<div class="card c12"><h2>Recuperación frente a rendimiento</h2><div class="hueco rangoAqui" id="rrRango" style="margin-top:10px"></div><p class="rrDice" id="rrDice"></p><div class="sub">Mientras más alta la barra, más subieron tus marcas frente a la sesión anterior de cada ejercicio, en promedio.</div><div class="grid"><div class="c6"><h3>Según cuánto dormiste</h3><div id="rrSueno"></div></div><div class="c6"><h3>Según tu energía al empezar</h3><div id="rrEnergia"></div></div></div><div class="sub" style="margin:12px 0 0">Con pocas sesiones, tómalo como pista, no como conclusión.</div></div>'+
  '</div></section>'+
  '<section id="s-nut"><h3 class="stitle">Nutrición</h3><div class="grid">'+
    '<div class="card c12"><h2>Hoy</h2><div class="sub" id="nSub"></div><div class="basTiles cuatro" id="nutTiles"></div></div>'+
@@ -1000,37 +1010,31 @@ function rendSesiones(){
   });
   return out;
 }
-function scatter(box,pts,xl,xu){
-  box.innerHTML='';
-  if(pts.length<2){box.innerHTML='<div class="empty">Faltan datos: se necesitan al menos 2 sesiones con este registro.</div>';return}
-  var W=box.clientWidth||400,H=210,m={l:44,r:14,t:12,b:34};
-  var xs=pts.map(function(p){return p.x}),ys=pts.map(function(p){return p.y}).concat([0]);
-  var tx=niceTicks(Math.min.apply(null,xs)-.3,Math.max.apply(null,xs)+.3,4),ty=niceTicks(Math.min.apply(null,ys),Math.max.apply(null,ys),4);
-  var X=function(v){return m.l+(v-tx[0])/(tx[tx.length-1]-tx[0])*(W-m.l-m.r)},Y=function(v){return m.t+(1-(v-ty[0])/(ty[ty.length-1]-ty[0]))*(H-m.t-m.b)};
-  var s=sv('svg',{width:W,height:H,role:'img'},box);
-  ty.forEach(function(t){sv('line',{x1:m.l,x2:W-m.r,y1:Y(t),y2:Y(t),'class':t===0?'base':'gl'},s);svgText(s,m.l-6,Y(t)+4,(t>0?'+':'')+f1(t)+' %',{'text-anchor':'end'})});
-  tx.forEach(function(t){svgText(s,X(t),H-18,f1(t),{'text-anchor':'middle'})});
-  svgText(s,(m.l+W-m.r)/2,H-3,xl,{'text-anchor':'middle'});
-  pts.forEach(function(p){
-    var g=sv('g',{},s);sv('circle',{cx:X(p.x),cy:Y(p.y),r:12,fill:'transparent'},g);
-    sv('circle',{cx:X(p.x),cy:Y(p.y),r:5,fill:'var(--s1)',stroke:'var(--surface)','stroke-width':2},g);
-    bindTip(g,wd(p.d)+(p.rut?' · '+p.rut:''),[{c:'var(--s1)',v:(p.y>=0?'+':'')+f1(p.y)+' %',n:'rendimiento vs. sesión anterior'},{v:f1(p.x)+' '+xu,n:xl.toLowerCase()}]);
-  });
+/* cuánto cambiaron las marcas en cada tramo; con pocas sesiones no hay barra, para no engañar */
+var RR_MIN=5;
+function tramosRR(R,col,tramos){
+  return tramos.map(function(t){var x=R.filter(function(r){return r[col]!=null&&r[col]>=t[1]&&r[col]<t[2]});return {n:t[0],c:x.length,v:x.length<RR_MIN?null:avg(x.map(function(r){return r.perf}))}});
 }
+function barrasRR(id,T,k){
+  var min=Math.min.apply(null,T.map(function(t){return t.v||0}));
+  document.getElementById(id).innerHTML='<div class="rrBar">'+T.map(function(t){
+    var neg=t.v<0,b=t.v==null?'<small>Faltan datos</small>':'<b>'+signo(t.v)+' %</b><i style="height:'+Math.max(2,Math.abs(t.v)*k).toFixed(1)+'px"></i>';
+    return '<div><div class="sobre">'+(neg?'':b)+'</div>'+(min<0?'<div class="bajo" style="height:'+Math.round(-min*k+26)+'px">'+(neg?b:'')+'</div>':'')+'<span>'+t.n+'</span><em>'+t.c+(t.c===1?' sesión':' sesiones')+'</em></div>';
+  }).join('')+'</div>';
+}
+function signo(v){return (v>=.05?'+':v<=-.05?'−':'')+f1(Math.abs(v))}
 function renderRR(){
-  var R=rendSesiones().filter(function(r){return enRango(r.d)});
-  scatter(document.getElementById('rrSueno'),R.filter(function(r){return r.sueno!=null}).map(function(r){return {x:r.sueno,y:r.perf,d:r.d,rut:r.rut}}),'Horas de sueño la noche anterior','h');
-  scatter(document.getElementById('rrEnergia'),R.filter(function(r){return r.energia!=null}).map(function(r){return {x:r.energia,y:r.perf,d:r.d,rut:r.rut}}),'Energía al empezar (1-10)','/10');
-  var meta=num(cfg('Horas de sueño objetivo'))||8, corte=meta-1;
-  var bien=R.filter(function(r){return r.sueno!=null&&r.sueno>=corte}),mal=R.filter(function(r){return r.sueno!=null&&r.sueno<corte});
-  var pb=avg(bien.map(function(r){return r.perf})),pm=avg(mal.map(function(r){return r.perf})),dif=pb-pm,MIN=5,pc=function(v){return (v>0?'+':v<0?'−':'')+f1(Math.abs(v))};
-  document.getElementById('rrDice').textContent=bien.length<MIN||mal.length<MIN?'Aún faltan sesiones para comparar: se necesitan al menos '+MIN+' durmiendo '+f1(corte)+' h o más y '+MIN+' durmiendo menos. Prueba con un rango más largo.':
-    Math.abs(dif)<.5?'Dormir '+f1(corte)+' h o más casi no cambia tu rendimiento en este rango.':
-    'Durmiendo '+f1(corte)+' h o más rindes '+f1(Math.abs(dif))+' puntos '+(dif>0?'más':'menos')+' que durmiendo menos.';
-  function caja(l,v,n){return '<div class="basT"><div class="l">'+l+'</div><div class="v">'+(n?pc(v)+'<small>%</small>':'–')+'</div><div class="d">'+n+(n===1?' sesión':' sesiones')+'</div></div>'}
-  document.getElementById('rrTiles').innerHTML=caja(f1(corte)+' h o más',pb,bien.length)+caja('Menos de '+f1(corte)+' h',pm,mal.length);
-  var t='Rendimiento = cambio promedio de tus marcas frente a la sesión anterior de cada ejercicio. Con pocas sesiones, tómalo como pista, no como conclusión.';
-  document.getElementById('rrSub').textContent=t;
+  var R=rendSesiones().filter(function(r){return enRango(r.d)}),INF=Infinity,corte=7;
+  var su=tramosRR(R,'sueno',[['Menos de 7 h',0,7],['7 a 8 h',7,8],['8 h o más',8,INF]]);
+  var en=tramosRR(R,'energia',[['Baja (1 a 5)',0,6],['Media (6 y 7)',6,8],['Alta (8 a 10)',8,INF]]);
+  /* misma escala en los dos, para que las barras se puedan comparar */
+  var k=84/Math.max.apply(null,[1].concat(su.concat(en).map(function(t){return Math.abs(t.v||0)})));
+  barrasRR('rrSueno',su,k);barrasRR('rrEnergia',en,k);
+  function perf(f){return R.filter(function(r){return r.sueno!=null&&f(r.sueno)}).map(function(r){return r.perf})}
+  var bien=perf(function(h){return h>=corte}),mal=perf(function(h){return h<corte}),dif=avg(bien)-avg(mal);
+  document.getElementById('rrDice').textContent=bien.length<RR_MIN||mal.length<RR_MIN?'Aún faltan sesiones para comparar: se necesitan al menos '+RR_MIN+' durmiendo '+corte+' h o más y '+RR_MIN+' durmiendo menos.'+(S.rango==='todo'?'':' Prueba con un rango más largo.'):
+    Math.abs(dif)<.5?'Dormir '+corte+' h o más casi no cambia tu rendimiento en este rango.':
+    'Durmiendo '+corte+' h o más rindes '+f1(Math.abs(dif))+' puntos '+(dif>0?'más':'menos')+' que durmiendo menos.';
 }
 
 
