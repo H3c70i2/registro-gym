@@ -134,6 +134,10 @@ textarea.t{min-height:80px}
 .parT.uno{border-color:var(--acc)}
 .dib{flex:none;width:44px;display:flex;flex-direction:column;gap:4px}.dib i{height:7px;border-radius:4px;background:var(--acc)}
 .dib.semana{flex-direction:row;gap:3px}.dib.semana i{width:4px;height:30px}.dib i.o{background:var(--line)}
+.masO{font-size:24px;min-width:44px;padding:0;line-height:1}
+.diaP{position:relative;cursor:pointer}.diaP .camb{color:var(--red);font-weight:600;font-size:15px}
+.diaP select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}.diaP:focus-within{outline:2px solid var(--acc);outline-offset:-2px;border-radius:12px}
+.diaP option{color:#111;background:#fff}
 .une{text-align:center;color:var(--mut);font-size:13px;margin:-4px 0 8px}
 /* entrada de Entrenar: tarjetas que abren su detalle */
 .entG{margin:0 0 8px}
@@ -221,11 +225,6 @@ input.armNom[aria-invalid=true]{border-color:#FF6B6B}
 .subfil .chip:disabled{opacity:.35}
 .subfil .pgSem{flex:1;text-align:center;font-size:15px}
 .hoyToca{border-left:8px solid var(--ok);margin-top:16px}
-.dias{display:grid;gap:6px;margin-top:6px}
-.dia{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;align-items:center}
-.dia b{font-family:Sora;font-size:16px}
-.dia.hoy b{color:var(--red2)}
-.dia.hoy select{border-color:var(--red2)}
 .rg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
 .rc{display:block;font-size:13px;color:var(--mut)}
 .rc input{margin-top:2px;min-height:44px;color:var(--ink)}
@@ -1137,6 +1136,7 @@ function barrasVol(vals){
 }
 const leyendaVol = () => `<div class="ley small mut"><span><i class="bar lo"></i>Bajo tu mínimo</span><span><i class="bar ok"></i>En rango</span><span><i class="bar hi"></i>Sobre tu máximo</span><span><i class="band"></i>Tu rango</span></div>`;
 function pintarVolPlan(){
+  if ($('#volRes')) $('#volRes').innerHTML = resumenVol(planVisto());
   if (arm && $('#armVol')) pintarVol();
   if ($('#volCic')) pintarVolCiclo();
   const el = $('#volPlan'); if (!el) return;
@@ -1191,7 +1191,7 @@ async function cargarPlanBib(pl){
   planes.planes.push({id, nombre, dias: pl.dias.map(d => d ? map[d] || null : null), inicio: pl.inicio || 0});
   if (!planes.activo) planes.activo = id;
   pSel = id; LS.set('gymreg.pSel', pSel); await guardarPlanes();
-  msg = 'Cargué el plan ' + nombre + (planes.activo === id ? ' y quedó como tu plan activo.' : '. Toca "Usar este plan" si quieres entrenar con él.');
+  msg = planHoy()?.id === id ? 'Tu semana está lista. Cambia los días que quieras.' : 'Cargué el plan ' + nombre + '.'; pDet = null; pMenu = false;
   pTab = 'semana'; render(); scrollTo(0, 0);
 }
 async function cargarRutBib(r){
@@ -2148,13 +2148,14 @@ function vPlan(){
   cargarLims(); cargarMapa();
   const aviso = msg ? `<div class="card note">${esc(msg)}</div>` : '';
   if (pTab === 'inicio') return `<button class="link" data-a="irEntrenar" style="padding-left:0;margin-top:-10px">${ico('volver', 18)}Entrenar</button>` + aviso + (sinPlanes() ? vArmarSemana() : vPlanInicio());
+  if (pTab === 'semana') return vSemana();
   const [tit, def, ver] = PARTES[pTab];
   return `<button class="link" data-a="pTab" data-v="inicio" style="padding-left:0;margin-top:-10px">${ico('volver', 18)}Volver</button><h2 style="font-size:26px;margin:0">${tit}</h2><p class="small mut" style="margin:4px 0 14px">${def}</p>` + aviso + ver();
 }
 // Entrada de Rutinas y plan: qué es cada parte y cómo se arma una con otra. Cada tarjeta abre su detalle en el mismo lugar.
 const PARTES = {
   rutinas: ['Rutinas', 'Una rutina es lo que haces en un día: sus ejercicios, series y repeticiones.', () => vListaRut()],
-  semana: ['Plan semanal', 'Un plan dice qué rutina toca cada día. Se repite todas las semanas.', () => vSemana()],
+  semana: ['Plan semanal'],   // lleva su propia cabecera, con el nombre del plan
   ciclos: ['Ciclos', 'Un ciclo son varias semanas con un objetivo. Cada semana usa uno de tus planes y puede ir más suave o más fuerte.', () => vCiclos()],
   biblio: ['Listos para usar', 'Rutinas, planes y ciclos ya armados, y las copias que guardas.', () => vBiblio()]
 };
@@ -2167,8 +2168,8 @@ function vPlanInicio(){
   if (!planesOk || !ciclosOk) return '<p class="mut">Cargando…</p>';
   const hp = planHoy(), sc = semanaCiclo(), rh = rutinaDeHoy(), n = rutinas().length, b = t => `<b>${esc(t)}</b>`;
   const T = (k, q, v, uso, extra = '') => `<button class="card parT" data-a="pTab" data-v="${k}"><span class="dib ${k}" aria-hidden="true">${DIB[k]}</span><span class="n"><span class="cab"><span class="tit">${k === 'ciclos' ? 'Ciclo' : PARTES[k][0]}${extra}</span>${uso ? '<span class="badge des">En uso</span>' : ''}</span><span class="q">${q}</span><span class="v">${v}</span></span><span class="mut" aria-hidden="true">›</span></button>`;
-  const prox = !sc && listaCiclos().find(c => c.inicio > hoy()), nE = hp?.dias.filter(Boolean).length;
-  const vPl = !hp ? 'Elige cuál usar' : !hp.id ? 'Esta semana de tu ciclo es de descanso' : `${b(hp.nombre)}${nE} día${nE === 1 ? '' : 's'} de entreno, ${7 - nE} de descanso`;
+  const prox = !sc && listaCiclos().find(c => c.inicio > hoy());
+  const vPl = !hp ? 'Elige cuál usar' : !hp.id ? 'Esta semana de tu ciclo es de descanso' : `${b(hp.nombre)}${diasTxt(hp)}`;
   const aj = AJ_CORTO[sc?.w.aj];
   const vCi = sc ? `${b(sc.c.nombre)}Semana ${sc.i + 1} de ${sc.n}${aj ? ' · esta va con ' + (sc.w.aj === 'descarga' ? 'descarga' : aj) : ''}` : prox ? `${b(prox.nombre)}Parte el ${fechaTxt(prox.inicio)}` : 'Sin ciclo por ahora: tu plan se repite igual cada semana';
   return `<h2 style="font-size:26px;margin:0">Rutinas y plan</h2><p class="small mut" style="margin:4px 0 14px">Con rutinas armas tu semana. Con semanas armas un ciclo.</p>`
@@ -2186,24 +2187,53 @@ function vArmarSemana(){
     + `<div class="row" style="justify-content:space-between"><button class="link" data-a="pTab" data-v="rutinas" style="padding-left:0">${n ? `Ver mis rutinas (${n})` : 'Crear una rutina'}</button><button class="link" data-a="pTab" data-v="biblio" style="padding-right:0">Listos para usar</button></div>`
     + `<p class="small mut" style="margin:8px 0 0"><b style="color:var(--ink)">Rutina:</b> lo que haces en un día.<br><b style="color:var(--ink)">Plan:</b> qué rutina toca cada día de la semana.<br><b style="color:var(--ink)">Ciclo:</b> varias semanas con un objetivo. Puedes verlo más adelante.</p>`;
 }
+// Plan semanal: la semana en una lista. Las series por músculo y los otros planes abren su detalle; el resto va en el menú ⋯.
+let pDet = null, pMenu = false, pAvisado = null;   // detalle abierto, menú ⋯ y plan por el que ya se avisó que lo usa un ciclo
+const planVisto = () => { const ps = planes?.planes || []; return ps.find(x => x.id === pSel) || planActivo() || ps[0]; };
+// ciclos en curso o por venir que usan el plan
+const ciclosCon = p => listaCiclos().filter(c => finCiclo(c) >= hoy() && c.semanas.some(w => planDe(w.plan)?.id === p.id));
+// primer día sin ciclo: los que vienen pegados se cuentan de corrido
+function sinCicloDesde(){ let f = hoy(), c; while ((c = cicloDe(f))) f = masDias(finCiclo(c), 1); return f; }
+// último día seguido en que el ciclo usa el plan de esta semana
+function hastaEnCiclo(sc){ let k = sc.i; while (k + 1 < sc.n && planDe(sc.c.semanas[k + 1].plan)?.id === sc.p?.id) k++; return masDias(sc.c.inicio, k * 7 + 6); }
+const nomCiclos = cs => cs.length === 1 ? 'el ciclo ' + cs[0].nombre : 'los ciclos ' + cs.map(c => c.nombre).join(', ').replace(/, ([^,]*)$/, ' y $1');
+const diasTxt = p => { const n = p.dias.filter(Boolean).length; return `${n} día${n === 1 ? '' : 's'} de entreno, ${7 - n} de descanso`; };
 function vSemana(){
   if (!planesOk) return '<p class="mut">Cargando…</p>';
-  const ps = planes?.planes || [];
-  const p = ps.find(x => x.id === pSel) || planActivo() || ps[0];
+  const p = planVisto(), ps = planes?.planes || [], aviso = msg ? `<div class="card note">${esc(msg)}</div>` : '';
   pSel = p?.id || null;
-  let h = `<div class="chips" style="margin-bottom:12px">${ps.map(x => `<button class="chip" data-a="pElegir" data-v="${esc(x.id)}" aria-pressed="${x.id === pSel}">${esc(x.nombre)}${x.id === planes.activo ? ' ★' : ''}</button>`).join('')}<button class="chip" data-a="pNuevo">+ Nuevo plan</button></div>`;
-  if (!p) return h + `<p class="mut">${rutinas().length ? 'Crea tu primer plan.' : 'Primero crea una rutina.'} También puedes cargar un plan listo desde la <button class="link toca" data-a="pTab" data-v="biblio" style="padding:0;min-height:0">Listos para usar</button>.</p>`;
-  const act = p.id === planes.activo, nE = p.dias.filter(Boolean).length, scN = semanaCiclo();
-  if (scN) h += `<div class="card note">Estás en el ciclo <b>${esc(scN.c.nombre)}</b> (semana ${scN.i + 1} de ${scN.n}). Mientras dure, Entrenar usa el plan que elegiste para cada semana del ciclo: ahora ${scN.p ? esc(scN.p.nombre) : 'descanso'}. <button class="link toca" data-a="irCiclos" style="padding:0;min-height:0">Ver ciclos</button></div>`;
-  h += `<div class="card"><label class="f" for="pNom" style="margin-top:0">Nombre del plan</label><input class="t" id="pNom" value="${esc(p.nombre)}" maxlength="40">`
-    + `<div class="row" style="margin:10px 0 4px">${act ? '<span class="badge des">★ Plan activo: es el que usa Entrenar y Progreso</span>' : '<button class="btn" data-a="pActivar">Usar este plan</button>'}</div>`
-    + `<label class="f" for="pIni">La semana parte el</label><select class="t" id="pIni">${DIAS.map((n, k) => `<option value="${k}"${k === iniPlan(p) ? ' selected' : ''}>${n}</option>`).join('')}</select><p class="small mut" style="margin:4px 0 10px">Tu semana va de ${DIAS[iniPlan(p)].toLowerCase()} a ${DIAS[(iniPlan(p) + 6) % 7].toLowerCase()}.</p>`
-    + `<div class="dias">${ordenDias(p).map(k => [p.dias[k], k]).map(([d, k]) => `<label class="dia${k === diaHoy() ? ' hoy' : ''}"><b>${DIAS[k].slice(0, 3)}</b><select class="t" data-dia="${k}" aria-label="${DIAS[k]}"><option value="">Descanso</option>${rutinas().map(r => `<option${r.nombre === d ? ' selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select></label>`).join('')}</div>`
-    + `<p class="small mut" style="margin:8px 0 0">${nE} día${nE === 1 ? '' : 's'} de entreno · ${7 - nE} de descanso</p>`
-    + `<div class="row"><button class="link" data-a="shPlan">Compartir</button><button class="link" data-a="bGuardarPlan">Guardar copia</button><button class="link" data-a="pDup">Duplicar plan</button>${ps.length > 1 ? '<button class="link" data-a="pBorrar">Borrar plan</button>' : ''}</div></div>`;
-  h += `<div class="card"><h3 style="font-size:20px">Series por músculo en la semana</h3><p class="small mut" style="margin:4px 0 8px">Lo que suma este plan, en series ponderadas (como en el Excel), frente a tu rango de cada músculo.</p><div id="volPlan"></div></div>`;
-  setTimeout(pintarVolPlan, 0);
+  const cab = (a, v, t) => `<button class="link" data-a="${a}" data-v="${v}" style="padding-left:0;margin-top:-10px">${ico('volver', 18)}Volver</button>${t}`;
+  if (!p) return cab('pTab', 'inicio', '<h2 style="font-size:26px;margin:0 0 12px">Plan semanal</h2>') + aviso + '<p class="mut">Todavía no tienes planes.</p><button class="btn big" data-a="pNuevo">+ Nuevo plan</button>';
+  const sc = semanaCiclo(), usoId = planHoy()?.id, enUso = usoId === p.id, act = planes.activo === p.id;
+  if (pDet === 'vol') { setTimeout(pintarVolPlan, 0);
+    return cab('pDet', '', '<h2 style="font-size:26px;margin:0">Series por músculo</h2>') + `<p class="small mut" style="margin:4px 0 14px">Lo que suma ${esc(p.nombre)} en una semana normal, frente a tu rango de cada músculo. El músculo principal suma 1 por serie; los que ayudan, menos.</p><div class="card"><div id="volPlan"></div></div>`; }
+  if (pDet === 'otros') return cab('pDet', '', '<h2 style="font-size:26px;margin:0 0 12px">Mis planes</h2>')
+    + `<div class="card exL">${ps.map(x => `<button data-a="pElegir" data-v="${esc(x.id)}"><span class="n"><b>${esc(x.nombre)}</b><span class="small mut">${diasTxt(x)}</span></span>${x.id === usoId ? '<span class="badge des">En uso</span>' : ''}<span class="mut" aria-hidden="true">›</span></button>`).join('')}</div>`
+    + `<button class="btn alt big" data-a="pNuevo">+ Nuevo plan</button><button class="link" data-a="pTab" data-v="biblio" style="padding-left:0">Ver planes listos para usar</button>`;
+  let h = cab('pTab', 'inicio', `<div class="sesC"><h2 style="font-size:25px;min-width:0;overflow-wrap:anywhere">${esc(p.nombre)}</h2><button class="link masO" data-a="pMenu" aria-expanded="${pMenu}" aria-label="Opciones del plan">⋯</button></div>`);
+  // en uso = el plan que Entrenar está ocupando de verdad: durante un ciclo manda el del ciclo
+  h += enUso ? `<p class="small mut" style="margin:4px 0 14px"><span class="badge des">En uso</span> ${sc ? `por tu ciclo, hasta el ${ddmm(hastaEnCiclo(sc))}` : 'es el que sigue Entrenar'}</p>`
+    : `<p class="small mut" style="margin:4px 0 ${act ? 14 : 8}px">${sc ? `Sin uso: ${sc.p ? `tu ciclo ${esc(sc.c.nombre)} usa ${esc(sc.p.nombre)}` : `esta semana de tu ciclo ${esc(sc.c.nombre)} es de descanso`}.${act ? ` Se usa cuando no haya ciclo, desde el ${ddmm(sinCicloDesde())}.` : ''}` : 'Sin uso por ahora.'}</p>${act ? '' : `<button class="btn${sc ? ' alt' : ''}" data-a="pActivar" style="margin-bottom:14px">${sc ? 'Usar cuando no haya ciclo' : 'Usar este plan'}</button>`}`;
+  h += aviso;
+  if (pMenu) h += `<div class="card"><label class="f" for="pNom" style="margin-top:0">Nombre del plan</label><input class="t" id="pNom" value="${esc(p.nombre)}" maxlength="40">`
+    + `<label class="f" for="pIni">La semana parte el</label><select class="t" id="pIni">${DIAS.map((n, k) => `<option value="${k}"${k === iniPlan(p) ? ' selected' : ''}>${n}</option>`).join('')}</select>`
+    + `<div class="row exM" style="margin-top:12px"><button class="chip" data-a="pDup">Duplicar</button><button class="chip" data-a="shPlan">Compartir</button><button class="chip" data-a="bGuardarPlan">Guardar copia</button>${ps.length > 1 ? '<button class="chip" data-a="pBorrar">Borrar</button>' : ''}</div></div>`;
+  h += `<div class="card exL">${ordenDias(p).map(k => { const d = p.dias[k], rt = d && rutinas().find(x => x.nombre === d), hy = k === diaHoy();
+    const sub = [hy ? 'Hoy' : '', rt ? `${rt.ejercicios.length} ejercicios · ${seriesRut(rt)} series` : d ? 'Esta rutina ya no existe' : ''].filter(Boolean).join(' · ');
+    return `<label class="fila diaP"><span class="diaN${hy ? ' on' : ''}">${DIAS[k].slice(0, 3)}</span><span class="n"><b${d ? '' : ' class="mut" style="font-weight:500"'}>${d ? esc(d) : 'Descanso'}</b>${sub ? `<span class="small mut">${sub}</span>` : ''}</span><span class="camb">Cambiar</span><select data-dia="${k}" aria-label="Rutina del ${DIAS[k].toLowerCase()}"><option value="">Descanso</option>${d && !rt ? `<option value="${esc(d)}" selected>${esc(d)}</option>` : ''}${rutinas().map(x => `<option${x.nombre === d ? ' selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select></label>`; }).join('')}</div>`;
+  if (!rutinas().length) h += `<p class="small mut">Aún no tienes rutinas para repartir. <button class="link toca" data-a="pTab" data-v="rutinas" style="padding:0;min-height:0">Crear una rutina</button></p>`;
+  const T = (a, v, t, d) => `<button class="card parT" data-a="${a}" data-v="${v}"><span class="n"><span class="tit" style="font-size:17px">${t}</span><span class="v"${v === 'vol' ? ' id="volRes"' : ''}>${d}</span></span><span class="mut" aria-hidden="true">›</span></button>`;
+  h += T('pDet', 'vol', 'Series por músculo', resumenVol(p)) + T('pDet', 'otros', ps.length > 1 ? 'Mis otros planes' : 'Más planes', ps.length > 1 ? `${ps.length - 1} guardado${ps.length === 2 ? '' : 's'} · crear uno nuevo` : 'Crear uno nuevo o elegir uno listo');
   return h;
+}
+// una línea con lo que se sale de tu rango
+function resumenVol(p){
+  if (!LIMS || LIMS.cargando) return 'Cargando tus rangos…';
+  const v = volPlan(p); if (!Object.values(v).some(x => x > 0)) return 'Aún no suma series';
+  const gs = LIMS.orden.filter(g => LIMS.g[g].con), lo = gs.filter(g => (v[g] || 0) < LIMS.g[g].min), hi = gs.filter(g => estadoG(g, v[g] || 0) === 'hi');
+  const txt = (xs, uno, varios) => xs.length ? (xs.length > 2 ? xs.length + ' músculos' : xs.map(esc).join(' y ')) + ' ' + (xs.length > 1 ? varios : uno) : '';
+  const t = [txt(hi, 'pasa tu máximo', 'pasan tu máximo'), txt(lo, 'no llega a tu mínimo', 'no llegan a tu mínimo')].filter(Boolean);
+  return t.length ? t.join('; ') + (lo.length + hi.length < gs.length ? '; el resto, bien' : '') : 'Todos los músculos están en tu rango';
 }
 function vListaRut(){
   const act = planActivo();
@@ -2265,13 +2295,15 @@ function accionPlan(a, d, i){
   switch (a) {
     case 'irPlan': msg = ''; view = 'plan'; pTab = 'inicio'; render(); scrollTo(0, 0); return true;
     case 'irEntrenar': msg = ''; entDet = null; view = 'entrenar'; render(); scrollTo(0, 0); return true;
-    case 'pTab': msg = ''; volC = null; if (d.v === 'semana' && pTab === 'inicio') pSel = planHoy()?.id || planes?.activo || pSel; pTab = d.v; render(); scrollTo(0, 0); return true;
+    case 'pTab': msg = ''; volC = null; pDet = null; pMenu = false; pAvisado = null; if (d.v === 'semana' && pTab === 'inicio') pSel = planHoy()?.id || planes?.activo || pSel; pTab = d.v; render(); scrollTo(0, 0); return true;
     case 'pPropio': (async () => { const n = rutinas().length; await armarPropio(); msg = n ? 'Repartí tus rutinas en la semana. Cambia los días que quieras.' : 'Creé tu plan vacío. Primero crea tus rutinas; después las repartes en los días.'; pTab = n ? 'semana' : 'rutinas'; render(); scrollTo(0, 0); })(); return true;
-    case 'pElegir': msg = ''; pSel = d.v; LS.set('gymreg.pSel', pSel); render(); return true;
-    case 'pNuevo': { const id = uid(); planes.planes.push({id, nombre: 'Plan ' + (planes.planes.length + 1), dias: Array(7).fill(null)}); if (!planes.activo) planes.activo = id; pSel = id; guardarPlanes(); render(); $('#pNom')?.select(); return true; }
-    case 'pDup': { if (!p) return true; const id = uid(); planes.planes.push({id, nombre: p.nombre + ' (copia)', dias: [...p.dias], inicio: iniPlan(p)}); pSel = id; guardarPlanes(); render(); return true; }
-    case 'pActivar': planes.activo = pSel; guardarPlanes(); msg = 'Ahora tu plan activo es ' + p.nombre + '.'; render(); return true;
-    case 'pBorrar': preguntar('¿Borrar el plan ' + p.nombre + '? Tus rutinas no se borran.', 'Borrar', () => { planes.planes = planes.planes.filter(x => x.id !== p.id); if (planes.activo === p.id) planes.activo = planes.planes[0]?.id || null; pSel = planes.activo; guardarPlanes(); render(); }); return true;
+    case 'pElegir': msg = ''; pDet = null; pMenu = false; pSel = d.v; LS.set('gymreg.pSel', pSel); render(); scrollTo(0, 0); return true;
+    case 'pDet': msg = ''; pMenu = false; pDet = d.v || null; render(); scrollTo(0, 0); return true;
+    case 'pMenu': pMenu = !pMenu; render(); return true;
+    case 'pNuevo': { const id = uid(); planes.planes.push({id, nombre: nombreLibre('Plan ' + (planes.planes.length + 1), v => planes.planes.some(x => x.nombre === v)), dias: Array(7).fill(null)}); if (!planes.activo) planes.activo = id; pSel = id; pDet = null; pMenu = true; guardarPlanes(); msg = 'Ponle un nombre y toca cada día para elegir su rutina.'; render(); scrollTo(0, 0); $('#pNom')?.select(); return true; }
+    case 'pDup': { if (!p) return true; const id = uid(); planes.planes.push({id, nombre: p.nombre + ' (copia)', dias: [...p.dias], inicio: iniPlan(p)}); pSel = id; pMenu = true; msg = 'Esta es la copia. Lo que cambies aquí no toca el plan original.'; guardarPlanes(); render(); scrollTo(0, 0); return true; }
+    case 'pActivar': planes.activo = pSel; guardarPlanes(); msg = semanaCiclo() ? 'Listo: queda elegido para cuando no haya ciclo.' : 'Listo: Entrenar ya sigue este plan.'; render(); return true;
+    case 'pBorrar': preguntar('¿Borrar el plan ' + p.nombre + '? Tus rutinas no se borran.' + (ciclosCon(p).length ? ' Lo usa' + (ciclosCon(p).length > 1 ? 'n ' : ' ') + nomCiclos(ciclosCon(p)) + ': esas semanas quedarían sin plan.' : ''), 'Borrar', () => { planes.planes = planes.planes.filter(x => x.id !== p.id); if (planes.activo === p.id) planes.activo = planes.planes[0]?.id || null; pSel = planHoy()?.id || planes.activo; pMenu = false; msg = 'Borré el plan ' + p.nombre + '.'; guardarPlanes(); render(); scrollTo(0, 0); }); return true;
     case 'rNueva': msg = ''; edR = {i: -1, r: {nombre: '', ejercicios: []}}; render(); scrollTo(0, 0); return true;
     case 'rEditar': msg = ''; edR = {i, r: limpio(rutinas()[i])}; render(); scrollTo(0, 0); return true;
     case 'rDupRut': { const r = limpio(rutinas()[i]); let n = r.nombre + ' (copia)', k = 2; while (rutinas().some(x => x.nombre === n)) n = r.nombre + ' (copia ' + k++ + ')'; r.nombre = n; conf.rutinas.splice(i + 1, 0, r); guardarConf(); msg = 'Creé ' + n + '. Edítala para cambiarla.'; render(); return true; }
@@ -2298,7 +2330,13 @@ document.addEventListener('change', ev => {
   const t = ev.target;
   if (view !== 'plan' || !planes) return;
   const p = planes.planes.find(x => x.id === pSel); if (!p) return;
-  if (t.dataset.dia != null) { p.dias[+t.dataset.dia] = t.value || null; guardarPlanes(); render(); }
+  if (t.dataset.dia != null) {
+    const k = +t.dataset.dia, v = t.value || null, cs = pAvisado === p.id ? [] : ciclosCon(p);
+    const poner = () => { p.dias[k] = v; pAvisado = p.id; msg = ''; guardarPlanes(); render(); };
+    if (!cs.length) { poner(); return; }
+    render();   // la lista vuelve a mostrar lo guardado mientras se decide
+    preguntar('Este plan también lo usa' + (cs.length > 1 ? 'n ' : ' ') + nomCiclos(cs) + ', así que el cambio vale para todas las semanas que lo ocupan. Si no quieres eso, cancela y duplica el plan en el menú ⋯.', 'Cambiar igual', poner);
+  }
   else if (t.id === 'pIni') { p.inicio = +t.value; guardarPlanes(); render(); }
   else if (t.id === 'pNom') { p.nombre = t.value.trim() || p.nombre; guardarPlanes(); render(); }
 });
