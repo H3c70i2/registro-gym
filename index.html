@@ -138,6 +138,10 @@ textarea.t{min-height:80px}
 .diaP{position:relative;cursor:pointer}.diaP .camb{color:var(--red);font-weight:600;font-size:15px}
 .diaP select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}.diaP:focus-within{outline:2px solid var(--acc);outline-offset:-2px;border-radius:12px}
 .diaP option{color:#111;background:#fff}
+.ejB{padding:0 0 12px}.exL .ejAb{padding-bottom:4px}
+.ejC{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,6fr) minmax(0,4fr);gap:8px;align-items:end}.ejC.dos{grid-template-columns:repeat(2,minmax(0,1fr))}
+.deA{display:flex;align-items:center;gap:6px}.deA input{min-width:0;flex:1}.ejC input{padding:0 10px;width:100%}
+.fase{flex:none;width:6px;height:34px;border-radius:3px}.exL .chip:disabled{opacity:.4}
 .une{text-align:center;color:var(--mut);font-size:13px;margin:-4px 0 8px}
 /* entrada de Entrenar: tarjetas que abren su detalle */
 .entG{margin:0 0 8px}
@@ -454,9 +458,9 @@ function ultimaVez(ej, n){
 const usaSeg = ej => (conf?.segundos || []).includes(ej);
 function planTxt(p){
   if (!p) return '';
-  const t = [];
-  if (p.rmin != null && p.rmax != null) t.push(p.rmin === p.rmax ? p.rmin + ' reps' : p.rmin + ' a ' + p.rmax + ' reps');
-  else if (p.rmin != null || p.rmax != null) t.push((p.rmin ?? p.rmax) + ' reps');
+  const t = [], u = usaSeg(p.ej) ? ' segundos' : ' reps';
+  if (p.rmin != null && p.rmax != null) t.push(p.rmin === p.rmax ? p.rmin + u : p.rmin + ' a ' + p.rmax + u);
+  else if (p.rmin != null || p.rmax != null) t.push((p.rmin ?? p.rmax) + u);
   if (p.carga != null) t.push(p.carga + ' kg');
   if (p.rir != null) t.push('RIR ' + p.rir);
   if (p.tec) t.push(p.tec);
@@ -1767,18 +1771,30 @@ function datosCiclo(c){
 }
 // Mi año: los ciclos en una línea de 12 meses. Va en Ciclos y en el detalle de la tarjeta Ciclo de Entrenar
 const tarjetaAnio = () => `<div class="card"><div class="row" style="justify-content:space-between;margin:0"><button class="chip" data-a="ciAnio" data-d="-1" aria-label="Un mes antes">‹</button><div style="text-align:center"><h3 style="font-size:20px">Mi año</h3><div class="small mut">${tituloVentana()}</div></div><button class="chip" data-a="ciAnio" data-d="1" aria-label="Un mes después">›</button></div>${lineaAnio()}</div>`;
+let ciSel = null, ciTodos = false;   // ciclo abierto y si se ven todos los terminados
+// detalle de un ciclo: cómo va, sus semanas y el volumen
+function vCicloDet(c){
+  const i = ciclos.ciclos.indexOf(c), sh = semanaCiclo(), act = sh?.c === c, pas = finCiclo(c) < hoy(), aviso = msg ? `<div class="card note">${esc(msg)}</div>` : '';
+  let h = `<button class="link" data-a="ciAbrir" data-v="" style="padding-left:0;margin-top:-10px">${ico('volver', 18)}Volver</button><div class="sesC"><h2 style="font-size:25px;min-width:0;overflow-wrap:anywhere">${esc(c.nombre)}</h2><button class="link masO" data-a="pMenu" aria-expanded="${pMenu}" aria-label="Opciones del ciclo">⋯</button></div>`
+    + `<p class="small mut" style="margin:4px 0 14px"><span class="badge${act ? ' des' : ''}">${act ? 'En curso' : pas ? 'Terminado' : 'Por venir'}</span> ${c.fase ? esc(c.fase) + ' · ' : ''}${fechaTxt(c.inicio)} al ${fechaTxt(finCiclo(c))}</p>` + aviso;
+  if (pMenu) h += `<div class="card"><div class="row exM" style="margin:0"><button class="chip" data-a="ciDup" data-i="${i}">Duplicar</button><button class="chip" data-a="shCiclo" data-i="${i}">Compartir</button><button class="chip" data-a="bGuardarCiclo" data-i="${i}">Guardar copia</button><button class="chip" data-a="ciBorrar" data-i="${i}">Borrar</button></div></div>`;
+  if (c.inicio <= hoy()) { const d = datosCiclo(c); h += `<div class="hDos entG"><div class="card entT"><span class="mut small">Sesiones</span><b>${d.plan ? `${d.ses} de ${d.plan}` : d.ses}</b><span class="mut small">${d.plan ? 'planeadas' + (act ? ' hasta hoy' : '') : 'hechas'}</span></div><div class="card entT"><span class="mut small">Series por semana</span><b>${f1(d.serSem)}</b><span class="mut small">hechas, sin calentamiento</span></div></div>`; }
+  h += `<div class="hSec">Semana a semana</div><div class="card exL">${c.semanas.map((w, k) => { const p = planDe(w.plan), hoyS = act && sh.i === k; return `<div class="fila"><span class="diaN${hoyS ? ' on' : ''}">S${k + 1}</span><span class="n"><b${p ? '' : ' class="mut" style="font-weight:500"'}>${p ? esc(p.nombre) : 'Descanso'}</b><span class="small mut">${hoyS ? 'Esta semana · ' : ''}desde el ${ddmm(masDias(c.inicio, k * 7))}</span></span>${AJ_CORTO[w.aj] ? `<span class="badge"${w.aj === 'descarga' ? ` style="background:${colFase('Descarga')};color:#fff"` : ''}>${AJ_CORTO[w.aj]}</span>` : ''}</div>`; }).join('')}</div>`;
+  h += `<button class="card parT" data-a="ciVol" data-i="${i}"><span class="n"><span class="tit" style="font-size:17px">Series por músculo</span><span class="v">Lo programado cada semana, frente a tu rango</span></span><span class="mut" aria-hidden="true">›</span></button>`;
+  return h + `<button class="btn alt big" data-a="ciEditar" data-i="${i}">Editar ciclo</button>`;
+}
 function vCiclos(){
   if (edC) return vEditorCiclo();
   if (!ciclosOk) return '<p class="mut">Cargando…</p>';
   const sh = semanaCiclo(), lista = listaCiclos();
   let h = '';
-  if (sh) h += `<div class="card" style="border-left:8px solid ${colFase(sh.c.fase)}"><div class="mut small">Ciclo en curso</div><h3 style="font-size:21px;margin:2px 0">${esc(sh.c.nombre)}</h3><div>Semana <b>${sh.i + 1} de ${sh.n}</b>${sh.c.fase ? ' · ' + esc(sh.c.fase) : ''} · termina el ${fechaTxt(finCiclo(sh.c))}</div><div class="small" style="margin-top:4px">Esta semana: ${sh.p ? 'plan <b>' + esc(sh.p.nombre) + '</b>' : '<b>descanso</b>'}${AJ_CORTO[sh.w.aj] ? ' · ' + AJ_CORTO[sh.w.aj] : ''}</div><div class="row" style="margin-top:6px"><button class="btn" data-a="ciVol" data-i="${ciclos.ciclos.indexOf(sh.c)}">Ver volumen programado</button></div></div>`;
-  const prox = lista.find(c => c.inicio > hoy());
-  if (prox) { const d = diasEntre(hoy(), prox.inicio); h += `<p class="small" style="margin:4px 0 10px">Próximo ciclo: <b>${esc(prox.nombre)}</b> parte el ${fechaTxt(prox.inicio)}, en ${d < 7 ? d + ' día' + (d === 1 ? '' : 's') : Math.round(d / 7) + ' semana' + (Math.round(d / 7) === 1 ? '' : 's')}.</p>`; }
+  if (sh) h += `<button class="card parT" data-a="ciAbrir" data-v="${esc(sh.c.id)}" style="border-left:8px solid ${colFase(sh.c.fase)}"><span class="n"><span class="cab"><span class="tit">${esc(sh.c.nombre)}</span><span class="badge des">En curso</span></span><span class="v"><b>Semana ${sh.i + 1} de ${sh.n}</b>${sh.p ? 'Plan ' + esc(sh.p.nombre) : 'Descanso'}${AJ_CORTO[sh.w.aj] ? ' · ' + AJ_CORTO[sh.w.aj] : ''}</span>${barraHoy(sh.i + 1, sh.n, colFase(sh.c.fase))}</span><span class="mut" aria-hidden="true">›</span></button>`;
   h += tarjetaAnio();
   h += `<button class="btn big" data-a="ciNuevo">+ Nuevo ciclo</button><p class="small mut" style="margin:6px 0 12px">En <button class="link toca" data-a="pTab" data-v="biblio" style="padding:0;min-height:0">Listos para usar</button> hay ciclos ya armados.</p>`;
-  h += lista.map(c => { const i = ciclos.ciclos.indexOf(c), act = sh?.c === c, pas = finCiclo(c) < hoy();
-    return `<div class="card" style="border-left:8px solid ${colFase(c.fase)}"><div class="row" style="justify-content:space-between;margin:0"><h3 style="font-size:18px">${esc(c.nombre)}</h3><span class="badge${act ? ' des' : ''}">${act ? 'En curso' : pas ? 'Terminado' : 'Por venir'}</span></div><div class="small mut">${esc(c.fase || '')} · ${c.semanas.length} semanas · ${fechaTxt(c.inicio)} al ${fechaTxt(finCiclo(c))}</div><div style="margin-top:6px">${c.semanas.map((w, k) => `<span title="Semana ${k + 1}" style="display:inline-block;width:14px;height:14px;border-radius:3px;margin:0 3px 3px 0;background:${w.aj === 'descarga' ? colFase('Descarga') : w.plan ? colFase(c.fase) : '#e2e8f0'};opacity:${w.aj === 'serie' || w.aj === 'rir' ? 1 : .75}"></span>`).join('')}</div><div class="row"><button class="link" data-a="ciVol" data-i="${i}">Ver volumen</button><button class="link" data-a="ciEditar" data-i="${i}">Editar</button><button class="link" data-a="ciDup" data-i="${i}">Duplicar</button><button class="link" data-a="shCiclo" data-i="${i}">Compartir</button><button class="link" data-a="bGuardarCiclo" data-i="${i}">Guardar copia</button><button class="link" data-a="ciBorrar" data-i="${i}">Borrar</button></div></div>`; }).join('');
+  const fila = c => `<button data-a="ciAbrir" data-v="${esc(c.id)}"><i class="fase" style="background:${colFase(c.fase)}"></i><span class="n"><b>${esc(c.nombre)}</b><span class="small mut">${c.semanas.length} semana${c.semanas.length === 1 ? '' : 's'} · ${fechaTxt(c.inicio)} al ${fechaTxt(finCiclo(c))}</span></span><span class="mut" aria-hidden="true">›</span></button>`;
+  const vienen = lista.filter(c => c.inicio > hoy()), pasados = lista.filter(c => finCiclo(c) < hoy()).reverse(), ver = ciTodos ? pasados : pasados.slice(0, 4);
+  if (vienen.length) h += `<div class="hSec">Por venir</div><div class="card exL">${vienen.map(fila).join('')}</div>`;
+  if (pasados.length) h += `<div class="hSec">Terminados</div><div class="card exL">${ver.map(fila).join('')}</div>${pasados.length > ver.length ? `<button class="link" data-a="ciTodos" style="padding-left:0;margin:-6px 0 8px">Ver los ${pasados.length} terminados</button>` : ''}`;
   const comp = lista.filter(c => c.inicio <= hoy()).slice(-4);
   if (comp.length) {
     h += `<div class="card"><h3 style="font-size:20px">Comparar ciclos</h3><p class="small mut" style="margin:2px 0 8px">Con lo que anotaste en la app. Series efectivas: sin calentamiento.</p><div style="overflow-x:auto"><table class="small" style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:4px"></th>${comp.map(c => `<th style="text-align:right;padding:4px;border-bottom:3px solid ${colFase(c.fase)}">${esc(c.nombre)}</th>`).join('')}</tr></thead><tbody>`;
@@ -1809,7 +1825,9 @@ function vEditorCiclo(){
 }
 function accionCiclos(a, d, i){
   switch (a) {
-    case 'irCiclos': msg = ''; view = 'plan'; pTab = 'ciclos'; cerrarArmador(); render(); scrollTo(0, 0); return true;
+    case 'ciAbrir': msg = ''; pMenu = false; ciSel = d.v || null; render(); scrollTo(0, 0); return true;
+    case 'ciTodos': ciTodos = true; render(); return true;
+    case 'irCiclos': msg = ''; volC = null; ciSel = null; pMenu = false; view = 'plan'; pTab = 'ciclos'; cerrarArmador(); render(); scrollTo(0, 0); return true;
     case 'ciHoy': { const c = ciclos.ciclos.find(x => x.id === d.v); if (!c) return true;
       const viejo = c.inicio; c.inicio = hoy();
       const otro = ciclos.ciclos.find(x => x.id !== c.id && c.inicio <= finCiclo(x) && finCiclo(c) >= x.inicio);
@@ -1820,14 +1838,14 @@ function accionCiclos(a, d, i){
         const rh = rutinaDeHoy() || siguienteRut(planHoy());
         if (rh && !draft) { view = 'entrenar'; empezar(rh); verEditor(); return; }
         msg = txt; render(); scrollTo(0, 0); }); return true; }
-    case 'ciVol': { const c = ciclos.ciclos[i]; const sh = semanaCiclo(); volC = {id: c.id, k: sh?.c === c ? sh.i : 0}; cerrarArmador(); msg = ''; view = 'plan'; pTab = 'ciclos'; render(); scrollTo(0, 0); return true; }
+    case 'ciVol': { const c = ciclos.ciclos[i]; const sh = semanaCiclo(); volC = {id: c.id, k: sh?.c === c ? sh.i : 0}; ciSel = c.id; pMenu = false; cerrarArmador(); msg = ''; view = 'plan'; pTab = 'ciclos'; render(); scrollTo(0, 0); return true; }
     case 'ciVolSem': volC.k = i; { const y = scrollY; render(); scrollTo(0, y); } return true;
     case 'ciVolSalir': volC = null; render(); scrollTo(0, 0); return true;
     case 'ciAnio': mesVer += +d.d; render(); return true;
-    case 'ciNuevo': msg = ''; abrirArmador(-1, nuevoCiclo()); render(); scrollTo(0, 0); return true;
+    case 'ciNuevo': msg = ''; ciSel = null; abrirArmador(-1, nuevoCiclo()); render(); scrollTo(0, 0); return true;
     case 'ciEditar': msg = ''; abrirArmador(i, limpio(ciclos.ciclos[i])); render(); scrollTo(0, 0); return true;
-    case 'ciDup': { const c = limpio(ciclos.ciclos[i]); c.id = uid(); c.nombre += ' (copia)'; c.inicio = proximoInicio(); abrirArmador(-1, c); msg = 'Revisa la fecha de la copia y aprieta Guardar.'; render(); scrollTo(0, 0); return true; }
-    case 'ciBorrar': preguntar('¿Borrar el ciclo ' + ciclos.ciclos[i].nombre + '? Tus planes, rutinas y sesiones no se borran.', 'Borrar', async () => { ciclos.ciclos.splice(i, 1); await guardarCiclos(); render(); }); return true;
+    case 'ciDup': { const c = limpio(ciclos.ciclos[i]); c.id = uid(); c.nombre += ' (copia)'; c.inicio = proximoInicio(); ciSel = null; pMenu = false; abrirArmador(-1, c); msg = 'Revisa la fecha de la copia y aprieta Guardar.'; render(); scrollTo(0, 0); return true; }
+    case 'ciBorrar': preguntar('¿Borrar el ciclo ' + ciclos.ciclos[i].nombre + '? Tus planes, rutinas y sesiones no se borran.', 'Borrar', async () => { const n = ciclos.ciclos[i].nombre; ciclos.ciclos.splice(i, 1); ciSel = null; pMenu = false; await guardarCiclos(); msg = 'Borré el ciclo ' + n + '.'; render(); scrollTo(0, 0); }); return true;
     case 'ciCancelar': cerrarArmador(); msg = ''; render(); scrollTo(0, 0); return true;
     case 'ciGuardar': (async () => {
       const r = await guardarArmador();
@@ -2101,7 +2119,7 @@ function vVolCiclo(){
   if (!c) { volC = null; return vCiclos(); }
   cargarLims(); cargarMapa();
   const sh = semanaCiclo(), act = sh?.c === c ? sh.i : -1;
-  let h = `<button class="link" data-a="ciVolSalir" style="padding-left:0">${ico('volver', 18)}Ciclos</button><h3 style="font-size:23px;margin:2px 0">Volumen de ${esc(c.nombre)}</h3><p class="small mut" style="margin:0 0 10px">${esc(c.fase || '')} · ${c.semanas.length} semanas · ${fechaTxt(c.inicio)} al ${fechaTxt(finCiclo(c))}. Series ponderadas por músculo, ya con el ajuste de cada semana (+1 serie, RIR −1 o descarga).</p>`;
+  let h = `<button class="link" data-a="ciVolSalir" style="padding-left:0">${ico('volver', 18)}Volver</button><h3 style="font-size:23px;margin:2px 0">Volumen de ${esc(c.nombre)}</h3><p class="small mut" style="margin:0 0 10px">${esc(c.fase || '')} · ${c.semanas.length} semanas · ${fechaTxt(c.inicio)} al ${fechaTxt(finCiclo(c))}. Series ponderadas por músculo, ya con el ajuste de cada semana (+1 serie, RIR −1 o descarga).</p>`;
   h += `<div class="chips" style="margin-bottom:10px">${c.semanas.map((w, k) => `<button class="chip small" data-a="ciVolSem" data-i="${k}" aria-pressed="${k === volC.k}" style="${w.aj === 'descarga' ? 'border-color:' + colFase('Descarga') : ''}">S${k + 1}${k === act ? ' · hoy' : ''}</button>`).join('')}</div>`;
   return h + `<div id="volCic"><p class="mut">Cargando…</p></div>`;
 }
@@ -2142,13 +2160,14 @@ function pintarVolCiclo(){
 }
 
 function vPlan(){
-  if (edR) return vEditorRut();
+  if (edR && pTab === 'rutinas') return vEditorRut();
   if (volC && pTab === 'ciclos' && !edC) { setTimeout(pintarVolCiclo, 0); return vVolCiclo(); }
   if (edC && pTab === 'ciclos') return (msg ? `<div class="card note">${esc(msg)}</div>` : '') + (arm ? vArmador() : vEditorCiclo());
   cargarLims(); cargarMapa();
   const aviso = msg ? `<div class="card note">${esc(msg)}</div>` : '';
   if (pTab === 'inicio') return `<button class="link" data-a="irEntrenar" style="padding-left:0;margin-top:-10px">${ico('volver', 18)}Entrenar</button>` + aviso + (sinPlanes() ? vArmarSemana() : vPlanInicio());
   if (pTab === 'semana') return vSemana();
+  if (pTab === 'ciclos') { const c = ciSel && ciclos?.ciclos?.find(x => x.id === ciSel); if (c) return vCicloDet(c); }
   const [tit, def, ver] = PARTES[pTab];
   return `<button class="link" data-a="pTab" data-v="inicio" style="padding-left:0;margin-top:-10px">${ico('volver', 18)}Volver</button><h2 style="font-size:26px;margin:0">${tit}</h2><p class="small mut" style="margin:4px 0 14px">${def}</p>` + aviso + ver();
 }
@@ -2235,39 +2254,59 @@ function resumenVol(p){
   const t = [txt(hi, 'pasa tu máximo', 'pasan tu máximo'), txt(lo, 'no llega a tu mínimo', 'no llegan a tu mínimo')].filter(Boolean);
   return t.length ? t.join('; ') + (lo.length + hi.length < gs.length ? '; el resto, bien' : '') : 'Todos los músculos están en tu rango';
 }
+// cabecera de un detalle: Volver, título y menú ⋯
+const cabDet = (a, tit, menu) => `<button class="link" data-a="${a}" style="padding-left:0;margin-top:-10px">${ico('volver', 18)}Volver</button><div class="sesC"><h2 style="font-size:25px;min-width:0;overflow-wrap:anywhere">${esc(tit)}</h2>${menu == null ? '' : `<button class="link masO" data-a="pMenu" aria-expanded="${menu}" aria-label="Opciones">⋯</button>`}</div>`;
+// lista corta: cada rutina abre su detalle; primero las del plan en uso
 function vListaRut(){
-  const act = planActivo();
-  let h = `<button class="btn big" data-a="rNueva">+ Nueva rutina</button><div style="height:12px"></div>`;
-  if (!rutinas().length) h += `<p class="mut">Todavía no tienes rutinas.</p>`;
-  h += rutinas().map((r, i) => {
-    const ser = r.ejercicios.reduce((a, e) => a + (num(e.series) || 0), 0);
-    const dias = act ? ordenDias(act).filter(k => act.dias[k] === r.nombre).map(k => DIAS[k].slice(0, 3)) : [];
-    return `<div class="card"><h3 style="font-size:20px">${esc(r.nombre)}</h3><div class="small mut">${r.ejercicios.length} ejercicios · ${ser} series${dias.length ? ' · en tu plan: ' + dias.join(', ') : ''}</div><ol class="small" style="margin:6px 0 0;padding-left:20px">${r.ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×${planTxt(e) ? ' · ' + esc(planTxt(e)) : ''}</li>`).join('')}</ol><div class="row"><button class="link" data-a="rEditar" data-i="${i}">Editar</button><button class="link" data-a="rDupRut" data-i="${i}">Duplicar</button><button class="link" data-a="bGuardarRut" data-i="${i}">Guardar copia</button><button class="link" data-a="shRut" data-i="${i}">Compartir</button><button class="link" data-a="rBorrar" data-i="${i}">Borrar</button></div></div>`;
-  }).join('');
-  return h;
+  const hp = planHoy(), dias = r => hp ? ordenDias(hp).filter(k => hp.dias[k] === r.nombre).map(k => DIAS[k].slice(0, 3)) : [];
+  const fila = r => `<button data-a="rEditar" data-i="${rutinas().indexOf(r)}"><span class="n"><b>${esc(r.nombre)}</b><span class="small mut">${r.ejercicios.length} ejercicio${r.ejercicios.length === 1 ? '' : 's'} · ${seriesRut(r)} series${dias(r).length ? ' · ' + dias(r).join(', ') : ''}</span></span><span class="mut" aria-hidden="true">›</span></button>`;
+  const grupo = (t, rs) => rs.length ? (t ? `<div class="hSec">${t}</div>` : '') + `<div class="card exL">${rs.map(fila).join('')}</div>` : '';
+  const uso = hp ? [...new Set(ordenDias(hp).map(k => hp.dias[k]))].map(n => rutinas().find(r => r.nombre === n)).filter(Boolean) : [], otras = rutinas().filter(r => !dias(r).length);
+  return `<button class="btn big" data-a="rNueva" style="margin-bottom:14px">+ Nueva rutina</button>`
+    + (!rutinas().length ? '<p class="mut">Todavía no tienes rutinas.</p>' : uso.length && otras.length ? grupo('En tu plan', uso) + grupo('Las demás', otras) : grupo('', rutinas()));
 }
 function volChips(v){
   const gs = Object.entries(v).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
   return gs.length ? gs.map(([g, n]) => `<span class="badge" style="font-size:13px;margin:0 4px 4px 0">${esc(g)} ${f1(n)}</span>`).join('') : '<span class="mut small">Agrega ejercicios para ver las series por músculo.</span>';
 }
+// edR = {i (−1: nueva), r: copia que se edita, ab: ejercicio abierto, mas: «Más opciones», agr: agregar ejercicio}
+const abrirRut = (i, r) => { pMenu = false; edR = {i, r, ab: null, mas: false, agr: !r.ejercicios.length}; };
+const huellaRut = r => JSON.stringify([r.nombre.trim(), r.ejercicios.map(e => [e.ej, ...['series', 'rmin', 'rmax', 'carga', 'rir', 'desc'].map(k => num(e[k]) ?? null), e.tec || null])]);
+function rutCambio(){ if (!edR) return false; leerRut(); const o = edR.i < 0 ? {nombre: '', ejercicios: []} : rutinas()[edR.i]; return !o || huellaRut(edR.r) !== huellaRut(o); }
+const soltarRut = () => { if (edR && !rutCambio()) edR = null; };   // sin cambios no hay nada que guardar
+const subRut = r => `${r.ejercicios.length} ejercicio${r.ejercicios.length === 1 ? '' : 's'} · ${seriesRut(r)} series`;
+function ejRut(e, i){
+  const r = edR.r, ab = edR.ab === i, n = num(e.series) || 0, pl = planTxt(e);
+  let h = `<button data-a="rAbrir" data-i="${i}" aria-expanded="${ab}"${ab ? ' class="ejAb"' : ''}><span class="n"><b>${i + 1}. ${esc(e.ej)}</b>${ab ? '' : `<span class="small mut">${n} serie${n === 1 ? '' : 's'}${pl ? ' · ' + esc(pl) : ''}</span>`}</span><span class="mut" aria-hidden="true">${ab ? '▴' : '›'}</span></button>`;
+  if (!ab) return h;
+  const inp = (k, mode, v, t) => `<input class="t" data-r="${k}" data-i="${i}" inputmode="${mode}" value="${esc(v ?? '')}" aria-label="${t}">`, campo = (k, t, mode, v) => `<label class="rc"><span>${t}</span>${inp(k, mode, v, t)}</label>`;
+  const ms = musculosDe(e.ej), vu = videoDe(e.ej), eq = equipoDe(e.ej), fl = [['trabajo', 0], ['casa', 1]].filter(([g]) => faltaEquipo(e.ej, g)).map(([, k]) => lugaresGym()[k]), u = usaSeg(e.ej) ? 'Segundos' : 'Repeticiones';
+  h += `<div class="ejB">${fl.length ? `<div class="small" style="color:#b45309;font-weight:600;margin-bottom:6px">⚠ ${esc(eq)}: no hay en ${fl.map(esc).join(' ni en ')}</div>` : ''}`
+    + `<div class="ejC">${campo('series', 'Series', 'numeric', e.series)}<div class="rc"><span>${u}</span><div class="deA">${inp('rmin', 'numeric', e.rmin, u + ', mínimo')}<span>a</span>${inp('rmax', 'numeric', e.rmax, u + ', máximo')}</div></div>${campo('desc', 'Descanso (s)', 'numeric', e.desc)}</div>`
+    + `<div class="sesC"><button class="link" data-a="rMas" aria-expanded="${edR.mas}" style="padding-left:0">${edR.mas ? 'Menos opciones ▴' : 'Más opciones ▾'}</button>${vu ? `<a href="${esc(vu)}" target="_blank" rel="noopener" class="vidT">▶ Video</a>` : ''}</div>`;
+  if (edR.mas) h += `<div class="ejC dos">${campo('carga', 'Carga (kg)', 'decimal', e.carga)}${campo('rir', 'RIR (reps que te guardas)', 'numeric', e.rir)}</div><label class="rc" style="margin-top:8px"><span>Técnica o nota</span><input class="t" data-r="tec" data-i="${i}" value="${esc(e.tec ?? '')}"></label>`
+    + `<p class="small mut" style="margin:10px 0">${ms.length ? 'Trabaja ' + ms.map(([g, f]) => esc(g) + (f < 1 ? ' (' + String(f).replace('.', ',') + ')' : '')).join(', ') : 'Sin músculos en tu base: no suma volumen'}${eq ? '<br>Equipo: ' + esc(eq) : ''}</p>`
+    + `<div class="row exM"><button class="chip" data-a="rMover" data-i="${i}" data-d="-1" ${i ? '' : 'disabled'}>↑ Subir</button><button class="chip" data-a="rMover" data-i="${i}" data-d="1" ${i < r.ejercicios.length - 1 ? '' : 'disabled'}>↓ Bajar</button><button class="chip" data-a="rDupEj" data-i="${i}">Duplicar</button><button class="chip" data-a="rQuitarEj" data-i="${i}">Quitar</button></div>`;
+  return h + '</div>';
+}
 function vEditorRut(){
-  const r = edR.r, campo = (i, k, t, mode, v) => `<label class="rc"><span>${t}</span><input class="t" data-r="${k}" data-i="${i}" inputmode="${mode}" value="${esc(v ?? '')}"></label>`;
-  let h = `<h2 style="font-size:25px;margin:0 0 6px">${edR.i < 0 ? 'Nueva rutina' : 'Editar rutina'}</h2>`;
+  const r = edR.r, nueva = edR.i < 0, usan = nueva ? [] : (planes?.planes || []).filter(p => p.dias.includes(rutinas()[edR.i]?.nombre)).map(p => p.nombre);
+  let h = cabDet('rCancelar', nueva ? 'Nueva rutina' : r.nombre || 'Rutina', nueva ? null : pMenu);
+  h += `<p class="small mut" style="margin:4px 0 14px"><span id="rSub">${subRut(r)}</span>${usan.length ? ' · la usa' + (usan.length > 1 ? 'n ' + usan.length + ' planes' : ' el plan ' + esc(usan[0])) : ''}</p>`;
   if (msg) h += `<div class="card note">${esc(msg)}</div>`;
-  h += `<label class="f" for="rNom">Nombre</label><input class="t" id="rNom" value="${esc(r.nombre)}" maxlength="40" placeholder="Por ejemplo: Torso A"><div style="height:12px"></div>`;
-  h += r.ejercicios.map((e, i) => {
-    const ms = musculosDe(e.ej), vu = videoDe(e.ej), eq = equipoDe(e.ej), fl = [['trabajo', 0], ['casa', 1]].filter(([g]) => faltaEquipo(e.ej, g)).map(([, k]) => lugaresGym()[k]);
-    return `<section class="card"><h3 style="font-size:18px">${i + 1}. ${esc(e.ej)}</h3>${eq ? `<div class="small" style="margin:0 0 2px${fl.length ? ';color:#b45309;font-weight:600' : ''}">${fl.length ? '⚠ ' : ''}Equipo: ${esc(eq)}${fl.length ? ' · no hay en ' + fl.map(esc).join(' ni en ') : ''}</div>` : ''}<div class="small mut">${ms.length ? ms.map(([g, f]) => esc(g) + (f < 1 ? ' (' + String(f).replace('.', ',') + ')' : '')).join(' · ') : 'Sin músculos en tu base: no suma volumen'}${vu ? ` · <a href="${esc(vu)}" target="_blank" rel="noopener" class="vidT">▶ Video</a>` : ''}</div>`
-      + `<div class="rg">${campo(i, 'series', 'Series', 'numeric', e.series)}${campo(i, 'rmin', 'Reps mín.', 'numeric', e.rmin)}${campo(i, 'rmax', 'Reps máx.', 'numeric', e.rmax)}${campo(i, 'carga', 'Carga (kg)', 'decimal', e.carga)}${campo(i, 'rir', 'RIR', 'numeric', e.rir)}${campo(i, 'desc', 'Descanso (s)', 'numeric', e.desc)}</div>`
-      + `<label class="rc" style="margin-top:8px"><span>Técnica o nota</span><input class="t" data-r="tec" data-i="${i}" value="${esc(e.tec ?? '')}"></label>`
-      + `<div class="row"><button class="link" data-a="rMover" data-i="${i}" data-d="-1" ${i ? '' : 'disabled'} aria-label="Subir">↑ Subir</button><button class="link" data-a="rMover" data-i="${i}" data-d="1" ${i < r.ejercicios.length - 1 ? '' : 'disabled'} aria-label="Bajar">↓ Bajar</button><button class="link" data-a="rDupEj" data-i="${i}">Duplicar</button><button class="link" data-a="rQuitarEj" data-i="${i}">Quitar</button></div></section>`;
-  }).join('');
-  h += `<div class="card"><label class="f" for="rNuevo" style="margin-top:0">Agregar ejercicio</label><div class="row"><input class="t" id="rNuevo" list="lstEjR" placeholder="Escribe para buscar" style="flex:1" autocomplete="off"><button class="btn" data-a="rAgregar">Agregar</button></div><datalist id="lstEjR">${(conf?.ejercicios || []).filter(x => !rEqF || !faltaEquipo(x, rEqF)).map(x => `<option value="${esc(x)}"${equipoDe(x) ? ` label="${esc(equipoDe(x))}"` : ''}>`).join('')}</datalist>`
+  const nom = `<label class="f" for="rNom" style="margin-top:0">Nombre</label><input class="t" id="rNom" value="${esc(r.nombre)}" maxlength="40" placeholder="Por ejemplo: Torso A">`;
+  if (nueva) h += `<div style="margin-bottom:14px">${nom}</div>`;
+  else if (pMenu) h += `<div class="card">${nom}<div class="row exM" style="margin-top:12px"><button class="chip" data-a="rDupRut" data-i="${edR.i}">Duplicar</button><button class="chip" data-a="shRut" data-i="${edR.i}">Compartir</button><button class="chip" data-a="bGuardarRut" data-i="${edR.i}">Guardar copia</button><button class="chip" data-a="rBorrar" data-i="${edR.i}">Borrar</button></div></div>`;
+  if (r.ejercicios.length) h += `<div class="card exL">${r.ejercicios.map(ejRut).join('')}</div>`;
+  if (!edR.agr) h += `<button class="btn alt big" data-a="rAgr" style="margin-bottom:12px">+ Agregar ejercicio</button>`;
+  else h += `<div class="card"><label class="f" for="rNuevo" style="margin-top:0">Agregar ejercicio</label><div class="row"><input class="t" id="rNuevo" list="lstEjR" placeholder="Escribe para buscar" style="flex:1" autocomplete="off"><button class="btn" data-a="rAgregar">Agregar</button></div><datalist id="lstEjR">${(conf?.ejercicios || []).filter(x => !rEqF || !faltaEquipo(x, rEqF)).map(x => `<option value="${esc(x)}"${equipoDe(x) ? ` label="${esc(equipoDe(x))}"` : ''}>`).join('')}</datalist>`
     + (equipoAj() ? `<div class="small mut" style="margin:8px 0 4px">Mostrar ejercicios que puedo hacer en:</div><div class="chips">${[['', 'Cualquier lugar'], ['trabajo', lugaresGym()[0]], ['casa', lugaresGym()[1]]].map(([v, t]) => `<button class="chip small" data-a="rEqF" data-v="${v}" aria-pressed="${rEqF === v}">${esc(t)}</button>`).join('')}</div>` : '') + `</div>`;
-  h += `<div class="card"><h3 style="font-size:18px">Series por músculo en esta rutina</h3><p class="small mut" style="margin:2px 0 8px">Ponderadas: el músculo principal suma 1 por serie, los que ayudan suman menos.</p><div id="rVol">${volChips(volRutina(r))}</div></div>`;
-  h += `<button class="btn big" data-a="rGuardar">Guardar rutina</button><button class="link" data-a="rCancelar">Cancelar</button>`;
+  h += `<button class="btn big" data-a="rGuardar" style="margin-bottom:14px">Guardar rutina</button>`;
+  if (r.ejercicios.length) h += `<div class="card"><h3 style="font-size:17px">Series por músculo</h3><p class="small mut" style="margin:2px 0 8px">El músculo principal suma 1 por serie; los que ayudan, menos.</p><div id="rVol">${volChips(volRutina(r))}</div></div>`;
   return h;
 }
+// deja a la vista el ejercicio abierto
+const verEjRut = () => requestAnimationFrame(() => { const b = $('#main .ejAb'); if (b) { const t = b.getBoundingClientRect(); if (t.top < 0 || t.bottom + 150 > innerHeight - 90) scrollTo(0, scrollY + t.top - 80); } });
 function leerRut(){
   if (!edR || view !== 'plan') return;
   const n = $('#rNom'); if (n) edR.r.nombre = n.value;
@@ -2287,42 +2326,46 @@ async function guardarRut(){
     if (viejo && viejo !== r.nombre && planes) { for (const p of planes.planes) p.dias = p.dias.map(d => d === viejo ? r.nombre : d); await guardarPlanes(); }
     msg = 'Rutina ' + r.nombre + ' guardada.';
   } catch (e) { msg = 'No se pudo guardar: ' + (e?.message || e); }
-  edR = null; pTab = 'rutinas'; render(); scrollTo(0, 0);
+  edR = null; pMenu = false; pTab = 'rutinas'; render(); scrollTo(0, 0);
 }
 function accionPlan(a, d, i){
+  if (edR && ['rDupRut', 'shRut', 'bGuardarRut'].includes(a) && rutCambio()) { msg = 'Primero guarda los cambios de la rutina.'; render(); scrollTo(0, 0); return true; }
   if (accionBiblio(a, d, i) || accionCiclos(a, d, i) || accionArmador(a, d, i) || accionCompartir(a, d, i)) return true;
   const p = planes?.planes?.find(x => x.id === pSel);
   switch (a) {
-    case 'irPlan': msg = ''; view = 'plan'; pTab = 'inicio'; render(); scrollTo(0, 0); return true;
+    case 'irPlan': msg = ''; soltarRut(); view = 'plan'; pTab = edR ? 'rutinas' : 'inicio'; render(); scrollTo(0, 0); return true;
     case 'irEntrenar': msg = ''; entDet = null; view = 'entrenar'; render(); scrollTo(0, 0); return true;
-    case 'pTab': msg = ''; volC = null; pDet = null; pMenu = false; pAvisado = null; if (d.v === 'semana' && pTab === 'inicio') pSel = planHoy()?.id || planes?.activo || pSel; pTab = d.v; render(); scrollTo(0, 0); return true;
+    case 'pTab': msg = ''; soltarRut(); volC = null; ciSel = null; pDet = null; pMenu = false; pAvisado = null; if (d.v === 'semana' && pTab === 'inicio') pSel = planHoy()?.id || planes?.activo || pSel; pTab = d.v; render(); scrollTo(0, 0); return true;
     case 'pPropio': (async () => { const n = rutinas().length; await armarPropio(); msg = n ? 'Repartí tus rutinas en la semana. Cambia los días que quieras.' : 'Creé tu plan vacío. Primero crea tus rutinas; después las repartes en los días.'; pTab = n ? 'semana' : 'rutinas'; render(); scrollTo(0, 0); })(); return true;
     case 'pElegir': msg = ''; pDet = null; pMenu = false; pSel = d.v; LS.set('gymreg.pSel', pSel); render(); scrollTo(0, 0); return true;
     case 'pDet': msg = ''; pMenu = false; pDet = d.v || null; render(); scrollTo(0, 0); return true;
-    case 'pMenu': pMenu = !pMenu; render(); return true;
+    case 'pMenu': leerRut(); pMenu = !pMenu; render(); return true;
     case 'pNuevo': { const id = uid(); planes.planes.push({id, nombre: nombreLibre('Plan ' + (planes.planes.length + 1), v => planes.planes.some(x => x.nombre === v)), dias: Array(7).fill(null)}); if (!planes.activo) planes.activo = id; pSel = id; pDet = null; pMenu = true; guardarPlanes(); msg = 'Ponle un nombre y toca cada día para elegir su rutina.'; render(); scrollTo(0, 0); $('#pNom')?.select(); return true; }
     case 'pDup': { if (!p) return true; const id = uid(); planes.planes.push({id, nombre: p.nombre + ' (copia)', dias: [...p.dias], inicio: iniPlan(p)}); pSel = id; pMenu = true; msg = 'Esta es la copia. Lo que cambies aquí no toca el plan original.'; guardarPlanes(); render(); scrollTo(0, 0); return true; }
     case 'pActivar': planes.activo = pSel; guardarPlanes(); msg = semanaCiclo() ? 'Listo: queda elegido para cuando no haya ciclo.' : 'Listo: Entrenar ya sigue este plan.'; render(); return true;
     case 'pBorrar': preguntar('¿Borrar el plan ' + p.nombre + '? Tus rutinas no se borran.' + (ciclosCon(p).length ? ' Lo usa' + (ciclosCon(p).length > 1 ? 'n ' : ' ') + nomCiclos(ciclosCon(p)) + ': esas semanas quedarían sin plan.' : ''), 'Borrar', () => { planes.planes = planes.planes.filter(x => x.id !== p.id); if (planes.activo === p.id) planes.activo = planes.planes[0]?.id || null; pSel = planHoy()?.id || planes.activo; pMenu = false; msg = 'Borré el plan ' + p.nombre + '.'; guardarPlanes(); render(); scrollTo(0, 0); }); return true;
-    case 'rNueva': msg = ''; edR = {i: -1, r: {nombre: '', ejercicios: []}}; render(); scrollTo(0, 0); return true;
-    case 'rEditar': msg = ''; edR = {i, r: limpio(rutinas()[i])}; render(); scrollTo(0, 0); return true;
-    case 'rDupRut': { const r = limpio(rutinas()[i]); let n = r.nombre + ' (copia)', k = 2; while (rutinas().some(x => x.nombre === n)) n = r.nombre + ' (copia ' + k++ + ')'; r.nombre = n; conf.rutinas.splice(i + 1, 0, r); guardarConf(); msg = 'Creé ' + n + '. Edítala para cambiarla.'; render(); return true; }
-    case 'rBorrar': { const r = rutinas()[i]; preguntar('¿Borrar la rutina ' + r.nombre + '? Las sesiones que ya hiciste no se borran. Los días del plan que la usaban quedan como descanso.', 'Borrar', async () => { conf.rutinas.splice(i, 1); await guardarConf(); if (planes) { for (const x of planes.planes) x.dias = x.dias.map(d => d === r.nombre ? null : d); await guardarPlanes(); } render(); }); return true; }
-    case 'rMover': { leerRut(); const e = edR.r.ejercicios, j = i + +d.d; [e[i], e[j]] = [e[j], e[i]]; render(); return true; }
-    case 'rDupEj': leerRut(); edR.r.ejercicios.splice(i + 1, 0, limpio(edR.r.ejercicios[i])); render(); return true;
-    case 'rQuitarEj': leerRut(); edR.r.ejercicios.splice(i, 1); render(); return true;
+    case 'rNueva': msg = ''; abrirRut(-1, {nombre: '', ejercicios: []}); render(); scrollTo(0, 0); return true;
+    case 'rEditar': msg = ''; abrirRut(i, limpio(rutinas()[i])); render(); scrollTo(0, 0); return true;
+    case 'rAbrir': leerRut(); msg = ''; edR.ab = edR.ab === i ? null : i; edR.mas = false; render(); verEjRut(); return true;
+    case 'rMas': leerRut(); edR.mas = !edR.mas; render(); return true;
+    case 'rAgr': leerRut(); edR.agr = true; render(); $('#rNuevo')?.focus(); return true;
+    case 'rDupRut': { const r = limpio(rutinas()[i]); let n = r.nombre + ' (copia)', k = 2; while (rutinas().some(x => x.nombre === n)) n = r.nombre + ' (copia ' + k++ + ')'; r.nombre = n; conf.rutinas.splice(i + 1, 0, r); guardarConf(); msg = 'Esta es la copia. Lo que cambies aquí no toca la original.'; abrirRut(i + 1, limpio(r)); pMenu = true; render(); scrollTo(0, 0); return true; }
+    case 'rBorrar': { const r = rutinas()[i]; preguntar('¿Borrar la rutina ' + r.nombre + '? Las sesiones que ya hiciste no se borran. Los días del plan que la usaban quedan como descanso.', 'Borrar', async () => { conf.rutinas.splice(i, 1); await guardarConf(); if (planes) { for (const x of planes.planes) x.dias = x.dias.map(d => d === r.nombre ? null : d); await guardarPlanes(); } edR = null; pMenu = false; msg = 'Borré la rutina ' + r.nombre + '.'; render(); scrollTo(0, 0); }); return true; }
+    case 'rMover': { leerRut(); const e = edR.r.ejercicios, j = i + +d.d; [e[i], e[j]] = [e[j], e[i]]; edR.ab = j; render(); verEjRut(); return true; }
+    case 'rDupEj': leerRut(); edR.r.ejercicios.splice(i + 1, 0, limpio(edR.r.ejercicios[i])); edR.ab = i + 1; edR.mas = false; render(); verEjRut(); return true;
+    case 'rQuitarEj': leerRut(); edR.r.ejercicios.splice(i, 1); edR.ab = null; edR.mas = false; if (!edR.r.ejercicios.length) edR.agr = true; render(); return true;
     case 'rAgregar': {
       leerRut();
       const v = $('#rNuevo').value.trim(); if (!v) { $('#rNuevo').focus(); return true; }
       const u = edR.r.ejercicios[edR.r.ejercicios.length - 1];
       edR.r.ejercicios.push({ej: v, series: 3, rmin: u?.rmin ?? 8, rmax: u?.rmax ?? 12, carga: null, rir: u?.rir ?? 2, desc: u?.desc ?? 90, tec: null, nota: null});
       msg = (conf?.ejercicios || []).includes(v) ? '' : v + ' no está en tu base de ejercicios: queda en la rutina, pero no suma volumen por músculo.';
-      render(); requestAnimationFrame(() => document.querySelectorAll('#main section.card')[edR.r.ejercicios.length - 1]?.scrollIntoView({block: 'center'}));
+      edR.ab = edR.r.ejercicios.length - 1; edR.mas = false; edR.agr = false; render(); if (msg) scrollTo(0, 0); else verEjRut();
       return true;
     }
     case 'rGuardar': guardarRut(); return true;
     case 'rEqF': leerRut(); rEqF = d.v; LS.set('gymreg.rEqF', rEqF); { const y = scrollY; render(); scrollTo(0, y); } return true;
-    case 'rCancelar': preguntar('¿Salir sin guardar los cambios de la rutina?', 'Salir', () => { edR = null; msg = ''; render(); scrollTo(0, 0); }); return true;
+    case 'rCancelar': { const salir = () => { edR = null; pMenu = false; msg = ''; render(); scrollTo(0, 0); }; if (rutCambio()) preguntar('¿Salir sin guardar los cambios de la rutina?', 'Salir', salir); else salir(); return true; }
   }
   return false;
 }
@@ -2341,7 +2384,7 @@ document.addEventListener('change', ev => {
   else if (t.id === 'pNom') { p.nombre = t.value.trim() || p.nombre; guardarPlanes(); render(); }
 });
 document.addEventListener('input', ev => {
-  if (view === 'plan' && edR && ev.target.dataset.r) { leerRut(); const el = $('#rVol'); if (el) el.innerHTML = volChips(volRutina(edR.r)); }
+  if (view === 'plan' && edR && (ev.target.dataset.r || ev.target.id === 'rNom')) { leerRut(); const el = $('#rVol'), sb = $('#rSub'); if (el) el.innerHTML = volChips(volRutina(edR.r)); if (sb) sb.textContent = subRut(edR.r); }
 });
 
 // el respaldo se arma una vez y se guarda un rato: así el botón "Compartir ahora" comparte al instante
