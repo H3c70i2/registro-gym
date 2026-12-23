@@ -1026,7 +1026,7 @@ function renderRR(){
 /* ---------- última medición de la báscula (como en la app de la báscula) ---------- */
 /* tarjeta con el último valor; si la medida tiene historial, es un botón que abre su gráfico */
 function tarjetaMed(k,nombre,valor,unidad,detalle,avance){
-  var abre=MEDIDAS[k].graf.some(function(g){return g.pts().length});
+  var abre=MEDIDAS[k].graf.some(function(g){return g.pts&&g.pts().length});
   return '<'+(abre?'button type="button" data-med="'+k+'"':'div')+' class="basT"><div class="l" title="'+nombre+'">'+nombre+'</div><div class="v">'+(valor==null?'–':valor+'<small>'+unidad+'</small>')+'</div>'+(avance==null?'':'<div class="barra"><i style="width:'+Math.min(100,Math.round(avance*100))+'%"></i></div>')+'<div class="d">'+(detalle||'&nbsp;')+'</div></'+(abre?'button':'div')+'>';
 }
 function renderBascula(){
