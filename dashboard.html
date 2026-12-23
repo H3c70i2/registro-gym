@@ -882,7 +882,7 @@ function renderNut(){
   }).join('');
   var ds=[];for(var i=6;i>=0;i--)ds.push(addDays(hoy,-i));
   var con=NUT.filter(function(k){return MEDIDAS[k].meta()}),box=document.getElementById('nut7');
-  if(!con.length){document.getElementById('n7Sub').textContent='';box.innerHTML='<div class="empty">Agrega tus metas en Metas y ajustes para ver qué días cumpliste.</div>';return}
+  if(!con.length){document.getElementById('n7Sub').textContent='';box.innerHTML='<div class="empty">Agrega tus metas en Datos → Metas de comida para ver qué días cumpliste.</div>';return}
   document.getElementById('n7Sub').textContent='✓ cumpliste · ▼ bajo tu meta · ▲ sobre tu meta · – sin comidas anotadas. Hoy sigue en curso.';
   var IC={ok:['ok','✓','cumpliste'],lo:['lo','▼','bajo tu meta'],hi:['hi','▲','sobre tu meta'],no:['na','–','sin comidas anotadas'],va:['na','…','en curso']};
   box.innerHTML='<table class="dias7"><thead><tr><th></th>'+ds.map(function(d,i){return '<th>'+(i===6?'Hoy':'DLMXJVS'.charAt(d.getDay()))+'</th>'}).join('')+'<th></th></tr></thead><tbody>'+con.map(function(k){
