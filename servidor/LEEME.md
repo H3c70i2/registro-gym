@@ -27,7 +27,7 @@ Cada vez que cambie el código de la carpeta `servidor` en la rama principal, Cl
 ## 2. Conectar la app del celular
 
 1. Abre la app una vez con `?servidor` al final de la dirección, por ejemplo `https://h3c70i2.github.io/registro-gym/?servidor`. Eso deja visible la opción solo en tu celular.
-2. Ve a **Datos** → **Metas y ajustes** y baja hasta **Conectar con mi servidor**.
+2. Ve a **Datos** → **Mi servidor**.
 3. Pega la dirección del Worker y la clave, y aprieta **Conectar**. La primera vez sube todo lo que tienes.
 
 Desde ahí se sincroniza solo al abrir la app y unos segundos después de cada cambio. Si Claude te arma una rutina, aparece la próxima vez que abras la app con internet. También está el botón **Sincronizar ahora**.
@@ -61,7 +61,7 @@ Un chat en la pestaña **Hoy**: le escribes o le mandas una foto (plato, báscul
 - **Privacidad:** en el nivel gratis Google puede usar lo que mandas (mensajes, fotos y los datos que él consulta) para mejorar sus productos. En el pagado no.
 - **Cupo:** el nivel gratis tiene un límite por minuto y por día, que ves en AI Studio. Cada mensaje gasta varios pedidos, porque primero consulta tus datos. Si se acaba, la app te avisa.
 - **Qué anota:** comidas, agua, sueño, cardio, pasos y pesajes. Rutinas, planes y ciclos los puede ver, pero no cambiar.
-- **Personalizarlo:** en la app, **Datos** → **Metas y ajustes** → **Personalizar entrenador**. Escribe ahí tu objetivo, cómo entrenas y qué comes; lo usa desde el mensaje siguiente. El texto queda solo en tu servidor. Pedir confirmación antes de guardar es fijo y no se cambia desde ahí.
+- **Personalizarlo:** en la app, **Datos** → **Personalizar entrenador**. Escribe ahí tu objetivo, cómo entrenas y qué comes; lo usa desde el mensaje siguiente. El texto queda solo en tu servidor. Pedir confirmación antes de guardar es fijo y no se cambia desde ahí.
 - **Segundo punto de vista:** Claude ve lo que anotaste con Gemini (marcado `anotado_con: gemini`) y puede leer esa conversación con `ver_chat_app`.
 - **Cambiar de modelo:** `MODELOS_GEMINI` en `wrangler.toml`, en orden de preferencia. Para usar otro proveedor se agrega en `src/ia.js`.
 - **Apagarlo:** borra el secreto `GEMINI_API_KEY`.

@@ -397,7 +397,7 @@ function tarjetaTema(){
   const t = TEMA.actual();
   const pal = Object.entries(TEMA.paletas).map(([k, p]) => `<button class="chip" data-a="temaP" data-v="${k}" aria-pressed="${t.p === k}" style="display:inline-flex;align-items:center;gap:8px"><i style="width:16px;height:16px;border-radius:50%;background:linear-gradient(135deg,${p.oscuro.acc},${p.oscuro.g1})"></i>${p.nombre}</button>`).join('');
   const modos = [['auto', 'Automático'], ['oscuro', 'Oscuro'], ['claro', 'Claro']].map(([k, n]) => `<button class="chip" data-a="temaM" data-v="${k}" aria-pressed="${t.m === k}">${n}</button>`).join('');
-  return `<div class="card" style="margin-top:12px"><h3 style="font-size:18px">Apariencia</h3><div class="small mut" style="margin:2px 0 8px">Colores de la app</div><div class="chips">${pal}</div><div class="small mut" style="margin:12px 0 8px">Modo${t.m === 'auto' ? ' · sigue al celular' : ''}</div><div class="chips">${modos}</div></div>`;
+  return `<div class="card" style="margin-top:12px"><div class="small mut" style="margin:0 0 8px">Colores de la app</div><div class="chips">${pal}</div><div class="small mut" style="margin:12px 0 8px">Modo${t.m === 'auto' ? ' · sigue al celular' : ''}</div><div class="chips">${modos}</div></div>`;
 }
 addEventListener('temaCambio', () => { dashFrame = null; render(); });
 const LS = {
@@ -535,7 +535,7 @@ function render(){
   else if (view === 'rutinas') m.innerHTML = vRutinas();
   else if (view === 'plan') m.innerHTML = vPlan();
   else if (view === 'importar') m.innerHTML = vImportar();
-  else if (view === 'ajustes') { m.innerHTML = vAjustes(); const tc = $('#turnosCard'); if (irTurnosCard && tc) { irTurnosCard = false; tc.scrollIntoView(); } }
+  else if (view === 'ajustes') { m.innerHTML = vAjustes(); if (ajTmp && ajOrig == null) { leerAj(); ajOrig = JSON.stringify(ajTmp); } if (ajIr && ajTmp) { $('#' + ajIr)?.scrollIntoView(); ajIr = ''; } }
   else if (view === 'borrar') m.innerHTML = vBorrar();
   else if (view === 'mapaEd') { const bx = $('#mEdBox'), sc = bx ? [bx.scrollLeft, bx.scrollTop] : null; m.innerHTML = vMapaEd(); pintarMapaEd(); const n = $('#mEdBox'); if (n && sc) { n.scrollLeft = sc[0]; n.scrollTop = sc[1]; } }
   else m.innerHTML = draft ? (paso === 'fin' ? vFin() : vSesion()) : vInicio();
@@ -935,7 +935,7 @@ function vResumen(){
     + (rec.length ? `<div class="hRec" style="align-items:flex-start">${icoHoy('record', 'var(--ok, #6fd892)')}<div><b>${rec.length} récord${rec.length === 1 ? '' : 's'}</b>${rec.map(r => `<div>${esc(r.ej)}: ${coma(r.peso)} kg × ${r.reps}</div>`).join('')}</div></div>` : '') + `</section>`;
   if (c?.filas.length) h += `<div class="hSec">Frente a la última vez (${fechaTxt(c.fecha)})</div><section class="card rCmp">${c.filas.map(f => `<div><span><b>${esc(f.ej)}</b><small class="mut">${marca(f.a)} → ${marca(f.b)}</small></span><span class="${f.sube ? 'hVerde' : 'mut'}">${f.dif}</span></div>`).join('')}<p class="small mut">Compara tu mejor serie de cada ejercicio.</p></section>`;
   else if (s.rutina) h += `<p class="small mut">${c ? 'No repetiste ejercicios de la última vez, así que no hay con qué comparar.' : 'Es la primera vez que guardas esta rutina en la app. La próxima verás aquí cuánto avanzaste.'}</p>`;
-  if (usaExcel()) h += `<p class="small mut">Queda en la bandeja para pasarla al Excel cuando quieras.</p>`;
+  if (usaExcel()) h += `<p class="small mut">Puedes pasarla al Excel cuando quieras, en Datos → Excel.</p>`;
   return h + `<button class="btn big" data-a="resListo" style="margin-top:6px">Listo</button>`;
 }
 function listaBandeja(){
@@ -943,52 +943,152 @@ function listaBandeja(){
   for (const s of Object.values(pend)) if (s.estado !== 'borrador' && !s.tipo) m.set(s.id, {...s, _pend:true});
   return [...m.values()].filter(s => s.estado !== 'borrador').sort((a,b) => (b.fecha + b.inicio).localeCompare(a.fecha + a.inicio));
 }
+const nuevasXl = () => todosReg().filter(s => s.estado === 'enviada');
+let banN = 20;   // cuántos registros muestra la lista de Excel: con años de uso son miles
 function vBandeja(){
-  const l = listaBandeja(), pl = listaPesajes(), dl2 = listaDiario();
-  const nuevas = [...l, ...pl, ...dl2].filter(s => s.estado === 'enviada');
-  let h = `<button class="link" data-a="irExcel" style="padding-left:0">${ico('volver', 18)}Datos</button><h2 style="font-size:26px">Bandeja</h2><p class="mut small">Aquí quedan las sesiones y registros que enviaste. Para pasarlas al Excel: descarga el archivo y guárdalo en la carpeta <b>bandeja</b> del libro (o déjalo en Descargas del PC). Después aprieta <b>Importar sesiones</b> en la hoja Inicio. El Excel no repite sesiones que ya importó.</p>`;
-  if (msg) { h += `<div class="card note">${esc(msg)}</div>`; }
-  h += `<div class="row" style="margin:12px 0">`;
-  if (dl) h += `<button class="btn" data-a="descargar" ${nuevas.length ? '' : 'disabled'}>Descargar ${nuevas.length || ''} nueva${nuevas.length === 1 ? '' : 's'} para Excel</button>`;
-  h += `<button class="btn alt" data-a="copiar" ${nuevas.length ? '' : 'disabled'}>Copiar texto</button>`;
-  if (l.length + pl.length + dl2.length > nuevas.length && dl) h += `<button class="link" data-a="descargarTodo">Descargar todas otra vez</button>`;
-  h += `</div>`;
-  h += `<div class="card"><h3 style="font-size:18px">Rutinas, plan y metas</h3><p class="small mut" style="margin:4px 0 8px">Cada descarga ya los lleva. Si solo cambiaste rutinas, el plan o tus metas, usa este botón: el Excel se pone al día con lo que tienes en la app.</p><button class="btn alt" data-a="descargarAj">Pasar rutinas, plan y metas al Excel</button></div>`;
-  if (!l.length && !pl.length && !dl2.length) h += `<p class="mut">Todavía no hay nada enviado.</p>`;
-  h += dl2.map(r => tarjetaReg(r, true)).join('');
-  h += pl.map(p => {
-    const b = p._pend ? '<span class="badge">Por subir</span>' : p.estado === 'enviada' ? '<span class="badge env">Nuevo</span>' : '<span class="badge des">Descargado</span>';
-    return `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:18px">Pesaje · ${esc(fmt(p.peso))} kg</h3>${b}</div><div class="mut small">${fechaTxt(p.fecha)} · ${esc(p.hora)}${p.grasa != null ? ' · grasa ' + esc(fmt(p.grasa)) + ' %' : ''}${p.mme != null ? ' · músculo esq. ' + esc(fmt(p.mme)) + ' kg' : ''}</div><div class="row"><button class="link" data-a="borrarP" data-id="${esc(p.id)}">Borrar</button></div></div>`;
-  }).join('');
-  h += l.map(s => {
-    const n = (s.ejercicios || []).reduce((a, e) => a + e.series.filter(x => x.hecha).length, 0);
-    const b = s._pend ? '<span class="badge">Por subir</span>' : s.estado === 'enviada' ? '<span class="badge env">Nueva</span>' : '<span class="badge des">Descargada</span>';
-    return `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:18px">${esc(s.rutina || 'Sesión libre')}</h3>${b}</div><div class="mut small">${fechaTxt(s.fecha)} · ${esc(s.inicio)}${s.fin ? '–' + esc(s.fin) : ''} · ${n} series${s.lugar ? ' · ' + esc(s.lugar) : ''}</div><div class="small" style="margin-top:4px">${(s.ejercicios || []).filter(e => e.series.some(x => x.hecha)).map(e => esc(e.ej)).join(' · ')}</div><div class="row">${s.estado === 'enviada' ? `<button class="link" data-a="reabrir" data-id="${esc(s.id)}">Editar</button>` : ''}<button class="link" data-a="borrar" data-id="${esc(s.id)}">Borrar</button></div></div>`;
-  }).join('');
+  let h = cabDet('irExcel', 'Excel');
+  if (msg) h += `<div class="card note" role="status">${esc(msg)}</div>`;
+  h += `<p class="small mut" style="margin:6px 0 10px">Solo si llevas tus datos también en el libro Registro Fitness.</p><div class="chips" style="margin-bottom:14px"><button class="chip" data-a="ajExcelSi" data-v="1" aria-pressed="${usaExcel()}">Uso el Excel</button><button class="chip" data-a="ajExcelSi" data-v="0" aria-pressed="${!usaExcel()}">No lo uso</button></div>`;
+  if (!usaExcel()) return h;
+  const todos = todosReg().sort((a, b) => (b.fecha + (b.inicio || b.hora || '')).localeCompare(a.fecha + (a.inicio || a.hora || ''))), n = nuevasXl().length;
+  h += `<div class="card"><h3 style="font-size:20px">Pasar al Excel</h3><p class="small mut" style="margin:4px 0 10px">Descarga el archivo y déjalo en la carpeta <b>bandeja</b> del libro, o en Descargas del PC. Después aprieta <b>Importar sesiones</b> en la hoja Inicio. El Excel no repite lo que ya importó.</p>`;
+  if (dl) h += `<button class="btn" style="width:100%" data-a="descargar" ${n ? '' : 'disabled'}>${n ? `Descargar ${n0(n)} nuevo${n === 1 ? '' : 's'}` : 'No hay registros nuevos'}</button>`;
+  h += `<div class="row">${n ? '<button class="link" data-a="copiar">Copiar texto</button>' : ''}${dl && todos.length > n ? '<button class="link" data-a="descargarTodo">Descargar todos otra vez</button>' : ''}</div>`
+    + `<p class="small mut" style="margin:8px 0">Cada descarga lleva también tus rutinas, plan y metas. Si solo cambiaste eso:</p><button class="btn alt" data-a="descargarAj">Pasar rutinas, plan y metas</button></div>`;
+  h += `<div class="card"><h3 style="font-size:20px">Traer del Excel</h3><p class="small mut" style="margin:4px 0 8px">Puedes elegir varios archivos a la vez:</p><ul class="small mut" style="margin:0 0 10px;padding-left:20px"><li><b>rutinas_app.json</b>: rutinas, ejercicios y alimentos. Lo crea el botón <b>Rutinas para la app</b>. ${conf?.actualizado ? 'Al día el ' + fechaTxt(conf.actualizado) + '.' : 'Sin cargar.'}</li><li><b>Dashboard Fitness.html</b>: tu historial, una sola vez. ${dashMeta ? (dashMeta.generado ? 'Cargado hasta el ' + esc(dashMeta.generado) + '.' : 'Cargado.') : 'Sin cargar.'}</li><li><b>motor_calculo.json</b>: reglas para calcular volumen y 1RM, una sola vez. ${motorCalc ? 'Cargadas.' : 'Sin cargar.'}</li></ul>`
+    + `<label class="f" for="fArch" style="margin-top:0">Archivos</label><input class="t" type="file" id="fArch" multiple accept=".json,.html,.htm,application/json,text/html,text/plain"><details style="margin:10px 0"><summary class="small mut" style="min-height:44px;display:flex;align-items:center;cursor:pointer">O pega el texto de las rutinas</summary><textarea class="t" id="fPega" aria-label="Texto de las rutinas" placeholder='{"rutinas": …}'></textarea></details><button class="btn" data-a="cargarRut">Cargar</button></div>`;
+  h += `<div class="hSec">Lo que has anotado</div>`;
+  if (!todos.length) h += `<p class="mut">Todavía no hay nada anotado.</p>`;
+  h += todos.slice(0, banN).map(x => x.tabla ? tarjetaReg(x, true) : x.tipo === 'pesaje' || pesajes.has(x.id) ? tarjetaPes(x) : tarjetaSes(x)).join('');
+  if (todos.length > banN) h += `<button class="btn alt" data-a="banMas" style="width:100%">Ver más (quedan ${n0(todos.length - banN)})</button>`;
+  return h;
+}
+function tarjetaPes(p){
+  const b = p._pend ? '<span class="badge">Por subir</span>' : p.estado === 'enviada' ? '<span class="badge env">Nuevo</span>' : '<span class="badge des">Descargado</span>';
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:18px">Pesaje · ${esc(fmt(p.peso))} kg</h3>${b}</div><div class="mut small">${fechaTxt(p.fecha)} · ${esc(p.hora)}${p.grasa != null ? ' · grasa ' + esc(fmt(p.grasa)) + ' %' : ''}${p.mme != null ? ' · músculo esq. ' + esc(fmt(p.mme)) + ' kg' : ''}</div><div class="row"><button class="link" data-a="borrarP" data-id="${esc(p.id)}">Borrar</button></div></div>`;
+}
+function tarjetaSes(s){
+  const n = (s.ejercicios || []).reduce((a, e) => a + e.series.filter(x => x.hecha).length, 0);
+  const b = s._pend ? '<span class="badge">Por subir</span>' : s.estado === 'enviada' ? '<span class="badge env">Nueva</span>' : '<span class="badge des">Descargada</span>';
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:18px">${esc(s.rutina || 'Sesión libre')}</h3>${b}</div><div class="mut small">${fechaTxt(s.fecha)} · ${esc(s.inicio)}${s.fin ? '–' + esc(s.fin) : ''} · ${n} series${s.lugar ? ' · ' + esc(s.lugar) : ''}</div><div class="small" style="margin-top:4px">${(s.ejercicios || []).filter(e => e.series.some(x => x.hecha)).map(e => esc(e.ej)).join(' · ')}</div><div class="row">${s.estado === 'enviada' ? `<button class="link" data-a="reabrir" data-id="${esc(s.id)}">Editar</button>` : ''}<button class="link" data-a="borrar" data-id="${esc(s.id)}">Borrar</button></div></div>`;
+}
+
+// ---------- pestaña Datos: el respaldo arriba y lo demás en listas; cada fila dice cómo está y abre su detalle
+let datDet = null, datY = 0;   // detalle abierto (respaldo, traer, tema o aviso) y dónde estaba la página
+function vRutinas(){
+  if (datDet) return {respaldo: vRespaldo, traer: vTraer, tema: () => cabDet('datVolver', 'Apariencia') + tarjetaTema(), aviso: () => cabDet('datVolver', 'Aviso de descanso') + tarjetaAviso()}[datDet]();
+  const fila = (i, t, d, a, v) => `<button data-a="${a}"${v ? ` data-v="${v}"` : ''}><span class="hIco">${ico(i, 20)}</span><span class="n"><b>${t}</b><span class="small mut">${d}</span></span><span class="mut" aria-hidden="true">›</span></button>`;
+  const grupo = (t, l) => `<div class="hSec">${t}</div><div class="card exL">${l.filter(Boolean).join('')}</div>`;
+  let h = `<h2 style="font-size:26px">Datos</h2>`;
+  if (msg) h += `<div class="card note" role="status">${esc(msg)}</div>`;
+  const ds = diasSinRespaldo(), hay = sesiones.size + pesajes.size + diario.size > 0, toca = hay && (ds == null || ds >= 7);
+  h += `<div class="card parT${toca ? ' uno' : ''}" style="margin-top:12px"><button class="rAb" data-a="datDet" data-v="respaldo"><span class="hIco">${ico('respaldar', 20)}</span><span class="n"><b style="display:block">Respaldo</b><span class="small mut" style="display:block">${ultResp(ds)}${toca && ds != null ? '. Toca hacer otro' : ''}</span></span></button><button class="btn${toca ? '' : ' alt'}" style="flex:none" data-a="respaldar">${respPend && respListo ? 'Compartir' : 'Respaldar'}</button></div>`;
+  const m = metas(), peso = pesoActual(), a = ajustes, c = dashMeta?.config || {}, alt = a?.altura ?? num(c['Altura (cm)']);
+  const datos = [peso != null ? f1(peso) + ' kg' : '', alt ? f1(alt) + ' cm' : ''].filter(Boolean).join(' · ');
+  const lim = a?.limites?.filter(l => l.con) || [], t = turnosVivos(), av = avisoDesc(), T = TEMA.actual(), N = window.LOCAL?.nube?.estado();
+  h += grupo('Tú y tus metas', [
+    fila('pesaje', 'Tus datos', datos || 'Peso, altura y edad, para calcular tus metas', 'irAj', 'ajDatos'),
+    fila('comida', 'Metas de comida', m.kcal ? `${n0(m.kcal)} kcal${m.p ? ' · ' + n0(m.p) + ' g de proteína' : ''}` : 'Faltan tus datos para calcularlas', 'irAj', 'ajComida'),
+    fila('agua', 'Agua, sueño y pasos', `${n0(m.agua)} ml · ${f1(m.sueno)} h · ${m.pasos ? n0(m.pasos) + ' pasos' : 'sin meta de pasos'}`, 'irAj', 'ajAgua')]);
+  h += grupo('Entrenamiento', [
+    fila('volumen', 'Series por músculo', lim.length ? `Vigilas ${lim.length} músculo${lim.length === 1 ? '' : 's'} a la semana` : 'Cuántas hacer a la semana', 'irAj', 'ajSeries'),
+    fila('gimnasio', 'Equipo en cada gym', lugaresGym().map(esc).join(' y '), 'irAj', 'ajEquipo'),
+    fila('turno', 'Turnos', t ? `${esc(t.trabajo)}x${esc(t.descanso)} · hoy: ${esc(turnoDe(hoy(), t).tipo.toLowerCase())}` : 'No usas turnos', 'irAj', 'turnosCard'),
+    fila('descanso', 'Aviso de descanso', (av.sonido ? 'Sonido' + (av.vibra && puedeVibrar ? ' y vibración' : '') : av.vibra && puedeVibrar ? 'Vibración' : 'Apagado'), 'datDet', 'aviso'),
+    fila('fuerza', 'Cálculos de fuerza', `Fórmula ${esc(a?.rmFormula || c['Fórmula de 1RM'] || 'Brzycki')} · avanzado`, 'irAj', 'ajFuerza'),
+    fila('mapa_muscular', 'Mapa muscular', mapaApp ? 'Con tus retoques' : 'Retocar el dibujo de los músculos', 'irMapaEd')]);
+  const nx = usaExcel() ? nuevasXl().length : 0;
+  h += grupo('La app', [
+    fila('ajustes', 'Apariencia', `${esc(TEMA.paletas[T.p]?.nombre || '')} · ${{auto: 'automático', oscuro: 'oscuro', claro: 'claro'}[T.m]}`, 'datDet', 'tema'),
+    usaExcel() && fila('bandeja', 'Excel', nx ? `${n0(nx)} registro${nx === 1 ? '' : 's'} por pasar` : 'Todo pasado', 'irBandeja'),
+    (N || LS.get('gymreg.nube.ver')) && fila('compartir', 'Mi servidor', N ? (N.error ? 'Con un error: tócalo para verlo' : 'Conectado' + (N.ultima ? ' · ' + haceTxt(N.ultima) : '')) : 'Sin conectar', 'irAj', 'nubeCard'),
+    hayEntrenador() && fila('entrenar', 'Personalizar entrenador', 'Cómo quieres que te aconseje', 'irAj', 'enRegBox'),
+    fila('comentario', 'Enviar comentario', 'Qué te gustó o qué falló', 'fbDatos')]);
+  h += grupo('Tu información', [
+    fila('recibir', 'Traer un respaldo', 'Si cambiaste de celular', 'datDet', 'traer'),
+    fila('borrar', 'Borrar datos', 'Tú eliges qué', 'irBorrar')]);
+  return h + `<p class="small mut" style="text-align:center;margin:18px 0 0">Versión ${VERSION}</p>`;
+}
+const ultResp = ds => ds == null ? 'Todavía no haces ninguno' : 'Último: ' + (ds === 0 ? 'hoy' : ds === 1 ? 'ayer' : 'hace ' + ds + ' días');
+function vRespaldo(){
+  let h = cabDet('datVolver', 'Respaldo');
+  if (msg) h += `<div class="card note" role="status">${esc(msg)}</div>`;
+  const comp = dl?.puedeCompartir?.('r.json') || dl?.puedeCompartir?.('r.txt'), tot = (n, x) => `${n0(n)} ${x}${n === 1 ? '' : x === 'sesión' ? '' : 's'}`;
+  h += `<p style="margin:8px 0 12px">Es una copia de todo lo tuyo en un archivo. Si pierdes o cambias el celular, con ella lo recuperas.</p>`
+    + `<div class="card"><b>${ultResp(diasSinRespaldo())}</b><p class="small mut" style="margin:4px 0 12px">Lleva ${sesiones.size === 1 ? '1 sesión' : n0(sesiones.size) + ' sesiones'}, ${tot(pesajes.size, 'pesaje')}, ${tot(diario.size, 'registro')}, tus fotos, rutinas y metas.</p>`
+    + (respPend && respListo && comp ? `<button class="btn big ok" data-a="respaldar">Compartir ahora</button><button class="link" data-a="respaldarDesc">Descargar</button>`
+      : comp ? `<button class="btn big" data-a="respaldar">Respaldar y compartir</button><button class="link" data-a="respaldarDesc">Solo descargar</button>` : `<button class="btn big" data-a="respaldarDesc">Descargar respaldo</button>`) + `</div>`
+    + `<p class="small mut">Guárdalo fuera del celular, en tu Drive u OneDrive, una vez por semana.${LOCAL.nube.activa() ? ' Tu servidor también tiene una copia, pero sin las fotos.' : ''}</p>`
+    + `<p class="small mut">${persistente ? 'El celular no borrará tus datos para liberar espacio.' : 'Instala la app en la pantalla de inicio para que el celular no borre tus datos.'}</p>`
+    + `<button class="link" style="padding-left:0" data-a="datDet" data-v="traer">Traer un respaldo</button>`;
   return h;
 }
 
-function vRutinas(){
-  let h = `<h2 style="font-size:26px">Tus datos</h2>`;
-  if (msg) { h += `<div class="card note">${esc(msg)}</div>`; }
-  if (usaExcel()) { const nb = [...listaBandeja(), ...listaPesajes(), ...listaDiario()].filter(s => s.estado === 'enviada').length;
-    h += `<button class="card rut" data-a="irBandeja" style="margin-top:12px"><h2 style="font-size:21px">${tIco('bandeja')}Bandeja${nb ? ` <span class="badge env">${nb} nueva${nb === 1 ? '' : 's'}</span>` : ''}</h2><div class="small mut">Sesiones y registros para pasar al Excel con Importar sesiones.</div></button>`; }
-  h += tarjetaTema();
-  h += tarjetaAviso();
-  h += `<button class="card rut" data-a="irAjustes" style="margin-top:12px"><h2 style="font-size:21px">${tIco('ajustes')}Metas y ajustes</h2><div class="small mut">Calorías, proteína, agua, sueño, pasos, series por músculo y cómo se calculan. ${ajustes ? 'Guardados en la app.' : 'Hoy usan los valores del Excel.'}</div></button>`;
-  const ds = diasSinRespaldo();
-  h += `<div class="card"><h3 style="font-size:20px">${tIco('respaldar')}Respaldo</h3><p class="small mut" style="margin:4px 0 10px">Todo lo que anotas se guarda en este celular, también sin internet. Si pierdes o cambias el teléfono, lo recuperas con un respaldo. Guárdalo en tu nube (Drive u OneDrive) con <b>Compartir</b>, una vez por semana.</p>`
-    + `<ul class="small mut" style="margin:0 0 10px;padding-left:20px"><li>Último respaldo: ${ds == null ? 'nunca' : ds === 0 ? 'hoy' : 'hace ' + ds + ' día' + (ds === 1 ? '' : 's')}</li><li>Guardado: ${sesiones.size} sesiones, ${pesajes.size} pesajes, ${diario.size} registros</li><li>${persistente ? 'El celular no borrará estos datos para liberar espacio.' : 'Instala la app en la pantalla de inicio para que el celular no borre los datos.'}</li></ul>`
-    + `<div class="row">${respPend && respListo && dl.puedeCompartir?.('r.txt') ? `<button class="btn ok" data-a="respaldar">Compartir ahora</button>` : ''}${dl.puedeCompartir?.('r.json') || dl.puedeCompartir?.('r.txt') ? `<button class="btn${respPend ? ' alt' : ''}" data-a="respaldar">Respaldar y compartir</button><button class="btn alt" data-a="respaldarDesc">Descargar</button>` : `<button class="btn" data-a="respaldarDesc">Descargar respaldo</button>`}</div></div>`;
-  if (!usaExcel()) h += `<div class="card"><h3 style="font-size:20px">${tIco('recibir')}Traer un respaldo</h3><p class="small mut" style="margin:4px 0 10px">Si cambias de celular, elige aquí tu archivo respaldo_registro_gym_….json. Se suma a lo que ya tienes.</p><label class="f" for="fArch" style="margin-top:0">Archivo</label><input class="t" type="file" id="fArch" accept=".json,.txt,application/json,text/plain"><textarea id="fPega" hidden></textarea><div style="height:10px"></div><button class="btn" data-a="cargarRut">Cargar</button></div><h3 style="font-size:21px;margin:18px 0 10px">Tus rutinas</h3><button class="link" data-a="irPlan" style="padding-left:0">Editar rutinas y plan</button>`;
-  else h += `<div class="card"><h3 style="font-size:20px">${tIco('recibir')}Traer datos</h3><p class="small mut" style="margin:4px 0 10px">Elige aquí cualquiera de estos archivos, puedes elegir varios a la vez:</p><ul class="small mut" style="margin:0 0 10px;padding-left:20px"><li><b>rutinas_app.json</b>: rutinas, ejercicios y alimentos. Lo crea el botón <b>Rutinas para la app</b> del Excel.</li><li><b>Dashboard Fitness.html</b>: tu historial del Excel, se carga <b>una sola vez</b>. Desde ahí la app suma sola todo lo que anotas.</li><li><b>motor_calculo.json</b>: las reglas del Excel para calcular volumen por músculo, 1RM y estándares (una sola vez).</li><li><b>Un respaldo</b> (respaldo_registro_gym_….json) de esta app, o el que sacaste de la versión anterior en Claude. Se suma a lo que ya tienes, sin borrar nada.</li></ul>`
-    + `<ul class="small mut" style="margin:0 0 12px;padding-left:20px"><li>Rutinas: ${conf ? 'al día el ' + fechaTxt(conf.actualizado) : 'sin cargar'}</li><li>Historial del Excel: ${dashMeta ? 'hasta el ' + esc(dashMeta.generado) : 'sin cargar'}</li><li>Reglas de cálculo: ${motorCalc ? 'cargadas' : 'sin cargar'}</li></ul>`
-    + `<label class="f" for="fArch" style="margin-top:0">Archivos</label><input class="t" type="file" id="fArch" multiple accept=".json,.html,.htm,application/json,text/html,text/plain"><label class="f" for="fPega">o pega el texto de las rutinas</label><textarea class="t" id="fPega" placeholder='{"rutinas": …}'></textarea><div style="height:10px"></div><button class="btn" data-a="cargarRut">Cargar</button></div><div class="row" style="justify-content:space-between;margin:18px 0 10px"><h3 style="font-size:21px">Tus rutinas</h3><button class="link" data-a="irPlan">Editar rutinas y plan</button></div>`;
-  h += rutinas().map(r => `<div class="card"><h3 style="font-size:20px">${esc(r.nombre)}</h3><ol class="small" style="margin:6px 0 0;padding-left:20px">${r.ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)} series${planTxt(e) ? ' · ' + esc(planTxt(e)) : ''}</li>`).join('')}</ol></div>`).join('');
-  h += `<button class="card rut" data-a="irMapaEd"><h2 style="font-size:21px">${tIco('mapa_muscular')}Mapa muscular</h2><div class="small mut">Retoca con el dedo el contorno de cada músculo sobre la lámina. ${mapaApp ? 'Tienes retoques guardados.' : 'Hoy usas el mapa original.'}</div></button>`;
-  h += `<p class="small mut" style="text-align:center;margin:18px 0 0">Versión ${VERSION} · <button class="link" data-a="fbDatos">Enviar comentario</button></p>`;
-  h += `<div class="card" style="margin-top:24px;border:2px solid var(--red2);background:none"><h3 style="font-size:20px">${tIco('borrar')}Empezar de cero</h3><p class="small mut" style="margin:4px 0 10px">Borra los datos de prueba. Tú eliges qué borrar; por defecto solo los registros, no las rutinas.</p><button class="btn alt" data-a="irBorrar">Elegir qué borrar</button></div>`;
-  return h;
+// ---------- traer un respaldo: primero muestra qué trae y la persona elige; lo que ya está en el celular no se pisa sin avisar
+let trR = null, trMsg = '', trOcu = '';   // trR: {nom, r, sel, nuevos, fotos, partes}
+const PARTE = p => /^(sesiones|diario|pesajes)\//.test(p) ? 'reg' : p.startsWith('dash/') ? 'dash' : p.startsWith('alimentos/') ? 'alim' : p === 'conf/ajustes' || p === 'conf/mapa' ? 'aj' : p.startsWith('conf/') ? 'rut' : null;
+async function abrirRespaldo(nom, r){
+  trR = null; trMsg = '';
+  if (r?.app !== 'registro-gym' || !Array.isArray(r.docs)) { trMsg = 'Ese archivo no es un respaldo de la app. Se llama respaldo_registro_gym_ y la fecha.'; render(); return; }
+  // con servidor: primero baja lo último, para no confundir algo que falta aquí con algo nuevo
+  if (LOCAL.nube.activa()) { trOcu = 'Revisando tu servidor…'; render(); await LOCAL.nube.sincronizar(); }
+  const docs = r.docs.filter(([k]) => typeof k === 'string' && PARTE(k)), tiene = p => docs.some(([k]) => PARTE(k) === p);
+  const aqui = new Set(await LOCAL.claves()), hayFoto = new Set(await LOCAL.clavesFotos());
+  const nuevos = docs.filter(([k]) => PARTE(k) === 'reg' && !aqui.has(k)), fotos = (r.fotos || []).filter(([id]) => !hayFoto.has(id));
+  const vacio = !sesiones.size && !pesajes.size && !diario.size, d = k => docs.find(x => x[0] === k)?.[1];
+  trR = {nom, r, docs, nuevos, fotos, vacio, rut: tiene('rut'), aj: tiene('aj'), dash: !!d('dash/meta'), nRut: d('conf/rutinas')?.rutinas?.length || 0, nPlan: d('conf/planes')?.planes?.length || 0, nCic: d('conf/ciclos')?.ciclos?.length || 0,
+    sel: {reg: nuevos.length + fotos.length > 0, rut: tiene('rut') && (!rutinas().length || (vacio && !conf?.editadas && !planes?.planes?.length)), aj: tiene('aj') && !ajustes, dash: !!d('dash/meta') && !dashMeta}};
+  trOcu = ''; render(); scrollTo(0, 0);
+}
+function vTraer(){
+  let h = cabDet('datVolver', 'Traer un respaldo');
+  if (trMsg) h += `<div class="card note" role="alert">${esc(trMsg)}</div>`;
+  if (trOcu) return h + `<p class="mut" role="status">${esc(trOcu)}</p>`;
+  if (!trR) return h + `<p style="margin:8px 0 12px">Elige el archivo que guardaste, por ejemplo en tu Drive. Antes de traer algo te muestro qué tiene.</p><div class="card"><label class="f" for="fResp" style="margin-top:0">Archivo respaldo_registro_gym_….json</label><input class="t" type="file" id="fResp" accept=".json,.txt,application/json,text/plain"></div>`
+    + `<button class="link" style="padding-left:0" data-a="irBandeja">Vengo del Excel Registro Fitness</button>`;
+  const {r, sel, nuevos, fotos, docs} = trR, n = p => docs.filter(([k]) => k.startsWith(p + '/')).length, f = r.creado ? new Date(r.creado) : null;
+  h += `<div class="card" style="margin-top:12px"><b>${f && !isNaN(f) ? 'Respaldo del ' + f.toLocaleDateString('es-CL', {day: 'numeric', month: 'long', year: 'numeric'}) : esc(trR.nom)}</b><p class="small mut" style="margin:4px 0 0">${n0(n('sesiones'))} sesiones · ${n0(n('pesajes'))} pesajes · ${n0(n('diario'))} registros · ${r.fotos?.length ? n0(r.fotos.length) + ' foto' + (r.fotos.length === 1 ? '' : 's') : 'sin fotos'}</p><button class="link" style="padding-left:0" data-a="trOtro">Elegir otro archivo</button></div>`;
+  const op = (k, t, d, off) => `<label class="bor"><input type="checkbox" data-tr="${k}" ${sel[k] ? 'checked' : ''} ${off ? 'disabled' : ''}><span><b>${t}</b><span class="small mut">${d}</span></span></label>`, nf = fotos.length ? ` y ${n0(fotos.length)} foto${fotos.length === 1 ? '' : 's'}` : '';
+  h += `<div class="hSec">¿Qué traemos?</div><div class="card">` + op('reg', 'Entrenos, comidas y demás registros', nuevos.length || nf ? `Se suma${nuevos.length === 1 ? '' : 'n'} ${n0(nuevos.length)}${nf}. Lo que ya tienes no cambia` : 'Ya los tienes todos', !nuevos.length && !nf);
+  if (trR.rut) h += op('rut', 'Rutinas, planes y ciclos', `${rutinas().length ? `Reemplaza lo que armaste aquí (${rutinas().length} rutina${rutinas().length === 1 ? '' : 's'}) por ` : ''}${trR.nRut} rutina${trR.nRut === 1 ? '' : 's'}, ${trR.nPlan} plan${trR.nPlan === 1 ? '' : 'es'} y ${trR.nCic} ciclo${trR.nCic === 1 ? '' : 's'}`);
+  if (trR.aj) h += op('aj', 'Metas y ajustes', ajustes ? 'Reemplaza los de este celular' : 'Tus datos, metas de comida y series por músculo');
+  if (trR.dash) h += op('dash', 'Historial del Excel', dashMeta ? 'Reemplaza el que ya tienes' : 'Lo que venía del libro Registro Fitness');
+  h += `</div>`;
+  if (LOCAL.nube.activa()) h += `<div class="card note"><b>Estás conectado a tu servidor.</b> Lo que traigas también se sube y se junta con lo que ya hay ahí. No uses un respaldo de prueba.${LOCAL.nube.estado()?.error ? ' Ahora no pude revisar tu servidor: si algo ya está allá, queda lo del servidor.' : ''}</div>`;
+  return h + `<button class="btn big" data-a="trTraer" ${Object.values(sel).some(Boolean) ? '' : 'disabled'}>Traer al celular</button>`;
+}
+async function traerRespaldo(){
+  const {r, sel, docs, nuevos, fotos, vacio, nRut} = trR, van = [];
+  trOcu = 'Trayendo tu respaldo…'; trMsg = ''; render();
+  try {
+    if (sel.reg) van.push(...nuevos);
+    for (const p of ['rut', 'aj', 'dash']) if (sel[p]) van.push(...docs.filter(([k]) => PARTE(k) === p));
+    // al reemplazar lo armado, un plan o ciclo de aquí no puede quedar apuntando a rutinas que ya no están
+    if (sel.rut) await LOCAL.borrarVarios(['conf/planes', 'conf/ciclos'].filter(k => !docs.some(x => x[0] === k)));
+    // la base de alimentos no se reemplaza: se agregan los que falten
+    if (sel.reg || sel.rut) van.push(...await alimentosNuevos(docs));
+    const conError = LOCAL.nube.activa() && !!LOCAL.nube.estado()?.error;
+    await LOCAL.importar({...r, docs: van, fotos: sel.reg ? fotos : []}, {elegido: !conError});
+    if (vacio) LS.set('gymreg.excel', r.extra?.excel ?? docs.some(([k]) => k === 'dash/meta'));
+    LS.set('gymreg.bienvenida', LS.get('gymreg.bienvenida') || Date.now());
+    await releerTodo(sel.reg ? r.extra : null);
+    const q = [];
+    if (sel.reg) q.push(`${n0(nuevos.length)} registro${nuevos.length === 1 ? '' : 's'}${fotos.length ? ` y ${n0(fotos.length)} foto${fotos.length === 1 ? '' : 's'}` : ''}`);
+    if (sel.rut) q.push(`${nRut} rutina${nRut === 1 ? '' : 's'} con sus planes y ciclos`);
+    if (sel.aj) q.push('tus metas y ajustes');
+    if (sel.dash) q.push('el historial del Excel');
+    msg = 'Listo, traje ' + (q.length > 1 ? q.slice(0, -1).join(', ') + ' y ' + q[q.length - 1] : q[0]) + '.';
+    trR = null; trOcu = ''; datDet = null;
+  } catch (e) { trOcu = ''; trMsg = 'No se pudo traer: ' + (e?.message || e); }
+  render(); scrollTo(0, 0);
+}
+async function alimentosNuevos(docs){
+  const suyos = docs.filter(([k]) => PARTE(k) === 'alim'); if (!suyos.length) return [];
+  const q = await db.collection('alimentos').get(), ya = new Set(); let n = 0;
+  for (const x of q.docs) { for (const f of x.data().a || []) ya.add(f.r?.[0]); n = Math.max(n, +x.id.slice(1) + 1 || 0); }
+  const faltan = suyos.flatMap(([, v]) => v?.a || []).filter(f => !ya.has(f.r?.[0])), out = [];
+  for (let k = 0; k * 1500 < faltan.length; k++) out.push(['alimentos/p' + (n + k), {a: faltan.slice(k * 1500, (k + 1) * 1500)}]);
+  return out;
 }
 
 // ---------- rutinas y plan semanal (viven en el celular)
@@ -1126,7 +1226,7 @@ function pintarVolPlan(){
   const p = planes?.planes?.find(x => x.id === pSel);
   const v = volPlan(p);
   el.innerHTML = (LIMS?.cargando ? '<p class="mut small">Cargando tus rangos…</p>' : '') + barrasVol(v) + leyendaVol() + mapaSvg(v)
-    + (motorCalc ? '' : '<p class="small note">Para repartir bien cada ejercicio entre sus músculos, carga motor_calculo.json en la pestaña Datos.</p>');
+    + (motorCalc ? '' : '<p class="small note">Para repartir bien cada ejercicio entre sus músculos, carga motor_calculo.json en Datos → Excel.</p>');
 }
 
 
@@ -2346,27 +2446,27 @@ async function respaldar(compartir){
     leerEditor(); leerFin();
     if (!respListo || Date.now() - respListo.t > 300000) {
       msg = 'Armando el respaldo…'; render();
-      const r = await LOCAL.exportar({draft, lugar});
+      const r = await LOCAL.exportar({draft, lugar, excel: usaExcel()});
       respListo = {nom: `respaldo_registro_gym_${hoy()}.json`, data: JSON.stringify(r), fotos: r.fotos.length, t: Date.now()};
     }
     const {data, fotos} = respListo; let nom = respListo.nom;
     const tam = `${Math.round(data.length / 1024)} KB, ${fotos} foto${fotos === 1 ? '' : 's'}`;
-    if (compartir) {
+    if (compartir && (dl.puedeCompartir(nom) || dl.puedeCompartir(nom + '.txt'))) {
       if (!dl.puedeCompartir(nom) && dl.puedeCompartir(nom + '.txt')) nom += '.txt';
       try {
         await dl.share({filename: nom, data, title: 'Respaldo Registro gym'});
         LS.set('gymreg.respaldo', Date.now()); respListo = null;
         msg = `Respaldo compartido: ${nom} (${tam}).`;
       } catch (e) {
-        if (e?.name === 'AbortError') { msg = 'No se compartió el respaldo. Está listo: toca Compartir ahora o Descargar.'; respPend = true; render(); return; }
+        if (e?.name === 'AbortError') { msg = 'No se compartió el respaldo. Está listo: puedes compartirlo o descargarlo en Datos → Respaldo.'; respPend = true; render(); return; }
         await dl.save({filename: respListo.nom, data});
         LS.set('gymreg.respaldo', Date.now()); respPend = true;
-        msg = `El celular no dejó compartir, así que el respaldo se descargó (${respListo.nom}, ${tam}): queda en Descargas y desde ahí lo subes a tu nube. También puedes tocar Compartir ahora.`;
+        msg = `El celular no dejó compartir, así que el respaldo se descargó (${respListo.nom}, ${tam}): queda en Descargas y desde ahí lo subes a tu nube. También puedes tocar Compartir.`;
       }
     } else {
       await dl.save({filename: nom, data});
       LS.set('gymreg.respaldo', Date.now()); respListo = null;
-      msg = `Respaldo listo: ${nom} (${tam}). Quedó en Descargas: súbelo a tu nube.`;
+      msg = `Respaldo listo: ${nom} (${tam}). Quedó en Descargas: súbelo a tu nube.`; respPend = false;
     }
   } catch (e) {
     msg = 'No se pudo hacer el respaldo: ' + (e?.message || e);
@@ -2374,19 +2474,19 @@ async function respaldar(compartir){
   render();
 }
 let respPend = false;
-async function restaurar(nom, r){
-  const x = await LOCAL.importar(r);
-  if (!draft && r.extra?.draft) { draft = r.extra.draft; LS.set('gymreg.draft', draft); sel = siguiente(); paso = 'series'; }
-  if (!lugar && r.extra?.lugar) { lugar = r.extra.lugar; LS.set('gymreg.lugar', lugar); }
-  const c = await db.doc('conf/rutinas').get(); if (c.exists) conf = c.data();
-  const m = await db.doc('dash/meta').get(); if (m.exists) { dashMeta = m.data(); dashFrame = null; }
-  const mp = await db.doc('conf/mapa').get(); mapaApp = mp.exists ? mp.data() : mapaApp; if (MAPA?.base) MAPA.musc = mapaApp?.musc || MAPA.base;
-  const aj = await db.doc('conf/ajustes').get(); ajustes = aj.exists ? aj.data() : ajustes; LIMS = null;
-  const pl = await db.doc('conf/planes').get(); planes = pl.exists ? pl.data() : planes; planesOk = true;
-  biblio = null;
-  const cc = await db.doc('conf/ciclos').get(); ciclos = cc.exists ? cc.data() : null; ciclosOk = true;
-  alim = null;
-  return `Respaldo ${nom}: ${x.docs} datos y ${x.fotos} fotos traídos.`;
+// vuelve a leer lo guardado después de traer un respaldo
+async function releerTodo(extra){
+  if (!draft && extra?.draft) { draft = extra.draft; LS.set('gymreg.draft', draft); sel = siguiente(); paso = 'series'; }
+  if (!lugar && extra?.lugar) { lugar = extra.lugar; LS.set('gymreg.lugar', lugar); }
+  const lee = async p => { const x = await db.doc(p).get(); return x.exists ? x.data() : null; };
+  conf = await lee('conf/rutinas') || conf;
+  dashMeta = await lee('dash/meta'); dashFrame = null; turnosXl = null;
+  mapaApp = await lee('conf/mapa'); if (MAPA?.base) MAPA.musc = mapaApp?.musc || MAPA.base;
+  ajustes = await lee('conf/ajustes'); LIMS = null; ajTmp = null;
+  planes = await lee('conf/planes'); planesOk = true;
+  ciclos = await lee('conf/ciclos'); ciclosOk = true;
+  motorCalc = await lee('conf/motor') || motorCalc; motorIdx = null;
+  biblio = null; alim = null; datosVer++;
 }
 
 // ---------- aviso al terminar el descanso: sonido, vibración y pantalla encendida
@@ -2438,7 +2538,7 @@ document.addEventListener('click', () => { if (timer && !timer.avisado) { prepar
 pedirPantalla();
 function tarjetaAviso(){
   const av = avisoDesc(), ch = (k, n) => `<button class="chip" data-a="avisoDesc" data-v="${k}" aria-pressed="${av[k]}">${n}</button>`;
-  return `<div class="card" style="margin-top:12px"><h3 style="font-size:18px">Aviso de descanso</h3><div class="small mut" style="margin:2px 0 8px">Al terminar el descanso entre series</div><div class="chips">${ch('sonido', 'Sonido')}${puedeVibrar ? ch('vibra', 'Vibración') : ''}<button class="link" data-a="avisoProbar">Probar</button></div><div class="small mut" style="margin-top:8px">${puedeVibrar ? '' : 'Este navegador no permite vibrar. '}La pantalla queda encendida mientras descansas. Si la bloqueas o cambias de app, el aviso puede no llegar.</div></div>`;
+  return `<div class="card" style="margin-top:12px"><div class="small mut" style="margin:0 0 8px">Al terminar el descanso entre series</div><div class="chips">${ch('sonido', 'Sonido')}${puedeVibrar ? ch('vibra', 'Vibración') : ''}<button class="link" data-a="avisoProbar">Probar</button></div><div class="small mut" style="margin-top:8px">${puedeVibrar ? '' : 'Este navegador no permite vibrar. '}La pantalla queda encendida mientras descansas. Si la bloqueas o cambias de app, el aviso puede no llegar.</div></div>`;
 }
 
 // ---------- barra de abajo (descanso + terminar)
@@ -2574,7 +2674,7 @@ async function cargarRutinas(){
       if (txt.includes('window.DATOS')) { await guardarDash(txt); avisos.push('Dashboard al día (' + dashMeta.generado + ').'); continue; }
       let c;
       try { c = JSON.parse(txt); } catch (e) { avisos.push(nom + ': no es un archivo del Excel.'); continue; }
-      if (c && c.app === 'registro-gym') { avisos.push(await restaurar(nom, c)); continue; }
+      if (c && c.app === 'registro-gym') { msg = avisos.join(' '); view = 'rutinas'; datDet = 'traer'; await abrirRespaldo(nom, c); return; }
       if (c && c.motor && c.motor.rel) { await db.doc('conf/motor').set(c.motor); motorCalc = c.motor; dashFrame = null; avisos.push('Reglas de cálculo cargadas: ' + Object.keys(c.motor.rel).length + ' ejercicios.'); continue; }
       if (!c || !Array.isArray(c.rutinas)) { avisos.push(nom + ': le faltan las rutinas.'); continue; }
       if (Array.isArray(c.alimentos)) {
@@ -3128,7 +3228,7 @@ function indicComida(){
   for (const it of enDet() ? [] : com?.items || []) { const x = macrosItem(it); if (x) for (const k in mas) mas[k] += x[k]; }
   let h = medidor('Calorías', ya.k, mas.k, m.kcal, 'kcal') + medidor('Proteína', ya.p, mas.p, m.p, 'g') + medidor('Carbohidratos', ya.c, mas.c, m.c, 'g') + medidor('Grasa', ya.g, mas.g, m.g, 'g');
   if (!enDet() && com?.items.length) h += leyMas('Esta comida');
-  if (!m.kcal) h += `<p class="small mut">Para ver cuánto te queda en el día, completa tus metas en Datos → Metas y ajustes.</p>`;
+  if (!m.kcal) h += `<p class="small mut">Para ver cuánto te queda en el día, completa tus metas en Datos → Metas de comida.</p>`;
   const ts = Object.keys(por);
   if (enDet()) return caja(f === hoy() ? 'Tu día hasta ahora' : 'Ese día', h);
   if (ts.length) h += `<details style="margin-top:8px"><summary class="small" style="font-weight:600;cursor:pointer;padding:12px 0">Lo que comiste ${f === hoy() ? 'hoy' : 'ese día'}</summary>${ts.map(t => `<div class="small" style="margin-top:6px"><b>${esc(t)}</b> · ${n0(por[t].reduce((a, x) => a + x[2], 0))} kcal<div class="mut">${por[t].map(x => esc(x[0]) + ' ' + n0(x[1]) + ' g').join(' · ')}</div></div>`).join('')}</details>`;
@@ -3271,33 +3371,32 @@ async function guardarAjustes(a){
 }
 
 function vAjustes(){
-  if (!ajTmp) { (ajustes ? Promise.resolve(limpio(ajustes)) : ajustesBase()).then(async a => { await cargarEquipos(); if (!a.turnos) { if (dashMeta && !turnosXl) await cargarExcepcionesXl(); a.turnos = turnosBase(); } if (!a.equipo?.length) a.equipo = equipoBase(); else { const n = {}; for (const [eq, k] of EQ?.lista || []) n[eq] = k; a.equipo.forEach(e => e.n = n[e.eq] ?? e.n); } ajTmp = a; if (view === 'ajustes') render(); }); return '<p class="mut">Cargando tus ajustes…</p>'; }
+  if (!ajTmp) { (ajustes ? Promise.resolve(limpio(ajustes)) : ajustesBase()).then(async a => { await cargarEquipos(); if (!a.turnos) { if (dashMeta && !turnosXl) await cargarExcepcionesXl(); a.turnos = turnosBase(); } if (!a.equipo?.length) a.equipo = equipoBase(); else { const n = {}; for (const [eq, k] of EQ?.lista || []) n[eq] = k; a.equipo.forEach(e => e.n = n[e.eq] ?? e.n); } ajTmp = a; ajOrig = null; if (view === 'ajustes') render(); }); return '<p class="mut">Cargando tus ajustes…</p>'; }
   const a = ajTmp, inp = (k, t, mode, extra) => `<label class="rc"><span>${t}</span><input class="t" data-aj="${k}" inputmode="${mode || 'decimal'}" value="${esc(a[k] ?? '')}" ${extra || ''}></label>`;
   let h = `<button class="link" data-a="irDatos" style="padding-left:0">${ico('volver', 18)}Datos</button><h2 style="font-size:26px;margin:2px 0 6px">Metas y ajustes</h2>`;
   h += `<p class="small mut" style="margin:0 0 12px">${ajustes ? 'Estos ajustes viven en la app. Cámbialos cuando quieras.' : (dashMeta ? 'Partí con los valores que traía tu Excel. Al guardar, quedan en la app y desde ahí manda la app.' : 'Completa tus datos: con ellos la app calcula tus metas de comida.')}</p>`;
   if (ajMsg) h += `<div class="card note">${esc(ajMsg)}</div>`;
-  h += `<div class="card"><h3 style="font-size:20px">Tus datos</h3><label class="rc" style="margin-top:8px"><span>Nombre</span><input class="t" data-aj="nombre" value="${esc(a.nombre || '')}"></label>`
+  h += `<div class="card" id="ajDatos"><h3 style="font-size:20px">Tus datos</h3><label class="rc" style="margin-top:8px"><span>Nombre</span><input class="t" data-aj="nombre" value="${esc(a.nombre || '')}"></label>`
     + `<label class="f">Sexo</label><div class="chips">${['Hombre','Mujer'].map(s => `<button class="chip" data-a="ajSexo" data-v="${s}" aria-pressed="${a.sexo === s}">${s}</button>`).join('')}</div>`
     + `<div class="rg">${inp('altura', 'Altura (cm)')}<label class="rc" style="grid-column:span 2"><span>Fecha de nacimiento</span><input class="t" type="date" data-aj="nacimiento" value="${esc(a.nacimiento || '')}"></label></div>`
     + (listaPesajes().some(p => p.peso != null) ? `<p class="small mut" style="margin:8px 0 0">Tu peso se toma solo de tu último pesaje: <b>${f1(pesoActual())} kg</b>.</p>` : `<div class="rg">${inp('pesoInicial', 'Tu peso (kg)')}</div><p class="small mut" style="margin:6px 0 0">Cuando anotes un pesaje en Registros, la app usa ese.</p>`) + `</div>`;
-  h += `<div class="card"><h3 style="font-size:20px">Comida</h3><label class="f">Actividad del día a día</label><div class="chips">${FACTORES.map(([v, t]) => `<button class="chip small" data-a="ajAct" data-v="${v}" aria-pressed="${a.actividad === v}">${t} ×${String(v).replace('.', ',')}</button>`).join('')}</div>`
+  h += `<div class="card" id="ajComida"><h3 style="font-size:20px">Comida</h3><label class="f">Actividad del día a día</label><div class="chips">${FACTORES.map(([v, t]) => `<button class="chip small" data-a="ajAct" data-v="${v}" aria-pressed="${a.actividad === v}">${t} ×${String(v).replace('.', ',')}</button>`).join('')}</div>`
     + `<div class="rg">${inp('ajuste', 'Ajuste kcal/día', 'text')}${inp('protKg', 'Proteína g/kg')}${inp('grasaKg', 'Grasa g/kg')}${inp('carbKg', 'Carbos g/kg', null, 'placeholder="Lo que sobra"')}</div>`
     + `<p class="small mut" style="margin:6px 0 0">Ajuste: negativo para bajar (por ejemplo −300), positivo para subir. Carbos vacío: se lleva las calorías que sobran. Si lo llenas y dejas grasa vacía, la grasa se lleva lo que sobra.</p><div id="ajMetas"></div></div>`;
-  h += `<div class="card"><h3 style="font-size:20px">Agua, sueño y pasos</h3><div class="rg">${inp('agua', 'Agua (ml/día)', 'numeric')}${inp('sueno', 'Sueño (h)')}${inp('pasos', 'Pasos/día', 'numeric', 'placeholder="sin meta"')}</div></div>`;
-  h += `<div class="card"><h3 style="font-size:20px">Series por músculo a la semana</h3><p class="small mut" style="margin:4px 0 8px">Tu rango de series ponderadas. Marca “Con límite” en los músculos que quieres vigilar: esos se pintan azul, verde o rojo en el mapa.</p>`
+  h += `<div class="card" id="ajAgua"><h3 style="font-size:20px">Agua, sueño y pasos</h3><div class="rg">${inp('agua', 'Agua (ml/día)', 'numeric')}${inp('sueno', 'Sueño (h)')}${inp('pasos', 'Pasos/día', 'numeric', 'placeholder="sin meta"')}</div></div>`;
+  h += `<div class="card" id="ajSeries"><h3 style="font-size:20px">Series por músculo a la semana</h3><p class="small mut" style="margin:4px 0 8px">Tu rango de series ponderadas. Marca “Con límite” en los músculos que quieres vigilar: esos se pintan azul, verde o rojo en el mapa.</p>`
     + `<div class="row" style="margin-bottom:8px"><span class="small">A todos:</span><input class="t" id="ajTodosMin" inputmode="numeric" placeholder="mín." style="width:76px"><input class="t" id="ajTodosMax" inputmode="numeric" placeholder="máx." style="width:76px"><button class="btn alt" data-a="ajTodos" style="min-height:44px">Aplicar</button></div>`
     + `<div class="limT"><span></span><span class="small mut">Con límite</span><span class="small mut">Mín.</span><span class="small mut">Máx.</span></div>`
     + a.limites.map((l, i) => `<div class="limT"><b class="small">${esc(l.g)}</b><label class="ckT"><input type="checkbox" data-lim="con" data-i="${i}" ${l.con ? 'checked' : ''} aria-label="${esc(l.g)} con límite"></label><input class="t" data-lim="min" data-i="${i}" inputmode="numeric" value="${esc(l.min ?? '')}" aria-label="${esc(l.g)} mínimo"><input class="t" data-lim="max" data-i="${i}" inputmode="numeric" value="${esc(l.max ?? '')}" aria-label="${esc(l.g)} máximo"></div>`).join('') + `</div>`;
   if (a.equipo?.length) { const [g1, g2] = lugaresGym();
-    h += `<div class="card"><h3 style="font-size:20px">Equipo en cada gym</h3><p class="small mut" style="margin:4px 0 8px">Marca lo que hay en cada lugar. Al entrenar te aviso si un ejercicio usa algo que no hay donde estás, y al armar una rutina puedes ver solo los ejercicios que puedes hacer ahí.</p>`
+    h += `<div class="card" id="ajEquipo"><h3 style="font-size:20px">Equipo en cada gym</h3><p class="small mut" style="margin:4px 0 8px">Marca lo que hay en cada lugar. Al entrenar te aviso si un ejercicio usa algo que no hay donde estás, y al armar una rutina puedes ver solo los ejercicios que puedes hacer ahí.</p>`
       + `<div class="eqT"><span></span><span class="small mut">${esc(g1)}<br>(días de trabajo)</span><span class="small mut">${esc(g2)}<br>(días de descanso)</span></div>`
       + a.equipo.map((e, i) => `<div class="eqT"><span class="small"><b>${esc(e.eq)}</b>${e.n ? ` <span class="mut">${e.n} ej.</span>` : ''}</span><label class="ckT"><input type="checkbox" data-eq="trabajo" data-i="${i}" ${e.trabajo ? 'checked' : ''} aria-label="${esc(e.eq)} en ${esc(g1)}"></label><label class="ckT"><input type="checkbox" data-eq="casa" data-i="${i}" ${e.casa ? 'checked' : ''} aria-label="${esc(e.eq)} en ${esc(g2)}"></label></div>`).join('')
       + `<div class="row"><button class="link" data-a="ajEqTodo" data-v="trabajo">Todo en ${esc(g1)}</button><button class="link" data-a="ajEqTodo" data-v="casa">Todo en ${esc(g2)}</button></div></div>`; }
   h += cardTurnos(a);
-  h += `<div class="card"><h3 style="font-size:20px">Cálculos de fuerza y volumen</h3><label class="f">Fórmula del 1RM</label><div class="chips">${FORMULAS.map(([v, t]) => `<button class="chip small" data-a="ajRm" data-v="${v}" aria-pressed="${a.rmFormula === v}">${t}</button>`).join('')}</div>`
+  h += `<div class="card" id="ajFuerza"><h3 style="font-size:20px">Cálculos de fuerza y volumen</h3><label class="f">Fórmula del 1RM</label><div class="chips">${FORMULAS.map(([v, t]) => `<button class="chip small" data-a="ajRm" data-v="${v}" aria-pressed="${a.rmFormula === v}">${t}</button>`).join('')}</div>`
     + `<div class="rg">${inp('repsMin', 'Cuenta desde', 'numeric')}${inp('repsMax', 'Cuenta hasta', 'numeric')}${inp('rirMax', 'RIR máximo', 'numeric')}${inp('rmRepsMax', '1RM hasta', 'numeric')}</div>`
     + `<p class="small mut" style="margin:6px 0 0">Una serie suma al volumen si no es calentamiento, sus reps están entre “cuenta desde” y “cuenta hasta”, y su RIR no pasa del máximo. El 1RM se estima solo con series de hasta esas reps.</p></div>`;
-  h += `<div class="card"><h3 style="font-size:20px">Excel</h3><p class="small mut" style="margin:4px 0 8px">Solo si llevas tus datos también en el libro Registro Fitness: muestra la Bandeja para pasarle tus registros.</p><div class="chips"><button class="chip" data-a="ajExcelSi" data-v="1" aria-pressed="${usaExcel()}">Uso el Excel</button><button class="chip" data-a="ajExcelSi" data-v="0" aria-pressed="${!usaExcel()}">No lo uso</button></div></div>`;
   h += `<button class="btn big" data-a="ajGuardar">Guardar ajustes</button>${ajustes && dashMeta ? '<button class="link" data-a="ajExcel">Volver a los valores del Excel</button>' : ''}`;
   h += `<div id="enRegBox">${vReglas()}</div>` + vNube();
   setTimeout(pintarAjMetas, 0);
@@ -3324,7 +3423,13 @@ function cardTurnos(a){
   else h += `<p class="small mut" style="margin:10px 0 0">Pon el primer día y los días de trabajo para ver el calendario.</p>`;
   return h + '</div>';
 }
-let turMes = '', irTurnosCard = false;
+let turMes = '', ajIr = '', ajOrig = null;   // ajIr: tarjeta a la que se llega; ajOrig: cómo estaban los ajustes, para saber si falta guardar
+// antes de salir de Metas y ajustes: si hay cambios sin guardar, pregunta
+function salirAj(sigue){
+  leerAj();
+  if (view === 'ajustes' && ajTmp && ajOrig && JSON.stringify(ajTmp) !== ajOrig) preguntar('Cambiaste algo y no lo guardaste. ¿Salir igual?', 'Salir sin guardar', () => { ajTmp = null; sigue(); });
+  else sigue();
+}
 function leerAj(){
   if (!ajTmp || view !== 'ajustes') return;
   document.querySelectorAll('[data-tu]').forEach(x => { const k = x.dataset.tu; ajTmp.turnos[k] = k === 'inicio' ? x.value : num(x.value); });
@@ -3531,10 +3636,10 @@ async function accionAjustes(a, d){
     case 'ajTurAgregar': leerAj(); (ajTmp.turnos.excepciones ||= []).push({desde: hoy(), hasta: hoy(), tipo: 'Vacaciones', nota: ''}); { const y = scrollY; render(); scrollTo(0, y); } return true;
     case 'ajTurQuitar': leerAj(); ajTmp.turnos.excepciones.splice(+d.i, 1); { const y = scrollY; render(); scrollTo(0, y); } return true;
     case 'ajTurMes': leerAj(); turMes = d.v; { const y = scrollY; render(); scrollTo(0, y); } return true;
-    case 'irTurnos': ajMsg = ''; ajTmp = null; turMes = ''; view = 'ajustes'; irTurnosCard = true; render(); return true;
+    case 'irTurnos': ajMsg = ''; ajTmp = null; turMes = ''; view = 'ajustes'; ajIr = 'turnosCard'; render(); return true;
     case 'ajEqTodo': leerAj(); { const k = d.v, todo = ajTmp.equipo.every(e => e[k]); ajTmp.equipo.forEach(e => e[k] = !todo); } { const y = scrollY; render(); scrollTo(0, y); } return true;
-    case 'irAjustes': ajMsg = ''; ajTmp = null; view = 'ajustes'; render(); scrollTo(0, 0); return true;
-    case 'irDatos': leerAj(); ajTmp = null; view = 'rutinas'; render(); scrollTo(0, 0); return true;
+    case 'irAj': ajMsg = ''; ajTmp = null; turMes = ''; datY = scrollY; view = 'ajustes'; ajIr = d.v === 'ajDatos' ? '' : d.v; render(); scrollTo(0, 0); return true;
+    case 'irDatos': salirAj(() => { ajTmp = null; msg = ''; view = 'rutinas'; datDet = null; render(); scrollTo(0, datY); }); return true;
     case 'ajSexo': leerAj(); ajTmp.sexo = d.v; render(); return true;
     case 'ajAct': leerAj(); ajTmp.actividad = +d.v; render(); return true;
     case 'ajRm': leerAj(); ajTmp.rmFormula = d.v; render(); return true;
@@ -3548,7 +3653,7 @@ async function accionAjustes(a, d){
         if (e) { ajMsg = 'Revisa los turnos: ' + e; render(); scrollTo(0, 0); return true; } }
       if (mal) { ajMsg = 'Revisa ' + mal.g + ': el mínimo y el máximo tienen que estar, y el mínimo no puede pasar al máximo.'; render(); scrollTo(0, 0); return true; }
       try {
-        await guardarAjustes(limpio(ajTmp)); ajMsg = 'Ajustes guardados. Ya los usan Registros, el plan semanal y Progreso.';
+        await guardarAjustes(limpio(ajTmp)); ajOrig = null; ajMsg = 'Ajustes guardados. Ya los usan Registros, el plan semanal y Progreso.';
         if (LS.get('gymreg.onb')) { LS.set('gymreg.onb', null); ajMsg = ''; msg = 'Paso 2 de 2: arma tu semana.'; ajTmp = null; view = 'plan'; pTab = 'inicio'; render(); scrollTo(0, 0); return true; }
       }
       catch (e) { ajMsg = 'No se pudieron guardar: ' + (e?.message || e); }
@@ -3561,24 +3666,25 @@ document.addEventListener('input', ev => { if (view === 'ajustes' && ev.target.d
 
 // ---------- empezar de cero: eliges qué borrar (por defecto, solo los registros)
 const FORMAS_DIARIO = [['comida','Comidas'],['agua','Agua'],['supl','Suplementos'],['cardio','Cardio y pasos'],['sueno','Sueño'],['molestia','Molestias'],['medidas','Medidas'],['foto','Fotos de progreso']];
-let borrarSel = null, borrando = false;
+let borrarSel = null, borrando = false, borrarNube = false;   // borrarNube: borrar también en el servidor
 function opcionesBorrar(){
   const nd = f => [...diario.values()].filter(r => f === 'cardio' ? (r.forma === 'cardio' || r.forma === 'pasos') : r.forma === f).length;
   return [
     ['ses', 'Sesiones de entreno', true, sesiones.size + (sesiones.size === 1 ? ' guardada' : ' guardadas')],
     ['bas', 'Pesajes de la báscula', true, pesajes.size + (pesajes.size === 1 ? ' guardado' : ' guardados')],
     ...FORMAS_DIARIO.map(([f, t]) => ['d:' + f, t, true, nd(f) + (nd(f) === 1 ? ' guardado' : ' guardados')]),
-    ['dash', 'Historial que vino del Excel', false, dashMeta ? 'hasta el ' + dashMeta.generado + ', y las últimas marcas que sugiere Entrenar' : 'no cargado'],
+    ['dash', 'Historial que vino del Excel', false, dashMeta ? (dashMeta.generado ? 'hasta el ' + dashMeta.generado + ', y' : 'cargado, con') + ' las últimas marcas que sugiere Entrenar' : 'no cargado'],
     ['rut', 'Rutinas, planes y ciclos', false, rutinas().length + ' rutinas, ' + (planes?.planes?.length || 0) + ' planes, ' + (ciclos?.ciclos?.length || 0) + ' ciclos'],
-    ['aj', 'Metas y ajustes', false, ajustes ? 'vuelven a los del Excel' : 'usas los del Excel'],
-    ['base', 'Base de alimentos y reglas de cálculo', false, 'se vuelven a cargar desde Datos']
+    ['aj', 'Metas y ajustes', false, dashMeta ? (ajustes ? 'vuelven a los del Excel' : 'usas los del Excel') : ajustes ? 'tendrás que ponerlos de nuevo' : 'sin completar'],
+    ...(usaExcel() ? [['base', 'Base de alimentos y reglas de cálculo', false, 'se vuelven a cargar desde Datos → Excel']] : [])
   ];
 }
 function vBorrar(){
   const ops = opcionesBorrar();
   if (!borrarSel) borrarSel = Object.fromEntries(ops.map(o => [o[0], o[2]]));
-  let h = `<button class="link" data-a="irDatos" style="padding-left:0">${ico('volver', 18)}Datos</button><h2 style="font-size:26px;margin:2px 0 6px">Empezar de cero</h2>`;
-  h += `<p class="small mut" style="margin:0 0 10px">Marca lo que quieres borrar de este celular. Viene marcado solo lo que anotaste; tus rutinas, metas y bases se quedan. Lo que ya está en el Excel no se borra allá.</p>`;
+  const nube = LOCAL.nube.activa();
+  let h = cabDet('irDatos', 'Borrar datos');
+  h += `<p class="small mut" style="margin:6px 0 10px">Marca lo que quieres borrar de este celular. Viene marcado solo lo que anotaste; tus rutinas y metas se quedan.${usaExcel() ? ' Lo que ya está en el Excel no se borra allá.' : ''}</p>`;
   if (msg) h += `<div class="card note">${esc(msg)}</div>`;
   h += `<div class="card note" style="margin-top:0">Antes de borrar, guarda un respaldo por si acaso.<div class="row" style="margin-top:6px"><button class="btn alt" data-a="respaldarDesc">Descargar respaldo</button></div></div>`;
   h += `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:18px">Tus registros</h3><span><button class="link" data-a="bTodos" data-v="1">Todos</button><button class="link" data-a="bTodos" data-v="0">Ninguno</button></span></div>`;
@@ -3587,13 +3693,21 @@ function vBorrar(){
     h += `<label class="bor"><input type="checkbox" data-bor="${o[0]}" ${borrarSel[o[0]] ? 'checked' : ''}><span><b>${esc(o[1])}</b><span class="small mut">${esc(o[3])}</span></span></label>`;
   });
   h += `</div>`;
+  if (nube) h += `<div class="card"><h3 style="font-size:18px">¿Y en tu servidor?</h3><label class="bor"><input type="radio" name="bNube" value="0" ${borrarNube ? '' : 'checked'}><span><b>Borrar solo en este celular</b><span class="small mut">Se desconecta de tu servidor y allá queda todo. Para volver a conectarlo necesitas la dirección y la clave.</span></span></label><label class="bor"><input type="radio" name="bNube" value="1" ${borrarNube ? 'checked' : ''}><span><b>Borrar también en mi servidor</b><span class="small mut">Lo pierdes en los dos lados, y en otros aparatos conectados.</span></span></label></div>`;
   const n = ops.filter(o => borrarSel[o[0]]).length;
   h += `<button class="btn big" data-a="bBorrar" ${n && !borrando ? '' : 'disabled'}>${borrando ? 'Borrando…' : 'Borrar ' + n + ' grupo' + (n === 1 ? '' : 's')}</button>`;
   return h;
 }
 async function borrarDatos(sel){
   borrando = true; render();
-  const delCol = async (col, filtro) => { const q = await db.collection(col).get(); for (const d of q.docs) if (!filtro || filtro(d.data())) { if (d.data().foto) try { await ast.delete(d.data().foto); } catch (e) {} await db.doc(col + '/' + d.id).delete(); } };
+  const nube = LOCAL.nube.activa(), enServ = nube && borrarNube;
+  if (nube && !enServ) {
+    // solo este celular: sube lo que falte y se desconecta antes de borrar, para que el servidor no reciba los borrados
+    const e = await LOCAL.nube.sincronizar();
+    if (!e || e.error || e.pendientes) { borrando = false; msg = 'No borré nada: antes tengo que subir tus últimos cambios al servidor y no pude. Revisa tu internet e intenta otra vez.'; render(); scrollTo(0, 0); return; }
+    LOCAL.nube.desconectar(); cargarEntrenador();
+  }
+  const delCol = async (col, filtro) => { const van = (await db.collection(col).get()).docs.filter(d => !filtro || filtro(d.data())); for (const d of van) if (d.data().foto) try { await ast.delete(d.data().foto); } catch (e) {} await LOCAL.borrarVarios(van.map(d => col + '/' + d.id)); };
   const quitarPend = f => { for (const [k, v] of Object.entries(pend)) if (f(v)) delete pend[k]; LS.set('gymreg.pend', pend); };
   try {
     if (sel.ses) { await delCol('sesiones'); quitarPend(v => !v.tipo); draft = null; LS.set('gymreg.draft', null); ponerTimer(null); }
@@ -3607,23 +3721,23 @@ async function borrarDatos(sel){
     if (sel.base) { await delCol('alimentos'); alim = null; await db.doc('conf/motor').delete(); motorCalc = null; }
     datosVer++; DD = null; respListo = null;
     const n = Object.values(sel).filter(Boolean).length;
-    msg = `Listo: borré ${n} grupo${n === 1 ? '' : 's'} de este celular.`;
+    msg = `Listo: borré ${n} grupo${n === 1 ? '' : 's'} ${enServ ? 'de este celular y de tu servidor' : 'de este celular' + (nube ? ', que quedó desconectado de tu servidor' : '')}.`;
   } catch (e) { msg = 'No se pudo borrar todo: ' + (e?.message || e); }
   borrando = false; borrarSel = null; view = 'rutinas'; render(); scrollTo(0, 0);
 }
 function accionBorrar(a, d){
   switch (a) {
-    case 'irBorrar': msg = ''; borrarSel = null; view = 'borrar'; render(); scrollTo(0, 0); return true;
+    case 'irBorrar': msg = ''; borrarSel = null; borrarNube = false; datY = scrollY; view = 'borrar'; render(); scrollTo(0, 0); return true;
     case 'bTodos': for (const o of opcionesBorrar().slice(0, 10)) borrarSel[o[0]] = d.v === '1'; render(); return true;
     case 'bBorrar': {
       const ops = opcionesBorrar().filter(o => borrarSel[o[0]]);
-      preguntar('Se borran de este celular: ' + ops.map(o => o[1].toLowerCase()).join(', ') + '. No se puede deshacer (salvo con un respaldo).', 'Borrar', () => borrarDatos({...borrarSel}));
+      preguntar(`Se borran de este celular${LOCAL.nube.activa() && borrarNube ? ' y de tu servidor' : ''}: ` + ops.map(o => o[1].toLowerCase()).join(', ') + '. No se puede deshacer (salvo con un respaldo).', 'Borrar', () => borrarDatos({...borrarSel}));
       return true;
     }
   }
   return false;
 }
-document.addEventListener('change', ev => { if (view === 'borrar' && ev.target.dataset.bor) { borrarSel[ev.target.dataset.bor] = ev.target.checked; render(); } });
+document.addEventListener('change', ev => { if (view === 'borrar' && ev.target.dataset.bor) { borrarSel[ev.target.dataset.bor] = ev.target.checked; render(); } else if (view === 'borrar' && ev.target.name === 'bNube') { borrarNube = ev.target.value === '1'; render(); } });
 
 // ---------- editor del mapa muscular: retocas cada contorno arrastrando sus puntos
 let mapaApp = null, edM = null;   // mapaApp: {musc:[[grupo, nombre, d]]} guardado; edM: estado del editor
@@ -3708,7 +3822,7 @@ document.addEventListener('pointerup', ev => {
 async function accionMapaEd(a, d, i){
   switch (a) {
     case 'irMapaEd': msg = ''; edM = null; view = 'mapaEd'; render(); scrollTo(0, 0); return true;
-    case 'mEdSalir': if (edM?.cambios) { preguntar('¿Salir sin guardar los cambios del mapa?', 'Salir', () => { edM = null; view = 'rutinas'; render(); }); } else { edM = null; view = 'rutinas'; render(); } return true;
+    case 'mEdSalir': datDet = null; if (edM?.cambios) { preguntar('¿Salir sin guardar los cambios del mapa?', 'Salir', () => { edM = null; view = 'rutinas'; render(); }); } else { edM = null; view = 'rutinas'; render(); } return true;
     case 'mEdGrupo': { const k = edM.piezas.findIndex(x => x.g === d.v); edM.sel = k; edM.pt = null; render(); pintarMapaEd(true); return true; }
     case 'mEdPieza': edM.sel = i; edM.pt = null; render(); pintarMapaEd(true); return true;
     case 'mEdZoom': { const b = $('#mEdBox'), cx = b ? (b.scrollLeft + b.clientWidth / 2) / b.scrollWidth : .5, cy = b ? (b.scrollTop + b.clientHeight / 2) / b.scrollHeight : .5; edM.zoom = Math.max(1, Math.min(6, edM.zoom + +d.d)); render(); const n = $('#mEdBox'); if (n) { n.scrollLeft = cx * n.scrollWidth - n.clientWidth / 2; n.scrollTop = cy * n.scrollHeight - n.clientHeight / 2; } return true; }
@@ -3736,7 +3850,7 @@ function vBienvenida(){
   h += `<div class="card"><h3 style="font-size:20px">Para empezar</h3><ol class="small" style="margin:6px 0 0;padding-left:20px"><li>La app trae ejercicios con videos, una base de alimentos y tres rutinas de ejemplo.</li><li>Pones tu peso, altura y metas.</li><li>Eliges cuántos días entrenas y te dejamos la semana armada.</li></ol></div>`;
   if (bienv.error) h += `<div class="card note">${esc(bienv.error)}</div>`;
   h += `<button class="btn big" data-a="bvEmpezar" ${bienv.cargando ? 'disabled' : ''}>${bienv.cargando ? 'Preparando la app…' : 'Empezar'}</button>`;
-  h += `<button class="link" data-a="bvTengo" style="margin-top:6px">Ya tengo un respaldo o uso el Excel</button>`;
+  h += `<button class="link" data-a="bvTengo" style="margin-top:6px">Ya tengo un respaldo</button>`;
   return h;
 }
 async function empezarNuevo(){
@@ -3754,8 +3868,8 @@ async function empezarNuevo(){
   } catch (e) { bienv = {cargando: false, error: 'No se pudo preparar la app: ' + (e?.message || e) + '. Revisa tu internet e intenta otra vez.'}; render(); }
 }
 function pantallaActual(){
-  const n = {entrenar: draft ? 'Entrenar (sesión abierta)' : 'Entrenar', bandeja: 'Bandeja', progreso: 'Progreso · ' + (SECCIONES.find(s => s[0] === seccion)?.[1] || ''), diario: 'Registros' + (forma ? ' · ' + (FORMAS[forma]?.nom || forma) : ''),
-    importar: 'Recibir algo compartido', bascula: 'Registros · Báscula', rutinas: 'Datos', plan: 'Rutinas y plan' + (edR ? ' · editando rutina' : ''), ajustes: 'Metas y ajustes', borrar: 'Empezar de cero', mapaEd: 'Mapa muscular', entrenador: 'Entrenador', bienvenida: 'Bienvenida'};
+  const n = {entrenar: draft ? 'Entrenar (sesión abierta)' : 'Entrenar', bandeja: 'Datos · Excel', progreso: 'Progreso · ' + (SECCIONES.find(s => s[0] === seccion)?.[1] || ''), diario: 'Registros' + (forma ? ' · ' + (FORMAS[forma]?.nom || forma) : ''),
+    importar: 'Recibir algo compartido', bascula: 'Registros · Báscula', rutinas: 'Datos' + (datDet ? ' · ' + {respaldo: 'Respaldo', traer: 'Traer un respaldo', tema: 'Apariencia', aviso: 'Aviso de descanso'}[datDet] : ''), plan: 'Rutinas y plan' + (edR ? ' · editando rutina' : ''), ajustes: 'Metas y ajustes', borrar: 'Borrar datos', mapaEd: 'Mapa muscular', entrenador: 'Entrenador', bienvenida: 'Bienvenida'};
   return n[view] || view;
 }
 function abrirComentario(){
@@ -3904,7 +4018,7 @@ function textoOrigen(d){
   const n = d.nuevos || {};
   const app = [n.sesiones ? n.sesiones + ' sesión' + (n.sesiones === 1 ? '' : 'es') : '', n.pesajes ? n.pesajes + ' pesaje' + (n.pesajes === 1 ? '' : 's') : '', n.registros ? n.registros + ' registro' + (n.registros === 1 ? '' : 's') : ''].filter(Boolean).join(', ');
   if (!d.base) return app ? 'Lo anotado en la app: ' + app + '.' : 'Aún no hay registros.';
-  return 'Historial del Excel hasta el ' + fechaTxt(String(d.base).slice(0, 10)) + (app ? ' + ' + app + ' de la app.' : '. Aún no hay registros nuevos en la app.') + (motorCalc ? '' : ' Falta cargar motor_calculo.json en Datos para calcular volumen y 1RM.');
+  return 'Historial del Excel hasta el ' + fechaTxt(String(d.base).slice(0, 10)) + (app ? ' + ' + app + ' de la app.' : '. Aún no hay registros nuevos en la app.') + (motorCalc ? '' : ' Falta cargar motor_calculo.json en Datos → Excel para calcular volumen y 1RM.');
 }
 const SECCIONES = [['s-sem','Semana'],['s-vol','Volumen'],['s-fza','Fuerza'],['s-comp','Composición'],['s-rec','Recuperación'],['s-nut','Nutrición']];
 let seccion = LS.get('gymreg.seccion') || 's-sem'; if (seccion === 's-cpo') seccion = 's-comp'; // Cuerpo quedó dentro de Composición
@@ -3964,7 +4078,7 @@ function vProgreso(m){
     try {
       const [d, p] = await Promise.all([datosProgreso(), plantilla || fetch('dashboard.html', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error('falta la plantilla'); return r.text(); })]);
       plantilla = p;
-      if (!d) { $('#dashInfo').textContent = (usaExcel() ? 'Todavía no hay datos. Anota tu primera sesión, o carga tu historial del Excel en la pestaña Datos.' : 'Todavía no hay datos. Anota tu primera sesión y aquí verás tu progreso.'); return; }
+      if (!d) { $('#dashInfo').textContent = (usaExcel() ? 'Todavía no hay datos. Anota tu primera sesión, o carga tu historial en Datos → Excel.' : 'Todavía no hay datos. Anota tu primera sesión y aquí verás tu progreso.'); return; }
       const f = document.createElement('iframe');
       f.title = 'Progreso';
       f.setAttribute('scrolling', 'no');
@@ -4015,9 +4129,9 @@ document.addEventListener('click', async ev => {
   if (!b) return;
   if (b.dataset.a === 'fbDatos') { abrirComentario(); return; }
   if (b.dataset.a === 'bvEmpezar') { empezarNuevo(); return; }
-  if (b.dataset.a === 'bvTengo') { LS.set('gymreg.bienvenida', Date.now()); view = 'rutinas'; render(); scrollTo(0, 0); return; }
-  if (b.dataset.a === 'ajExcelSi') { leerAj(); LS.set('gymreg.excel', b.dataset.v === '1'); render(); return; }
-  if (b.parentElement?.id === 'nav') { leerRut(); msg = ''; basMsg = ''; dMsg = ''; cerrarReg(); entDet = null; entLug = entEjs = false; leerEditor(); view = b.dataset.v; render(); scrollTo(0,0); return; }
+  if (b.dataset.a === 'bvTengo') { trR = null; trMsg = ''; datDet = 'traer'; view = 'rutinas'; render(); scrollTo(0, 0); return; }
+  if (b.dataset.a === 'ajExcelSi') { LS.set('gymreg.excel', b.dataset.v === '1'); LS.set('gymreg.bienvenida', LS.get('gymreg.bienvenida') || Date.now()); render(); return; }
+  if (b.parentElement?.id === 'nav') { salirAj(() => { leerRut(); datDet = null; datY = 0; trR = null; trMsg = ''; msg = ''; basMsg = ''; dMsg = ''; cerrarReg(); entDet = null; entLug = entEjs = false; leerEditor(); view = b.dataset.v; render(); scrollTo(0,0); }); return; }
   const a = b.dataset.a, i = +b.dataset.i, d = b.dataset;
   const S = () => draft.ejercicios[sel[0]].series[sel[1]];
   if (accionHoy(a, d)) return;
@@ -4136,8 +4250,13 @@ document.addEventListener('click', async ev => {
     case 'avisoProbar': prepararSonido(); avisarDescanso(); break;
     case 'temaP': TEMA.poner({p: d.v}); dashFrame = null; render(); break;
     case 'temaM': TEMA.poner({m: d.v}); dashFrame = null; render(); break;
-    case 'irExcel': view = 'rutinas'; render(); scrollTo(0,0); break;
-    case 'irBandeja': msg = ''; view = 'bandeja'; render(); scrollTo(0,0); break;
+    case 'irExcel': msg = ''; view = esNuevo() ? 'bienvenida' : 'rutinas'; datDet = null; render(); scrollTo(0, datY); break;
+    case 'irBandeja': msg = ''; datY = datDet ? 0 : scrollY; datDet = null; banN = 20; view = 'bandeja'; render(); scrollTo(0,0); break;
+    case 'banMas': banN += 50; render(); break;
+    case 'datDet': if (!datDet) datY = scrollY; msg = ''; trR = null; trMsg = ''; datDet = d.v; render(); scrollTo(0,0); break;
+    case 'datVolver': if (trOcu) break; msg = ''; trR = null; trMsg = ''; datDet = null; if (esNuevo()) view = 'bienvenida'; render(); scrollTo(0, datY); break;
+    case 'trOtro': trR = null; trMsg = ''; render(); break;
+    case 'trTraer': traerRespaldo(); break;
     case 'sinTimer': ponerTimer(null); pie(); break;
   }
 });
@@ -4147,6 +4266,14 @@ function leerFin(){
   if ($('#fFecha')) { draft.fecha = g('#fFecha') || draft.fecha; draft.inicio = g('#fIni') || ''; const f = g('#fFin') || ''; if (f !== draft.fin) ponerFinAuto(''); draft.fin = f; }
   if ($('#fNota')) draft.nota = g('#fNota') || '';
 }
+document.addEventListener('change', async ev => {
+  const t = ev.target;
+  if (t.dataset?.tr && trR) { trR.sel[t.dataset.tr] = t.checked; render(); return; }
+  if (t.id !== 'fResp' || !t.files[0]) return;
+  const f = t.files[0]; trMsg = ''; trOcu = 'Leyendo el archivo…'; render();
+  let r = null; try { r = JSON.parse((await f.text()).replace(/^\uFEFF/, '')); } catch (e) {}
+  trOcu = ''; try { await abrirRespaldo(f.name, r); } catch (e) { trOcu = ''; trR = null; trMsg = 'No se pudo leer: ' + (e?.message || e); render(); }
+});
 document.addEventListener('change', ev => { if (ev.target.id === 'regFecha' && ev.target.value) { regDia = ev.target.value >= hoy() ? null : ev.target.value; dMsg = ''; render(); } });
 document.addEventListener('click', ev => { if (ev.target.id === 'regFecha') try { ev.target.showPicker(); } catch (e) {} });
 document.addEventListener('input', ev => {
@@ -4194,17 +4321,17 @@ async function conectar(){
   }, () => {});
   db.collection('diario').onSnapshot(q => {
     diario = new Map(q.docs.map(d => [d.id, d.data()])); datosVer++;
-    if (view === 'bandeja' || view === 'hoy' || (view === 'diario' && !forma)) render();
+    if (view === 'bandeja' || view === 'hoy' || (view === 'rutinas' && !trOcu) || (view === 'diario' && !forma)) render();
   }, () => {});
   db.collection('pesajes').onSnapshot(q => {
     pesajes = new Map(q.docs.map(d => [d.id, d.data()])); datosVer++;
-    if (view === 'bandeja' || view === 'hoy' || (view === 'diario' && !forma)) render();
+    if (view === 'bandeja' || view === 'hoy' || (view === 'rutinas' && !trOcu) || (view === 'diario' && !forma)) render();
   }, () => {});
   if (view === 'bascula' || view === 'diario') render();
   db.doc('dash/meta').get().then(x => { if (x.exists) { dashMeta = x.data(); if (view === 'rutinas' || view === 'hoy') render(); if (dashMeta.config?.['Primer día de un turno'] != null) cargarExcepcionesXl().then(() => { if (view === 'entrenar' && !draft) render(); }); else if (view === 'entrenar' && !draft) render(); } }).catch(() => {});
   db.doc('conf/motor').get().then(x => { if (x.exists && x.data()?.rel) { motorCalc = x.data(); if (view === 'rutinas') render(); } else asegurarMotor(); }).catch(() => {});
   db.doc('conf/mapa').get().then(x => { mapaApp = x.exists ? x.data() : null; if (MAPA?.base) MAPA.musc = mapaApp?.musc || MAPA.base; datosVer++; }).catch(() => {});
-  db.doc('conf/ajustes').get().then(x => { ajustes = x.exists ? x.data() : null; datosVer++; LIMS = null; if ((ajustes?.turnos && view === 'entrenar' && !draft) || view === 'hoy') render(); }).catch(() => {});
+  db.doc('conf/ajustes').get().then(x => { ajustes = x.exists ? x.data() : null; datosVer++; LIMS = null; if ((ajustes?.turnos && view === 'entrenar' && !draft) || view === 'hoy' || view === 'rutinas') render(); }).catch(() => {});
   cargarEquipos().then(() => { if (view === 'plan' || (view === 'entrenar' && !draft)) render(); });
   db.doc('conf/ciclos').get().then(x => { ciclos = x.exists ? x.data() : null; ciclosOk = true; datosVer++; if (view === 'plan' || view === 'hoy' || (view === 'entrenar' && !draft)) render(); }).catch(() => { ciclosOk = true; });
   db.doc('conf/planes').get().then(x => { planes = x.exists ? x.data() : null; planesOk = true; datosVer++; if (view === 'plan' || view === 'hoy' || (view === 'entrenar' && !draft)) render(); }).catch(() => { planesOk = true; });

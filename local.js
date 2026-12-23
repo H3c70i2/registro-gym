@@ -125,23 +125,34 @@
     for (const id of fk) { const b = await assets.blob(id); if (b) fotos.push([id, b.type, await aBase64(b)]); }
     return {app: 'registro-gym', formato: 1, creado: new Date().toISOString(), docs, fotos, extra: extra || {}};
   }
-  async function importar(r, {reemplazar} = {}){
+  // elegido: la persona escogió esto, así que en el servidor también manda; si no, gana lo que ya esté allá
+  async function importar(r, {elegido} = {}){
     if (!r || r.app !== 'registro-gym' || !Array.isArray(r.docs)) throw new Error('no es un respaldo de Registro gym');
-    if (reemplazar) { const ks = await tx('docs', 'readonly', s => req(s.getAllKeys())); await tx('docs', 'readwrite', s => { s.clear(); }); for (const k of ks) nube.marcar(k, true); }
-    let n = 0, f = 0;
-    await tx('docs', 'readwrite', s => { for (const [k, v] of r.docs) { if (typeof k === 'string' && k.includes('/')) { s.put(v, k); n++; } } });
+    const docs = r.docs.filter(([k]) => typeof k === 'string' && k.includes('/')), ks = docs.map(([k]) => k);
+    let f = 0;
+    await tx('docs', 'readwrite', s => { for (const [k, v] of docs) s.put(v, k); });
     for (const [id, type, b64] of r.fotos || []) {
       const bin = atob(b64), u = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
       await tx('fotos', 'readwrite', s => { s.put(new Blob([u], {type}), id); }); f++;
     }
-    for (const [k] of r.docs) if (typeof k === 'string' && k.includes('/')) nube.marcar(k, true);
-    nube.programar(1000);
-    const cols = new Set(r.docs.map(([k]) => String(k).slice(0, String(k).lastIndexOf('/'))));
-    for (const k of r.docs.map(([k]) => k)) for (const cb of oyDoc.get(k) || []) db.doc(k).get().then(cb);
-    for (const c of cols) if (oyCol.get(c)?.size) leerColeccion(c).then(x => { for (const cb of oyCol.get(c)) cb(snapCol(x)); });
-    return {docs: n, fotos: f};
+    nube.marcarVarios(ks, !elegido);
+    avisarVarios(ks);
+    return {docs: ks.length, fotos: f};
   }
+  // borra muchos de una vez: uno por uno, cada borrado vuelve a leer toda la colección
+  async function borrarVarios(ks){
+    if (!ks.length) return;
+    await tx('docs', 'readwrite', s => { for (const k of ks) s.delete(k); });
+    nube.marcarVarios(ks);
+    avisarVarios(ks);
+  }
+  function avisarVarios(ks){
+    for (const k of ks) for (const cb of oyDoc.get(k) || []) db.doc(k).get().then(cb).catch(() => {});
+    for (const c of new Set(ks.map(k => k.slice(0, k.lastIndexOf('/'))))) if (oyCol.get(c)?.size) leerColeccion(c).then(x => { for (const cb of oyCol.get(c)) cb(snapCol(x)); }).catch(() => {});
+  }
+  const claves = () => tx('docs', 'readonly', s => req(s.getAllKeys()));
+  const clavesFotos = () => tx('fotos', 'readonly', s => req(s.getAllKeys()));
 
   async function persistir(){
     try { if (navigator.storage?.persist && !(await navigator.storage.persisted())) return await navigator.storage.persist(); return !!(await navigator.storage?.persisted?.()); } catch (e) { return false; }
@@ -158,6 +169,12 @@
   const nube = {
     estado(){ const c = lsGet(NUBE); return c ? {url: c.url, ultima: c.ultima || null, error: c.error || null, pendientes: Object.keys(lsGet(NUBE_PEND) || {}).length, sincronizando: !!this._corre} : null; },
     activa(){ return !!lsGet(NUBE)?.url; },
+    marcarVarios(paths, viejo){
+      if (!this.activa() || !paths.length) return;
+      const p = lsGet(NUBE_PEND) || {}, t = viejo ? 1 : Date.now();
+      for (const k of paths) p[k] = t;
+      lsSet(NUBE_PEND, p); this.programar(1000);
+    },
     marcar(path, viejo){
       if (!this.activa() || typeof path !== 'string') return;
       const p = lsGet(NUBE_PEND) || {}; p[path] = viejo ? 1 : Date.now(); lsSet(NUBE_PEND, p);
@@ -207,7 +224,7 @@
           const c = lsGet(NUBE); if (c) { c.error = navigator.onLine === false ? 'Sin internet' : String(e?.message || e); lsSet(NUBE, c); }
         } finally {
           this._corre = null;
-          if (cambiados.size) { for (const p of cambiados) avisar(p); dispatchEvent(new CustomEvent('nube-cambios', {detail: [...cambiados]})); }
+          if (cambiados.size) { avisarVarios([...cambiados]); dispatchEvent(new CustomEvent('nube-cambios', {detail: [...cambiados]})); }
           dispatchEvent(new CustomEvent('nube-estado'));
           if (this._otra) { this._otra = false; this.programar(500); }
         }
@@ -261,7 +278,7 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') nube.programar(300); });
   if (nube.activa()) nube.programar(1500);
 
-  window.LOCAL = {db, assets, downloads, exportar, importar, persistir, hidratarFotos, nube};
+  window.LOCAL = {db, assets, downloads, exportar, importar, borrarVarios, claves, clavesFotos, persistir, hidratarFotos, nube};
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     // siempre revisa si hay una versión nueva de la app y, si la hay, recarga sola
     const habia = !!navigator.serviceWorker.controller;
