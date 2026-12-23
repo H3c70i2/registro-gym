@@ -107,6 +107,12 @@ button.tile::after{top:12px}
 #ejList .fila{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(76px,auto);gap:10px;align-items:center;border-bottom:1px solid var(--grid)}
 #ejList .fila .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:12.5px}
 #ejList .fila .n b{font-size:15px}
+.rec{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 4px 10px 0;border-bottom:1px solid var(--grid)}
+.rec b{font-weight:600}
+.rec>span:first-child b,.rec .n b{display:block}
+.rec .m{color:var(--ink-2);font-size:12.5px}
+.rec .n{flex:none;text-align:right;font-size:12.5px;font-variant-numeric:tabular-nums}
+.rec .n b{font-size:15px}
 .planEj{border-top:1px solid var(--grid);padding:10px 0}
 .planEj>div:first-child{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .planEj .st{flex:none}
@@ -570,7 +576,7 @@ app.innerHTML=
  '<section id="s-fza"><h3 class="stitle">Fuerza</h3><div class="grid">'+
    '<div class="card c12"><h2>Progreso por ejercicio</h2><div class="sub" id="ejListSub"></div><div class="scroll" id="ejList"></div></div>'+
    '<div class="card c7"><h2>Récords</h2><div class="sub" id="recSub"></div><div id="recList"></div></div>'+
-   '<div class="card c5"><h2>Récords por semana</h2><div class="sub">Cuántas veces superaste una marca. La semana elegida va en azul fuerte.</div><div class="chart" id="recChart"></div></div>'+
+   '<div class="card c5"><h2>Récords por semana</h2><div class="sub">Cuántas veces superaste una marca. La semana elegida va en color fuerte.</div><div class="chart" id="recChart"></div></div>'+
    '<div class="card c12"><h2>Tu nivel frente a los estándares</h2><div class="sub" id="stdSub"></div><div id="std"></div></div>'+
  '</div></section>'+
  '<section id="s-comp"><h3 class="stitle">Composición</h3>'+
@@ -938,9 +944,9 @@ function renderRec2(){
   var box=document.getElementById('recList');
   if(!lst.length){box.innerHTML='<div class="empty">Todavía no hay récords en este rango.</div>'}
   else{
-    var h='<table class="list"><thead><tr><th>Fecha</th><th>Ejercicio</th><th class="num">Nuevo</th><th class="num">Anterior</th><th class="num">Mejora</th></tr></thead><tbody>';
-    lst.slice(0,40).forEach(function(r){h+='<tr><td style="white-space:nowrap">'+esc(dm(r.d))+'</td><td><div style="font-weight:550">'+esc(r.ej)+'</div><div class="muted small">'+esc(r.tipo+(r.reps!=null?' · '+f0(r.reps)+' reps':''))+'</div></td><td class="num"><b>'+f1(r.v)+'</b> <span class="muted small">'+esc(r.u)+'</span></td><td class="num muted">'+f1(r.ant)+'</td><td class="num"><span class="up">▲ +'+f1((r.v/r.ant-1)*100)+' %</span></td></tr>'});
-    box.innerHTML='<div class="scroll" style="max-height:330px">'+h+'</tbody></table></div>';
+    box.innerHTML='<div class="scroll" style="max-height:330px">'+lst.slice(0,40).map(function(r){
+      return '<div class="rec"><span><b>'+esc(r.ej)+'</b><span class="m">'+esc(dm(r.d)+' · '+r.tipo+(r.reps!=null?' · '+f0(r.reps)+' reps':''))+'</span></span><span class="n"><b>'+f1(r.v)+' '+esc(r.u)+'</b><span class="up">▲ +'+f1((r.v/r.ant-1)*100)+' %</span> <span class="m">antes '+f1(r.ant)+'</span></span></div>';
+    }).join('')+'</div>';
   }
   var nW=Math.round((semIni()-desde())/6048e5)+1, pts=[];
   for(var i=0;i<nW;i++){var w0=addDays(desde(),7*i),w1=addDays(w0,6);pts.push({x:w0,y:lst.filter(function(r){return r.d>=w0&&r.d<=w1}).length})}
