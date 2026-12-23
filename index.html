@@ -716,6 +716,7 @@ function vHoy(){
     + `</div>`;
   // comida y agua
   const mac = (n, v, mt, col) => `<div><div class="hFila"><span>${n}</span><span>${n0(v)}${mt ? ' / ' + n0(mt) : ''} g</span></div>${barraHoy(v, mt || v || 1, col)}</div>`;
+  if (ajustesOk && !ajustes && !dashMeta && !LS.get('gymreg.sinMetas')) h += `<div class="card note"><b>Todavía no tienes metas de comida.</b> Son 6 preguntas y las calculamos.<div class="row" style="margin-top:6px"><button class="btn alt" data-a="ajPartir">Calcular mis metas</button></div></div>`;
   h += `<div class="hSec">Comida y agua</div><section class="card"><div class="hNut"><div><span class="small mut">Calorías</span><b class="hNum">${n0(nut.k)}${m.kcal ? ` <small>/ ${n0(m.kcal)}</small>` : ''}</b><span class="small">${m.kcal ? (m.kcal - nut.k >= 0 ? 'Te quedan ' + n0(m.kcal - nut.k) + ' kcal' : n0(nut.k - m.kcal) + ' kcal sobre la meta') : (D.de('comida').length ? D.de('comida').length + ' alimentos' : 'Sin comidas')}</span></div>`
     + `<div class="hMac">${mac('Proteína', nut.p, m.p)}${mac('Carbos', nut.c, m.c, 'var(--info,#f2c48d)')}${mac('Grasa', nut.g, m.g, 'var(--mut)')}</div></div>`
     + `<div class="hLinea"></div><div class="hFila" style="font-size:15px"><span>${icoHoy(ICO.agua, '#5aaeea')} <b>${n0(agua)}</b> <span class="mut">/ ${n0(m.agua || 2000)} ml de agua</span></span></div>${barraHoy(agua, m.agua || 2000, '#5aaeea')}`
@@ -3302,6 +3303,7 @@ function pintarIndic(){
 }
 
 // ---------- metas y ajustes (viven en la app; parten de los valores que traía el Excel)
+let ajustesOk = false;   // ya se leyeron los ajustes guardados
 let ajustes = null, ajMsg = '', ajTmp = null;
 const GRUPOS_STD = ['Bíceps','Tríceps','Antebrazos','Hombros','Pecho','Dorsales','Trapecios','Zona lumbar','Cuello','Abdominales','Oblicuos','Glúteos','Cuádriceps','Isquiotibiales','Aductores','Pantorrillas','Tibial','Pies'];
 const FACTORES = [[1.2,'Casi nada','Pasas sentado casi todo el día y no entrenas.'],[1.375,'Poco','Entrenas suave 1 a 3 días a la semana.'],[1.55,'Medio','Entrenas 3 a 5 días a la semana.'],[1.725,'Harto','Entrenas fuerte 6 o 7 días a la semana.'],[1.9,'Mucho','Trabajo físico pesado y además entrenas casi todos los días.']];
@@ -3371,21 +3373,32 @@ async function guardarAjustes(a){
 
 // Metas y ajustes: un tema por pantalla. ajSec dice cuál está abierto; todos comparten el mismo borrador (ajTmp).
 let ajSec = 'ajDatos', ajDe = null, ajAb = false, ajLim = null, ajGym = 'trabajo';   // ajDe: pantalla a la que se vuelve; ajLim: músculo abierto; ajGym: gym elegido en Equipo
-const AJ_SEC = {ajDatos: 'Tus datos', ajComida: 'Metas de comida', ajAgua: 'Agua, sueño y pasos', ajSeries: 'Series por músculo', ajEquipo: 'Equipo en cada gym', turnosCard: 'Turnos', ajFuerza: 'Cálculos de fuerza', nubeCard: 'Mi servidor', enRegBox: 'Personalizar entrenador', inicio: 'Tus datos y metas'};
+const AJ_SEC = {ajDatos: 'Tus datos', ajComida: 'Metas de comida', ajAgua: 'Agua, sueño y pasos', ajSeries: 'Series por músculo', ajEquipo: 'Equipo en cada gym', turnosCard: 'Turnos', ajFuerza: 'Cálculos de fuerza', nubeCard: 'Mi servidor', enRegBox: 'Personalizar entrenador', inicio: 'Cuéntanos de ti'};
 const ajInp = (k, t, mode, extra) => `<label class="rc"><span>${t}</span><input class="t" data-aj="${k}" inputmode="${mode || 'decimal'}" value="${esc(String(ajTmp[k] ?? '').replace('.', ','))}" ${extra || ''}></label>`;
 function vAjustes(){
-  let h = ajSec === 'inicio' ? `<h2 style="font-size:26px">${AJ_SEC.inicio}</h2>` : cabDet('irDatos', AJ_SEC[ajSec]);
+  let h = ajSec !== 'inicio' ? cabDet('irDatos', AJ_SEC[ajSec]) : LS.get('gymreg.onb') ? `<div class="small mut" style="margin-top:4px">Paso 1 de 2</div><h2 style="font-size:26px;margin:2px 0 0">${AJ_SEC.inicio}</h2>` : cabDet('irDatos', AJ_SEC.inicio);
   if (ajSec === 'nubeCard') return h + (vNube() || '<p class="mut">No hay un servidor conectado.</p>');
   if (ajSec === 'enRegBox') return h + `<div id="enRegBox">${vReglas() || '<p class="mut">Tu servidor todavía no trae esta opción.</p>'}</div>`;
-  if (!ajTmp) { (ajustes ? Promise.resolve(limpio(ajustes)) : ajustesBase()).then(async a => { await cargarEquipos(); if (!a.turnos) { if (dashMeta && !turnosXl) await cargarExcepcionesXl(); a.turnos = turnosBase(); } if (!a.equipo?.length) a.equipo = equipoBase(); else { const n = {}; for (const [eq, k] of EQ?.lista || []) n[eq] = k; a.equipo.forEach(e => e.n = n[e.eq] ?? e.n); } ajTmp = a; ajOrig = null; if (view === 'ajustes') render(); }); return h + '<p class="mut">Cargando…</p>'; }
+  if (!ajTmp) { (ajustes ? Promise.resolve(limpio(ajustes)) : ajustesBase()).then(async a => { await cargarEquipos(); if (!a.turnos) { if (dashMeta && !turnosXl) await cargarExcepcionesXl(); a.turnos = turnosBase(); } if (!a.equipo?.length) a.equipo = equipoBase(); else { const n = {}; for (const [eq, k] of EQ?.lista || []) n[eq] = k; a.equipo.forEach(e => e.n = n[e.eq] ?? e.n); } if (ajSec === 'inicio' && !ajustes) Object.assign(a, {sexo: null, actividad: null, ajuste: null}); ajTmp = a; ajOrig = null; if (view === 'ajustes') render(); }); return h + '<p class="mut">Cargando…</p>'; }
   const a = ajTmp;
   if (ajMsg) h += `<div class="card note" role="alert">${esc(ajMsg)}</div>`;
-  h += {ajDatos: ajDatos, ajComida: ajComida, ajAgua: ajAgua, ajSeries: ajSeries, ajEquipo: ajEquipo, turnosCard: cardTurnos, ajFuerza: ajFuerza, inicio: a => ajDatos(a) + ajComida(a)}[ajSec](a);
-  h += `<button class="btn big guardaF" data-a="ajGuardar">Guardar</button>`;
+  h += {ajDatos: ajDatos, ajComida: ajComida, ajAgua: ajAgua, ajSeries: ajSeries, ajEquipo: ajEquipo, turnosCard: cardTurnos, ajFuerza: ajFuerza, inicio: ajPartida}[ajSec](a);
+  h += `<button class="btn big guardaF" data-a="ajGuardar">${ajSec === 'inicio' && LS.get('gymreg.onb') ? 'Seguir' : 'Guardar'}</button>`;
+  if (ajSec === 'inicio') h += `<button class="link" data-a="ajDespues" style="margin-top:6px">Lo hago después</button>`;
   setTimeout(pintarAjMetas, 0);
   return h;
 }
 const ajIntro = t => `<p class="small mut" style="margin:6px 0 12px">${t}</p>`;
+// partida de alguien nuevo: solo las 6 preguntas que hacen falta para calcular sus metas
+function ajPartida(a){
+  return ajIntro('Con esto calculamos cuánto comer. Lo puedes cambiar después en Datos.')
+    + `<div class="card"><label class="f" style="margin-top:0">Sexo</label><div class="chips">${['Hombre','Mujer'].map(x => `<button class="chip" data-a="ajSexo" data-v="${x}" aria-pressed="${a.sexo === x}">${x}</button>`).join('')}</div>`
+    + `<div class="rg" style="grid-template-columns:repeat(2,minmax(0,1fr))">${ajInp('pesoInicial', 'Peso (kg)')}${ajInp('altura', 'Altura (cm)')}<label class="rc" style="grid-column:span 2"><span>Fecha de nacimiento</span><input class="t" type="date" data-aj="nacimiento" value="${esc(a.nacimiento || '')}"></label></div>`
+    + ajElegir(a) + `</div><div id="ajMetas"></div>`;
+}
+// lo que falta para poder calcular las metas
+const ajFalta = a => [[a.sexo, 'sexo'], [pesoDe(a) >= 25 && pesoDe(a) <= 350, 'peso'], [a.altura >= 100 && a.altura <= 250, 'altura'], [a.nacimiento && a.nacimiento > '1900' && a.nacimiento < hoy(), 'fecha de nacimiento'], [a.ajuste != null, 'qué buscas'], [a.actividad, 'cuánto te mueves']].filter(x => !x[0]).map(x => x[1]);
+const pesoDe = a => listaPesajes().find(p => p.peso != null)?.peso ?? a.pesoInicial ?? null;
 function ajDatos(a){
   const conPeso = listaPesajes().some(p => p.peso != null);
   return ajIntro('Con esto la app calcula tus metas de comida.') + `<div class="card"><label class="f" style="margin-top:0">Sexo</label><div class="chips">${['Hombre','Mujer'].map(x => `<button class="chip" data-a="ajSexo" data-v="${x}" aria-pressed="${a.sexo === x}">${x}</button>`).join('')}</div>`
@@ -3393,16 +3406,20 @@ function ajDatos(a){
     + (conPeso ? `<p class="small mut" style="margin:10px 0 0">Tu peso sale de tu último pesaje: <b>${f1(pesoActual())} kg</b>.</p>` : `<div class="rg">${ajInp('pesoInicial', 'Tu peso (kg)')}</div><p class="small mut" style="margin:6px 0 0">Cuando anotes un pesaje en Registros, la app usa ese.</p>`)
     + `<label class="rc" style="margin-top:12px"><span>Nombre (opcional)</span><input class="t" data-aj="nombre" value="${esc(a.nombre || '')}"></label></div>`;
 }
-function ajComida(a){
-  const act = FACTORES.find(x => x[0] === a.actividad), sg = Math.sign(a.ajuste || 0), abre = ajAb;
-  return (ajSec === 'inicio' ? '' : ajIntro('Se calculan con tu peso, altura, edad y actividad.')) + `<div id="ajMetas"></div>`
-    + `<div class="card"><label class="f" style="margin-top:0">¿Qué buscas?</label><div class="chips">${OBJETIVOS.map(([v, t]) => `<button class="chip" data-a="ajObj" data-v="${v}" aria-pressed="${Math.sign(v) === sg}">${t}</button>`).join('')}</div>`
+// qué busca y cuánto se mueve: lo comparten Metas de comida y la partida
+function ajElegir(a){
+  const act = FACTORES.find(x => x[0] === a.actividad), sg = a.ajuste == null ? null : Math.sign(a.ajuste);
+  return `<label class="f">¿Qué buscas?</label><div class="chips">${OBJETIVOS.map(([v, t]) => `<button class="chip" data-a="ajObj" data-v="${v}" aria-pressed="${Math.sign(v) === sg}">${t}</button>`).join('')}</div>`
     + `<p class="small mut" id="ajObjT" style="margin:6px 0 0">${ajObjTxt(a)}</p>`
-    + `<label class="f">¿Cuánto te mueves, contando tus entrenos?</label><div class="chips">${FACTORES.map(([v, t]) => `<button class="chip" data-a="ajAct" data-v="${v}" aria-pressed="${a.actividad === v}">${t}</button>`).join('')}</div><p class="small mut" style="margin:6px 0 0">${act ? act[2] : 'Usas un factor propio: ×' + String(a.actividad ?? '').replace('.', ',')}</p></div>`
+    + `<label class="f">¿Cuánto te mueves, contando tus entrenos?</label><div class="chips">${FACTORES.map(([v, t]) => `<button class="chip" data-a="ajAct" data-v="${v}" aria-pressed="${a.actividad === v}">${t}</button>`).join('')}</div><p class="small mut" style="margin:6px 0 0">${act ? act[2] : a.actividad == null ? '' : 'Usas un factor propio: ×' + String(a.actividad).replace('.', ',')}</p>`;
+}
+function ajComida(a){
+  const abre = ajAb;
+  return ajIntro('Se calculan con tu peso, altura, edad y actividad.') + `<div id="ajMetas"></div><div class="card">${ajElegir(a)}</div>`
     + `<div class="card exL"><button data-a="ajAb" aria-expanded="${abre}"><span class="n"><b>Ajustar a mano</b><span class="small mut">Calorías, y gramos de proteína, grasa y carbohidratos por kilo</span></span><span class="mut" aria-hidden="true">${abre ? '▴' : '▾'}</span></button>`
     + (abre ? `<div style="padding:4px 0 14px"><div class="rg" style="grid-template-columns:repeat(2,minmax(0,1fr))">${ajInp('ajuste', 'Sumar o restar kcal al día', 'text')}${ajInp('protKg', 'Proteína (g por kilo)')}${ajInp('grasaKg', 'Grasa (g por kilo)')}${ajInp('carbKg', 'Carbohidratos (g por kilo)', null, 'placeholder="lo que sobra"')}</div><p class="small mut" style="margin:8px 0 0">Para restar calorías usa un número negativo, como −300. Si dejas los carbohidratos vacíos, se llevan las calorías que sobran.</p></div>` : '') + `</div>`;
 }
-const ajObjTxt = a => a.ajuste ? `${a.ajuste > 0 ? 'Sumas' : 'Restas'} ${n0(Math.abs(a.ajuste))} kcal al día a lo que gastas.` : 'Comes lo mismo que gastas.';
+const ajObjTxt = a => a.ajuste == null && ajSec === 'inicio' ? '' : a.ajuste ? `${a.ajuste > 0 ? 'Sumas' : 'Restas'} ${n0(Math.abs(a.ajuste))} kcal al día a lo que gastas.` : 'Comes lo mismo que gastas.';
 const ajAgua = () => ajIntro('Son las metas que ves en Hoy y en Registros.') + `<div class="card">${ajInp('agua', 'Agua (ml al día)', 'numeric')}<div style="height:12px"></div>${ajInp('sueno', 'Sueño (horas por noche)')}<div style="height:12px"></div>${ajInp('pasos', 'Pasos al día', 'numeric', 'placeholder="sin meta"')}</div>`;
 function ajSeries(a){
   const fila = ([l, i]) => { const ab = ajLim === i; return `<button data-a="ajLim" data-i="${i}" aria-expanded="${ab}"><span class="n"><b>${esc(l.g)}</b><span class="small mut">${l.con ? `${esc(l.min ?? '?')} a ${esc(l.max ?? '?')} series` : 'Sin rango'}</span></span><span class="mut" aria-hidden="true">${ab ? '▴' : '▾'}</span></button>`
@@ -3444,6 +3461,7 @@ function cardTurnos(a){
   return h + '</div>';
 }
 let turMes = '', ajOrig = null;   // ajOrig: cómo estaban los ajustes, para saber si falta guardar
+function pasoSemana(){ LS.set('gymreg.onb', null); ajMsg = ''; msg = 'Paso 2 de 2: arma tu semana.'; ajTmp = null; view = 'plan'; pTab = 'inicio'; render(); scrollTo(0, 0); }
 function volverAj(){ ajTmp = null; msg = ''; view = ajDe && ajDe !== 'ajustes' ? ajDe : 'rutinas'; ajDe = null; if (view === 'rutinas') datDet = null; render(); scrollTo(0, view === 'rutinas' ? datY : 0); }
 // antes de salir de Metas y ajustes: si hay cambios sin guardar, pregunta
 function salirAj(sigue){
@@ -3462,7 +3480,8 @@ function pintarAjMetas(){
   const el = $('#ajMetas'); if (!el || !ajTmp) return;
   const pp = listaPesajes().find(p => p.peso != null)?.peso;
   const m = calcMetas(ajTmp, pp ?? ajTmp.pesoInicial ?? pesoActual());
-  el.innerHTML = m.kcal == null ? ajSec === 'inicio' ? '<p class="small mut">Completa tus datos y aquí verás tus metas.</p>' : '<div class="card note">Faltan tu peso, altura o fecha de nacimiento para calcular tus metas.<br><button class="link" style="padding-left:0" data-a="irAj" data-v="ajDatos">Completar tus datos</button></div>'
+  if (ajSec === 'inicio') { const ok = !ajFalta(ajTmp).length; el.innerHTML = ok ? `<div class="card" role="status"><b>Tu meta: ${n0(m.kcal)} kcal y ${n0(m.p)} g de proteína al día</b><p class="small mut" style="margin:4px 0 0">Es un punto de partida: ajústala según cómo cambie tu peso.</p></div>` : ''; return; }
+  el.innerHTML = m.kcal == null ? '<div class="card note">Faltan tu peso, altura o fecha de nacimiento para calcular tus metas.<br><button class="link" style="padding-left:0" data-a="irAj" data-v="ajDatos">Completar tus datos</button></div>'
     : `<div class="sum" style="margin:0 0 6px;grid-template-columns:repeat(2,minmax(0,1fr))">${[[n0(m.kcal), 'kcal al día'], [n0(m.p) + ' g', 'proteína'], [n0(m.c) + ' g', 'carbohidratos'], [n0(m.g) + ' g', 'grasa']].map(([v, t]) => `<div><span class="num" style="display:block">${v}</span><span class="mut small">${t}</span></div>`).join('')}</div><p class="small mut" style="margin:0 0 14px">Tu cuerpo gasta ${n0(m.basal)} kcal en reposo × ${String(ajTmp.actividad).replace('.', ',')} ${ajTmp.ajuste ? (ajTmp.ajuste > 0 ? '+ ' : '− ') + n0(Math.abs(ajTmp.ajuste)) : ''} · con ${f1(m.peso)} kg y ${m.edad} años. ${m.resto === 'c' ? 'Los carbohidratos son lo que queda de calorías.' : m.resto === 'g' ? 'La grasa es lo que queda de calorías.' : (() => { const t = 4 * (m.p || 0) + 4 * (m.c || 0) + 9 * (m.g || 0), d = t - m.kcal; return 'Con los tres macros fijos suman ' + n0(t) + ' kcal' + (Math.abs(d) >= 1 ? ' (' + (d > 0 ? '+' : '−') + n0(Math.abs(d)) + ' vs. tu meta)' : '') + '.'; })()}</p>`;
 }
 // ---------- entrenador dentro de la app (opcional): chat y fotos con Gemini, por medio del servidor propio.
@@ -3661,17 +3680,20 @@ async function accionAjustes(a, d){
     case 'ajEq': { const e = ajTmp.equipo[+d.i]; e[ajGym] = !e[ajGym]; const y = scrollY; render(); scrollTo(0, y); return true; }
     case 'ajAb': leerAj(); ajAb = !ajAb; render(); return true;
     case 'ajLim': { leerAj(); ajLim = ajLim === +d.i ? null : +d.i; const y = scrollY; render(); scrollTo(0, y); return true; }
-    case 'ajObj': leerAj(); if (Math.sign(ajTmp.ajuste || 0) !== Math.sign(+d.v)) ajTmp.ajuste = +d.v; render(); return true;
+    case 'ajObj': leerAj(); if (ajTmp.ajuste == null || Math.sign(ajTmp.ajuste) !== Math.sign(+d.v)) ajTmp.ajuste = +d.v; { const y = scrollY; render(); scrollTo(0, y); } return true;
+    case 'ajDespues': if (LS.get('gymreg.onb')) pasoSemana(); else { LS.set('gymreg.sinMetas', 1); volverAj(); } return true;
+    case 'ajPartir': salirAj(() => { ajDe = view; ajMsg = ''; ajTmp = null; ajSec = 'inicio'; view = 'ajustes'; render(); scrollTo(0, 0); }); return true;
     case 'ajEqTodo': leerAj(); { const k = d.v, todo = ajTmp.equipo.every(e => e[k]); ajTmp.equipo.forEach(e => e[k] = !todo); } { const y = scrollY; render(); scrollTo(0, y); } return true;
     case 'irAj': salirAj(() => { if (view === 'rutinas') datY = scrollY; if (view !== 'ajustes') ajDe = view; ajMsg = ''; ajTmp = null; turMes = ''; ajAb = false; ajLim = null; ajSec = d.v; view = 'ajustes'; render(); scrollTo(0, 0); }); return true;
     case 'irDatos': salirAj(volverAj); return true;
-    case 'ajSexo': leerAj(); ajTmp.sexo = d.v; render(); return true;
-    case 'ajAct': leerAj(); ajTmp.actividad = +d.v; render(); return true;
+    case 'ajSexo': leerAj(); ajTmp.sexo = d.v; { const y = scrollY; render(); scrollTo(0, y); } return true;
+    case 'ajAct': leerAj(); ajTmp.actividad = +d.v; { const y = scrollY; render(); scrollTo(0, y); } return true;
     case 'ajRm': leerAj(); ajTmp.rmFormula = d.v; render(); return true;
     case 'ajTodos': { leerAj(); const mn = num($('#ajTodosMin').value), mx = num($('#ajTodosMax').value); for (const l of ajTmp.limites) { if (mn != null) l.min = mn; if (mx != null) l.max = mx; } render(); return true; }
     case 'ajExcel': preguntar('¿Volver a los valores que traía el Excel? Se pierden los cambios que hiciste aquí.', 'Volver', async () => { await db.doc('conf/ajustes').delete(); ajustes = null; LIMS = null; datosVer++; ajTmp = null; msg = 'Volviste a las metas y ajustes del Excel.'; render(); scrollTo(0, 0); }); return true;
     case 'ajGuardar': {
       leerAj();
+      if (ajSec === 'inicio') { const f = ajFalta(ajTmp); if (f.length) { ajMsg = 'Revisa: ' + (f.length > 1 ? f.slice(0, -1).join(', ') + ' y ' + f[f.length - 1] : f[0]) + '.'; render(); scrollTo(0, 0); return true; } }
       const mal = ajTmp.limites.find(l => l.con && (l.min == null || l.max == null || l.min > l.max));
       const tu = ajTmp.turnos;
       if (tu?.usar) { const e = !tu.inicio ? 'falta el primer día de un turno.' : !(Number.isInteger(tu.trabajo) && tu.trabajo > 0) ? 'los días de trabajo tienen que ser un número entero mayor que 0.' : !(Number.isInteger(tu.descanso) && tu.descanso >= 0) ? 'los días de descanso tienen que ser un número entero.' : (tu.excepciones || []).some(x => !x.desde || !x.hasta || x.desde > x.hasta) ? 'en cada excepción, “desde” no puede ir después de “hasta”.' : '';
@@ -3679,7 +3701,8 @@ async function accionAjustes(a, d){
       if (mal) { ajSec = ajSec === 'inicio' ? ajSec : 'ajSeries'; ajLim = ajTmp.limites.indexOf(mal); ajMsg = 'Revisa ' + mal.g + ': el mínimo y el máximo tienen que estar, y el mínimo no puede pasar al máximo.'; render(); scrollTo(0, 0); return true; }
       try {
         await guardarAjustes(limpio(ajTmp)); ajOrig = null; ajMsg = '';
-        if (LS.get('gymreg.onb')) { LS.set('gymreg.onb', null); ajMsg = ''; msg = 'Paso 2 de 2: arma tu semana.'; ajTmp = null; view = 'plan'; pTab = 'inicio'; render(); scrollTo(0, 0); return true; }
+        if (ajSec === 'inicio' && LS.get('gymreg.onb')) { pasoSemana(); return true; }
+        LS.set('gymreg.onb', null);
         volverAj(); msg = view === 'rutinas' ? 'Listo, guardado: ' + AJ_SEC[ajSec].toLowerCase() + '.' : ''; render(); scrollTo(0, 0); return true;
       }
       catch (e) { ajMsg = 'No se pudieron guardar: ' + (e?.message || e); }
@@ -3689,6 +3712,8 @@ async function accionAjustes(a, d){
   return false;
 }
 document.addEventListener('input', ev => { if (view === 'ajustes' && ev.target.dataset.aj) { leerAj(); pintarAjMetas(); if (ev.target.dataset.aj === 'ajuste') { $('#ajObjT').textContent = ajObjTxt(ajTmp); document.querySelectorAll('[data-a=ajObj]').forEach(b => b.setAttribute('aria-pressed', Math.sign(+b.dataset.v) === Math.sign(ajTmp.ajuste || 0))); } } });
+// altura escrita en metros (1,72): se pasa a centímetros
+document.addEventListener('change', ev => { if (view !== 'ajustes' || ev.target.dataset.aj !== 'altura') return; const v = num(ev.target.value.trim().replace(',', '.')); if (v > 1 && v < 2.5) { ev.target.value = Math.round(v * 100); leerAj(); pintarAjMetas(); } });
 document.addEventListener('change', ev => { if (view === 'ajustes' && ev.target.dataset.lim === 'con') { leerAj(); const y = scrollY; render(); scrollTo(0, y); } });
 
 // ---------- empezar de cero: eliges qué borrar (por defecto, solo los registros)
@@ -3874,7 +3899,7 @@ let bienv = {cargando: false, error: ''};
 const esNuevo = () => !conf && !dashMeta && !sesiones.size && !pesajes.size && !diario.size && !LS.get('gymreg.bienvenida');
 function vBienvenida(){
   let h = `<h2 style="font-size:30px;margin:8px 0 6px">¡Bienvenido!</h2><p>Aquí anotas tus entrenamientos, comidas, agua, sueño y medidas. Todo queda guardado en tu celular y la app te muestra cómo vas.</p>`;
-  h += `<div class="card"><h3 style="font-size:20px">Para empezar</h3><ol class="small" style="margin:6px 0 0;padding-left:20px"><li>La app trae ejercicios con videos, una base de alimentos y tres rutinas de ejemplo.</li><li>Pones tu peso, altura y metas.</li><li>Eliges cuántos días entrenas y te dejamos la semana armada.</li></ol></div>`;
+  h += `<div class="card"><h3 style="font-size:20px">Para empezar</h3><ol class="small" style="margin:6px 0 0;padding-left:20px"><li>La app trae ejercicios con videos, una base de alimentos y tres rutinas de ejemplo.</li><li>Respondes 6 preguntas y te calculamos cuánto comer.</li><li>Eliges cuántos días entrenas y te dejamos la semana armada.</li></ol></div>`;
   if (bienv.error) h += `<div class="card note">${esc(bienv.error)}</div>`;
   h += `<button class="btn big" data-a="bvEmpezar" ${bienv.cargando ? 'disabled' : ''}>${bienv.cargando ? 'Preparando la app…' : 'Empezar'}</button>`;
   h += `<button class="link" data-a="bvTengo" style="margin-top:6px">Ya tengo un respaldo</button>`;
@@ -3891,7 +3916,7 @@ async function empezarNuevo(){
     alim = null; LIMS = null; datosVer++;
     LS.set('gymreg.bienvenida', Date.now()); LS.set('gymreg.excel', false); LS.set('gymreg.onb', 1);
     bienv = {cargando: false, error: ''};
-    ajMsg = 'Paso 1 de 2: completa tus datos y tus metas, y aprieta Guardar.'; ajTmp = null; ajSec = 'inicio'; view = 'ajustes'; render(); scrollTo(0, 0);
+    ajMsg = ''; ajTmp = null; ajSec = 'inicio'; view = 'ajustes'; render(); scrollTo(0, 0);
   } catch (e) { bienv = {cargando: false, error: 'No se pudo preparar la app: ' + (e?.message || e) + '. Revisa tu internet e intenta otra vez.'}; render(); }
 }
 function pantallaActual(){
@@ -4358,7 +4383,7 @@ async function conectar(){
   db.doc('dash/meta').get().then(x => { if (x.exists) { dashMeta = x.data(); if (view === 'rutinas' || view === 'hoy') render(); if (dashMeta.config?.['Primer día de un turno'] != null) cargarExcepcionesXl().then(() => { if (view === 'entrenar' && !draft) render(); }); else if (view === 'entrenar' && !draft) render(); } }).catch(() => {});
   db.doc('conf/motor').get().then(x => { if (x.exists && x.data()?.rel) { motorCalc = x.data(); if (view === 'rutinas') render(); } else asegurarMotor(); }).catch(() => {});
   db.doc('conf/mapa').get().then(x => { mapaApp = x.exists ? x.data() : null; if (MAPA?.base) MAPA.musc = mapaApp?.musc || MAPA.base; datosVer++; }).catch(() => {});
-  db.doc('conf/ajustes').get().then(x => { ajustes = x.exists ? x.data() : null; datosVer++; LIMS = null; if ((ajustes?.turnos && view === 'entrenar' && !draft) || view === 'hoy' || view === 'rutinas') render(); }).catch(() => {});
+  db.doc('conf/ajustes').get().then(x => { ajustes = x.exists ? x.data() : null; ajustesOk = true; datosVer++; LIMS = null; if ((ajustes?.turnos && view === 'entrenar' && !draft) || view === 'hoy' || view === 'rutinas') render(); }).catch(() => {});
   cargarEquipos().then(() => { if (view === 'plan' || (view === 'entrenar' && !draft)) render(); });
   db.doc('conf/ciclos').get().then(x => { ciclos = x.exists ? x.data() : null; ciclosOk = true; datosVer++; if (view === 'plan' || view === 'hoy' || (view === 'entrenar' && !draft)) render(); }).catch(() => { ciclosOk = true; });
   db.doc('conf/planes').get().then(x => { planes = x.exists ? x.data() : null; planesOk = true; datosVer++; if (view === 'plan' || view === 'hoy' || (view === 'entrenar' && !draft)) render(); }).catch(() => { planesOk = true; });
