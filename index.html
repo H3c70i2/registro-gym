@@ -110,12 +110,23 @@ textarea.t{min-height:80px}
 .sum .num{font-size:30px}
 .ex h3{font-size:24px}
 .ex .plan{font-size:14px;color:var(--mut)}
-.ser{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;text-align:start;min-height:44px;padding:6px 4px;border-top:1px solid var(--line)}
-.ser b{width:34px;font-family:Sora;font-size:16px}
-.ser .v{flex:1}
-.ser .ck{color:var(--ok);font-weight:700}
-.ser.sel{background:var(--chip);border-radius:12px;border-top-color:transparent}
-.ed{background:var(--chip);border:2px solid var(--ink);border-radius:16px;padding:12px;margin:6px 0 8px}
+.sesC,.exC{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sesC h2{font-size:23px}.sesC span{flex:none}
+.exC h3{min-width:0}.exC .link{flex:none;min-width:48px;font-size:24px;line-height:1;margin:-8px -10px -8px 0}
+.exM{margin:6px 0 8px}
+.exP{display:flex;justify-content:space-between;align-items:center;gap:10px}.exP .vidT{flex:none;margin-left:auto;padding:0 0 0 8px}
+.falta,.ex .falta{color:color-mix(in srgb,#f59e0b 50%,var(--ink));font-weight:600}
+.serT{display:grid;gap:6px;margin:6px 0 10px}
+.ser{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:54px;padding:6px 2px;border:1px solid var(--line);border-radius:14px;background:var(--chip);color:var(--ink);font-size:12px;line-height:1.2;text-align:center}
+.ser b{font-family:Sora;font-size:14px}.ser small{font-size:11px;color:var(--mut)}
+.ser .ck{color:var(--ok)}
+.ser.sel{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+#ed{margin-top:8px}
+.rirC{margin:2px 0 12px}
+.exL{padding:4px 16px}
+.exL button{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:start}
+.exL button:first-child{border-top:0}
+.exL .n{flex:1;min-width:0}.exL .n b,.exL .n span{display:block}.exL .ok{color:var(--ok);font-weight:700}
 .st{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:8px;align-items:center;margin:6px 0}
 .st button{height:64px;border-radius:14px;border:0;background:var(--card);font-size:30px;font-weight:700}
 .st input{height:64px;text-align:center;font:700 30px Sora,sans-serif;border:2px solid var(--line);border-radius:14px;background:var(--bg);width:100%}
@@ -259,8 +270,9 @@ nav#nav{position:fixed;z-index:8;left:50%;transform:translateX(-50%);bottom:calc
  background:var(--navbg);border:1px solid var(--line);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);box-shadow:0 12px 30px rgba(0,0,0,.45)}
 nav#nav button{border:0;border-radius:999px;color:var(--mut);opacity:1;padding:0 2px;min-height:48px;font-size:13px;letter-spacing:-.01em}
 nav#nav button[aria-current=true]{background:var(--grad);color:var(--acctxt);box-shadow:var(--glow)}
-body:has(#foot:not([hidden])) nav#nav{bottom:calc(96px + env(safe-area-inset-bottom))}
-body:has(#foot:not([hidden])){padding-bottom:200px}
+/* anotando series, el menú se esconde: queda la barra del descanso y la flecha para salir */
+body:has(#foot:not([hidden])) nav#nav{display:none}
+body:has(#foot:not([hidden])){padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .card{border-radius:24px;padding:16px;border:1px solid var(--line);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 .rut{border:1px solid var(--line);border-left:1px solid var(--line)}
 .rut h2{font-size:24px}
@@ -287,7 +299,6 @@ select.t option{background:var(--dlgcard);color:var(--ink)}
 .sum div{border-radius:18px;background:var(--card);border:1px solid var(--line)}
 .st button{background:var(--chip);border:1px solid var(--line)}
 .st input{background:var(--field);border:1px solid var(--line)}
-.ed{background:var(--field);border:1px solid var(--red);border-radius:20px}
 .foot{background:var(--barbg);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
 .subnav{background:var(--barbg);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .badge{background:var(--chip)}.badge.env{background:var(--acc-soft);color:var(--acc)}.badge.des{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
@@ -443,7 +454,7 @@ function nuevoEjercicio(ej, p){
           series: Array.from({length:n}, (_, i) => nuevaSerie(ej, i+1, p, seg))};
 }
 function empezar(nombre){
-  msg = '';
+  msg = ''; exMenu = verTipo = false;
   const r = rutinas().find(x => x.nombre === nombre), sc = semanaCiclo(), aj = sc?.w?.aj && sc.w.aj !== 'normal' ? sc.w.aj : null;
   draft = {id: uid(), fecha: hoy(), rutina: r ? r.nombre : '', lugar, inicio: hora(), fin:'',
            esfuerzo:null, energia:null, fatiga:null, nota:'', estado:'borrador', creada: Date.now(),
@@ -770,39 +781,47 @@ function txtSerie(s, modo){
   if (s.tipo && s.tipo !== 'Efectiva') p.push(s.tipo);
   return p.join(' · ') || '—';
 }
+// Sesión abierta: un solo ejercicio desplegado (el de sel) y los demás en una lista con su avance.
+let exMenu = false, verTipo = false;   // menú ⋯ del ejercicio y tipos de serie: cerrados hasta que se tocan
+const TIPO_CORTO = {Calentamiento: 'Calent.', Dropset: 'Dropset', 'Al fallo': 'Al fallo'};
+const corto = (s, modo) => { const n = modo === 'seg' ? s.seg : s.reps; return [s.peso != null ? fmt(s.peso) : '', n != null ? (modo === 'seg' ? n + '\u00a0s' : '×\u00a0' + n) : ''].filter(Boolean).join(' ') || '—'; };
+const abrirEj = i => { const j = draft.ejercicios[i].series.findIndex(x => !x.hecha); sel = [i, j < 0 ? draft.ejercicios[i].series.length - 1 : j]; exMenu = verTipo = false; };
 function vSesion(){
-  const r = resumen();
-  let h = `<div class="row" style="justify-content:space-between"><div><h2 style="font-size:25px">${esc(draft.rutina || 'Sesión libre')}</h2><div class="mut small">${fechaTxt(draft.fecha)} · desde las ${esc(draft.inicio)}${draft.lugar ? ' · ' + esc(draft.lugar) : ''}${draft.ajuste ? ' · semana: ' + esc(draft.ajuste) : ''}</div></div></div>`;
-  h += `<div class="sum" style="margin-top:12px"><div><div class="num" id="sN">${r.n}/${r.tot}</div><div class="mut small">series</div></div><div><div class="num" id="sT">${Math.round(r.ton)}</div><div class="mut small">kg de tonelaje</div></div><div><div class="num">${draft.ejercicios.length}</div><div class="mut small">ejercicios</div></div></div>`;
-  draft.ejercicios.forEach((e, i) => {
-    const u = ultimaVez(e.ej, 1);
-    h += `<section class="card ex"><h3>${esc(e.ej)}</h3>`;
-    { const fe = faltaEquipo(e.ej, gymDe(draft.lugar)); if (fe) h += `<div class="plan" style="color:#b45309;font-weight:600">⚠ En ${esc(draft.lugar)} no marcaste ${esc(fe)}. Si no lo tienes, cámbialo por otro ejercicio.</div>`; }
-    if (e.plan) h += `<div class="plan">Plan: ${esc(e.plan)}${e.desc ? ' · descanso ' + esc(e.desc) + ' s' : ''}</div>`;
-    const vu = videoDe(e.ej);
-    if (vu) h += `<div class="plan"><a href="${esc(vu)}" target="_blank" rel="noopener" class="vidT">▶ Ver video de la técnica</a></div>`;
-    if (u) h += `<div class="plan">Última vez (${fechaTxt(u.fecha)}): ${esc(txtSerie(u, e.modo))}</div>`;
-    e.series.forEach((s, j) => {
-      const on = sel && sel[0] === i && sel[1] === j;
-      h += `<button class="ser${on ? ' sel' : ''}" data-a="sel" data-i="${i}" data-j="${j}"><b>S${j+1}</b><span class="v">${esc(txtSerie(s, e.modo))}</span>${s.hecha ? '<span class="ck">✓</span>' : '<span class="mut small">pendiente</span>'}</button>`;
-      if (on) h += editor(e, s, i, j);
-    });
-    h += `<div class="row" style="margin-top:6px"><button class="link" data-a="masSerie" data-i="${i}">+ Serie</button><button class="link" data-a="modo" data-i="${i}">${e.modo === 'seg' ? 'Usar reps' : 'Usar segundos'}</button>${e.series.length > 1 ? `<button class="link" data-a="menosSerie" data-i="${i}">− Última serie</button>` : ''}<button class="link" data-a="quitarEj" data-i="${i}">Quitar</button></div></section>`;
-  });
+  if (!sel || !draft.ejercicios[sel[0]]?.series[sel[1]]) sel = siguiente();
+  const r = resumen(), ab = sel ? sel[0] : -1;
+  let h = `<button class="link" data-a="sesSalir" aria-label="Salir a Hoy; la sesión queda abierta" style="padding-left:0;margin-top:-10px">${ico('volver', 18)}Hoy</button>`
+    + `<div class="sesC"><h2>${esc(draft.rutina || 'Sesión libre')}</h2><span class="mut small">${r.n} de ${r.tot} series</span></div>${barraHoy(r.n, r.tot)}`
+    + `<div class="mut small" style="margin:6px 0 10px">Desde las ${esc(draft.inicio)}${draft.lugar ? ' · ' + esc(draft.lugar) : ''} · <span id="sT">${Math.round(r.ton)}</span> kg${draft.ajuste ? ' · semana: ' + esc(draft.ajuste) : ''}</div>`;
+  if (sel) h += ejAbierto(draft.ejercicios[ab], ab, sel[1]);
+  else if (draft.ejercicios.length) h += `<div class="card"><h3 style="font-size:20px">Series completas</h3><p class="small mut" style="margin:4px 0 0">Toca Terminar para guardar la sesión, o un ejercicio para corregirlo.</p></div>`;
+  const otros = draft.ejercicios.map((e, i) => [e, i]).filter(x => x[1] !== ab);
+  if (otros.length) h += `<div class="card exL">${otros.map(([e, i]) => { const n = e.series.filter(x => x.hecha).length, ok = n === e.series.length, falta = faltaEquipo(e.ej, gymDe(draft.lugar));
+    return `<button data-a="abrirEj" data-i="${i}"><span class="n"><b>${esc(e.ej)}</b>${e.plan ? `<span class="mut small">${esc(e.plan)}</span>` : ''}${falta ? `<span class="small falta">⚠ Falta ${esc(falta)}</span>` : ''}</span><span class="small${ok ? ' ok' : ' mut'}">${ok ? '✓ ' : ''}${n}/${e.series.length}</span><span class="mut" aria-hidden="true">›</span></button>`; }).join('')}</div>`;
   h += `<div class="card"><label class="f" for="nuevoEj" style="margin-top:0">Agregar ejercicio</label><div class="row"><input class="t" id="nuevoEj" list="lstEj" placeholder="Escribe para buscar" style="flex:1" autocomplete="off"><button class="btn" data-a="agregarEj">Agregar</button></div><datalist id="lstEj">${(conf?.ejercicios || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>`;
   h += `<button class="link" data-a="cancelar">Descartar esta sesión</button>`;
   return h;
 }
-function editor(e, s, i, j){
+function ejAbierto(e, i, j){
+  const vu = videoDe(e.ej), falta = faltaEquipo(e.ej, gymDe(draft.lugar)), u = ultimaVez(e.ej, j + 1);
+  let h = `<section class="card ex"><div class="exC"><h3>${esc(e.ej)}</h3><button class="link" data-a="exMenu" aria-expanded="${exMenu}" aria-label="Opciones del ejercicio">⋯</button></div>`;
+  if (exMenu) h += `<div class="row exM"><button class="chip" data-a="masSerie" data-i="${i}">+ Serie</button>${e.series.length > 1 ? `<button class="chip" data-a="menosSerie" data-i="${i}">− Última serie</button>` : ''}<button class="chip" data-a="modo" data-i="${i}">${e.modo === 'seg' ? 'Usar reps' : 'Usar segundos'}</button><button class="chip" data-a="quitarEj" data-i="${i}">Quitar ejercicio</button></div>`;
+  if (falta) h += `<div class="plan falta">⚠ En ${esc(draft.lugar)} no marcaste ${esc(falta)}. Si no lo tienes, cámbialo por otro ejercicio.</div>`;
+  if (e.plan || vu) h += `<div class="plan exP">${e.plan ? `<span>Plan: ${esc(e.plan)}${e.desc ? ' · descanso ' + esc(e.desc) + ' s' : ''}</span>` : ''}${vu ? `<a href="${esc(vu)}" target="_blank" rel="noopener" class="vidT" aria-label="Ver video de la técnica">▶ Video</a>` : ''}</div>`;
+  h += `<div class="serT" style="grid-template-columns:repeat(${Math.min(5, Math.max(3, e.series.length))},minmax(0,1fr))">${e.series.map((s, k) => { const x = [TIPO_CORTO[s.tipo], s.hecha && s.rir != null ? 'RIR ' + s.rir : ''].filter(Boolean).join(' · ');
+    return `<button class="ser${k === j ? ' sel' : ''}" data-a="sel" data-i="${i}" data-j="${k}" aria-pressed="${k === j}" aria-label="Serie ${k + 1}, ${esc(txtSerie(s, e.modo))}, ${s.hecha ? 'hecha' : 'pendiente'}"><b${s.hecha ? ' class="ck"' : ''}>${s.hecha ? '✓' : 'S'}${k + 1}</b><span class="v">${esc(corto(s, e.modo))}</span>${x ? `<small>${esc(x)}</small>` : ''}</button>`; }).join('')}</div>`;
+  h += `<div class="plan">Serie ${j + 1} · ${u ? `la vez pasada (${ddmm(u.fecha)}): <b style="color:var(--ink)">${esc(txtSerie(u, e.modo))}</b>` : 'sin registro anterior'}</div>`;
+  return h + editor(e, e.series[j]) + '</section>';
+}
+function editor(e, s){
   const seg = e.modo === 'seg', tipos = conf?.tipos || ['Efectiva','Calentamiento','Dropset','Al fallo'];
-  return `<div class="ed" id="ed">
+  return `<div id="ed">
   <div class="lab"><span>Peso (kg)</span><span>de a 2,5</span></div>
   <div class="st"><button data-a="paso" data-k="peso" data-d="-2.5" aria-label="Menos peso">−</button><input id="inPeso" inputmode="decimal" value="${esc(fmt(s.peso))}" aria-label="Peso en kg"><button data-a="paso" data-k="peso" data-d="2.5" aria-label="Más peso">+</button></div>
   <div class="lab"><span>${seg ? 'Segundos' : 'Repeticiones'}</span></div>
   <div class="st"><button data-a="paso" data-k="${seg ? 'seg' : 'reps'}" data-d="${seg ? -5 : -1}" aria-label="Menos">−</button><input id="inReps" inputmode="numeric" value="${esc(fmt(seg ? s.seg : s.reps))}" aria-label="${seg ? 'Segundos' : 'Repeticiones'}"><button data-a="paso" data-k="${seg ? 'seg' : 'reps'}" data-d="${seg ? 5 : 1}" aria-label="Más">+</button></div>
-  <div class="lab" style="margin-top:8px"><span>RIR: reps que te quedaron en reserva</span></div>
-  <div class="chips" style="margin:4px 0 10px">${[0,1,2,3,4,5].map(n => `<button class="chip" data-a="rir" data-v="${n}" aria-pressed="${s.rir === n}">${n}</button>`).join('')}</div>
-  <div class="chips" style="margin:0 0 12px">${tipos.map(t => `<button class="chip small" data-a="tipo" data-v="${esc(t)}" aria-pressed="${s.tipo === t}">${esc(t)}</button>`).join('')}</div>
+  <div class="lab" style="align-items:center"><span>RIR: reps en reserva</span><button class="link" data-a="verTipo" aria-expanded="${verTipo}" style="padding-right:0">${esc(s.tipo || 'Efectiva')} ${verTipo ? '▴' : '▾'}</button></div>
+  ${verTipo ? `<div class="chips" style="margin:0 0 8px">${tipos.map(t => `<button class="chip small" data-a="tipo" data-v="${esc(t)}" aria-pressed="${s.tipo === t}">${esc(t)}</button>`).join('')}</div>` : ''}
+  <div class="chips rirC">${[0,1,2,3,4,5].map(n => `<button class="chip" data-a="rir" data-v="${n}" aria-pressed="${s.rir === n}" aria-label="RIR ${n}">${n}</button>`).join('')}</div>
   <button class="btn big ${s.hecha ? 'alt' : 'ok'}" data-a="hecha">${s.hecha ? 'Guardar cambio' : '✓ Serie hecha'}</button>
   ${s.hecha ? '<button class="link" data-a="deshacer">Marcar como pendiente</button>' : ''}
   </div>`;
@@ -3649,7 +3668,15 @@ function siguiente(){
   }
   return null;
 }
-function verEditor(){ requestAnimationFrame(() => $('#ed')?.scrollIntoView({block:'center', behavior:'smooth'})); }
+// deja la sesión arriba; si la pantalla es baja, baja lo justo para que se vea el botón de la serie
+function verEditor(){ requestAnimationFrame(() => { const b = $('#ed [data-a=hecha]'); scrollTo({top: b ? Math.max(0, b.getBoundingClientRect().bottom + scrollY - innerHeight + $('#foot').offsetHeight + 12) : 0, behavior: 'smooth'}); }); }
+// lo escrito en el editor se refleja en su casilla y en los kilos, sin volver a dibujar
+function refrescarSerie(){
+  if (!sel || !draft) return;
+  const e = draft.ejercicios[sel[0]], v = $('.ser.sel .v'), t = $('#sT');
+  if (v) v.textContent = corto(e.series[sel[1]], e.modo);
+  if (t) t.textContent = Math.round(resumen().ton);
+}
 
 document.addEventListener('click', async ev => {
   if (ev.target.closest('#btnFb')) { abrirComentario(); return; }
@@ -3674,14 +3701,18 @@ document.addEventListener('click', async ev => {
     case 'filtroG': { const f = LS.get('gymreg.filtroG'), g = f?.dia === hoy() ? f.g : []; LS.set('gymreg.filtroG', {dia: hoy(), g: !d.v ? [] : g.includes(d.v) ? g.filter(x => x !== d.v) : [...g, d.v]});
       const sx = $('.filtroG')?.scrollLeft || 0; render(); const fg = $('.filtroG'); if (fg && d.v) fg.scrollLeft = sx; break; }
     case 'continuar': { const s = sesiones.get(d.id); if (s) { draft = limpio(s); sel = siguiente(); paso = 'series'; guardar(); render(); } break; }
-    case 'sel': leerEditor(); sel = (sel && sel[0] === i && sel[1] === +d.j) ? null : [i, +d.j]; guardar(); render(); verEditor(); break;
+    case 'sel': leerEditor(); sel = [i, +d.j]; verTipo = false; guardar(); render(); break;
+    case 'abrirEj': leerEditor(); abrirEj(i); guardar(); render(); verEditor(); break;
+    case 'exMenu': leerEditor(); exMenu = !exMenu; render(); break;
+    case 'verTipo': leerEditor(); verTipo = !verTipo; render(); break;
+    case 'sesSalir': leerEditor(); guardar(); view = 'hoy'; render(); scrollTo(0, 0); break;
     case 'paso': {
       const inp = d.k === 'peso' ? $('#inPeso') : $('#inReps');
       const v = Math.max(0, (num(inp.value.replace(',', '.')) || 0) + +d.d);
-      inp.value = fmt(v); leerEditor(); guardar(); break;
+      inp.value = fmt(v); leerEditor(); guardar(); refrescarSerie(); break;
     }
     case 'rir': leerEditor(); { const s = S(); s.rir = s.rir === +d.v ? null : +d.v; } guardar(); render(); break;
-    case 'tipo': leerEditor(); S().tipo = d.v; guardar(); render(); break;
+    case 'tipo': leerEditor(); S().tipo = d.v; verTipo = false; guardar(); render(); break;
     case 'hecha': {
       leerEditor();
       const e = draft.ejercicios[sel[0]], s = S();
@@ -3691,21 +3722,21 @@ document.addEventListener('click', async ev => {
         const nx = e.series[sel[1] + 1];
         if (nx && !nx.hecha && s.tipo !== 'Calentamiento') { if (nx.peso == null) nx.peso = s.peso; if (e.modo === 'seg' && nx.seg == null) nx.seg = s.seg; }
         if (e.desc) ponerTimer(Date.now() + e.desc * 1000);
-        sel = siguiente();
       }
+      sel = siguiente() || (era ? sel : null); exMenu = verTipo = false;
       guardar(); render(); verEditor(); break;
     }
     case 'deshacer': S().hecha = false; guardar(); render(); break;
-    case 'masSerie': { leerEditor(); const e = draft.ejercicios[i], u = e.series[e.series.length - 1]; e.series.push({...u, tipo:'Efectiva', rir:null, hecha:false}); sel = [i, e.series.length - 1]; guardar(); render(); verEditor(); break; }
-    case 'menosSerie': leerEditor(); draft.ejercicios[i].series.pop(); sel = siguiente(); guardar(); render(); break;
-    case 'modo': { leerEditor(); const e = draft.ejercicios[i]; e.modo = e.modo === 'seg' ? 'reps' : 'seg'; guardar(); render(); break; }
-    case 'quitarEj': preguntar('¿Quitar ' + draft.ejercicios[i].ej + ' de esta sesión?', 'Quitar', () => { draft.ejercicios.splice(i, 1); sel = siguiente(); guardar(); render(); }); break;
+    case 'masSerie': { leerEditor(); const e = draft.ejercicios[i], u = e.series[e.series.length - 1]; e.series.push({...u, tipo:'Efectiva', rir:null, hecha:false}); sel = [i, e.series.length - 1]; exMenu = false; guardar(); render(); verEditor(); break; }
+    case 'menosSerie': leerEditor(); draft.ejercicios[i].series.pop(); abrirEj(i); guardar(); render(); break;
+    case 'modo': { leerEditor(); const e = draft.ejercicios[i]; e.modo = e.modo === 'seg' ? 'reps' : 'seg'; exMenu = false; guardar(); render(); break; }
+    case 'quitarEj': preguntar('¿Quitar ' + draft.ejercicios[i].ej + ' de esta sesión?', 'Quitar', () => { draft.ejercicios.splice(i, 1); sel = siguiente(); exMenu = verTipo = false; guardar(); render(); }); break;
     case 'agregarEj': {
       leerEditor();
       const v = $('#nuevoEj').value.trim();
       if (!v) { $('#nuevoEj').focus(); break; }
       draft.ejercicios.push(nuevoEjercicio(v, {series:3}));
-      sel = [draft.ejercicios.length - 1, 0]; guardar(); render(); verEditor(); break;
+      sel = [draft.ejercicios.length - 1, 0]; exMenu = verTipo = false; guardar(); render(); verEditor(); break;
     }
     case 'cancelar': preguntar('¿Descartar la sesión? Se borra lo anotado.', 'Descartar', async () => { const id = draft.id; draft = null; LS.set('gymreg.draft', null); ponerTimer(null); delete pend[id]; LS.set('gymreg.pend', pend); sesiones.delete(id); render(); if (db) try { await db.doc('sesiones/' + id).delete(); } catch(e){} }); break;
     case 'terminar': leerEditor(); if (!draft.fin) draft.fin = hora(); paso = 'fin'; guardar(); render(); scrollTo(0,0); break;
@@ -3773,7 +3804,7 @@ document.addEventListener('input', ev => {
   if (/^cG\d+$/.test(id)) { leerCom(); totalesCom(); return; }
   if (id === 'cFecha') { leerCom(); totalesCom(); return; }
   if (view === 'diario' && forma && forma !== 'comida' && ev.target.closest?.('#dForm')) { leerForma(); if (['agua','supl','sueno'].includes(forma)) pintarIndic(); }
-  if (id === 'inPeso' || id === 'inReps') { leerEditor(); guardar(); const r = resumen(); if ($('#sT')) $('#sT').textContent = Math.round(r.ton); }
+  if (id === 'inPeso' || id === 'inReps') { leerEditor(); guardar(); refrescarSerie(); }
   else if (['fFecha','fIni','fFin','fNota'].includes(id)) { leerFin(); guardar(); }
 });
 addEventListener('online', subirPendientes);
