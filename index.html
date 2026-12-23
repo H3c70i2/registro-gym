@@ -3566,7 +3566,7 @@ function pintarFiltros(){
   const f = dashFiltros;
   el.hidden = seccion !== 's-vol' || !f;
   if (el.hidden) return;
-  el.innerHTML = `<select class="t" id="pgGrupo" aria-label="Grupo muscular"><option value="">Grupo: todos</option>${f.grupos.map(g => `<option value="${esc(g)}"${g === f.grupo ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select>` +
+  el.innerHTML = `<select class="t" id="pgGrupo" aria-label="Grupo muscular"><option value="">Todos</option>${f.grupos.map(g => `<option value="${esc(g)}"${g === f.grupo ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select>` +
     [['p', 'Ponderadas'], ['d', 'Directas']].map(([v, t]) => `<button class="chip" data-a="pgVista" data-v="${v}" aria-pressed="${v === f.vista}">${t}</button>`).join('');
 }
 const filtrarDash = f => dashFrame?.contentWindow?.postMessage({dashFiltro: f}, '*');
@@ -3582,6 +3582,7 @@ function irSeccion(id){
 addEventListener('message', ev => {
   if (!dashFrame || ev.source !== dashFrame.contentWindow) return;
   if (ev.data?.dashAlto) dashFrame.style.height = ev.data.dashAlto + 'px';
+  if (ev.data?.dashMover) scrollBy({top: ev.data.dashMover, behavior: 'instant'});
   if (ev.data?.dashFiltros && JSON.stringify(ev.data.dashFiltros) !== JSON.stringify(dashFiltros)) { dashFiltros = ev.data.dashFiltros; pintarFiltros(); }
 });
 function vProgreso(m){

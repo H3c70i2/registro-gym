@@ -123,7 +123,7 @@ html.embed,html.embed body{background:var(--plane);overflow:hidden}
 .embed .seg button{min-height:40px;padding:0 12px;font-size:14px;border-radius:9px}
 .embed select.sel{min-height:44px;font-size:15px;border-radius:12px;padding:0 12px;max-width:60vw}
 .embed .grid{gap:12px}
-.hueco:empty{display:none}
+.hueco:empty,html:not(.embed) .semHeat{display:none}
 /* mapa muscular y series por grupo: un solo bloque con su selector de semana */
 .embed .bloque{background:var(--surface);border-radius:16px;box-shadow:0 0 0 1px var(--ring);padding:8px 14px 14px;gap:14px}
 html.embed .bloque>.card{background:none;border:0;border-radius:0;box-shadow:none;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -510,7 +510,7 @@ app.innerHTML=
      '<div class="seg" id="vista"><button data-v="p" type="button">Ponderadas</button><button data-v="d" type="button">Directas</button></div></div>'+
      '<div class="legend"><span><i class="key-bar"></i>Series de la semana</span><span><i class="key-band"></i>Tu rango mín.–máx.</span><span><i class="key-dash"></i>Planificado</span></div>'+
      '<div class="chart" id="volBars"></div><div class="diag" id="volDiag"></div><div id="volTV"></div></div></div>'+
-   '<div class="card c12"><h2>Semana a semana</h2><div class="sub">Series por grupo en las semanas que elijas aquí, hasta la actual. Color más intenso = más series.<span id="heatSem"></span></div><div class="hueco" id="heatRango"></div><div class="chart" id="heat"></div><div id="heatLeg" class="legend" style="margin-top:8px"></div></div>'+
+   '<div class="card c12"><h2>Semana a semana</h2><div class="sub">Series por grupo en las semanas que elijas aquí. Color más intenso = más series; el borde marca la semana elegida.</div><div class="fgroup semHeat"><span class="lab">Semana</span><div class="weekbox"><button id="hPrev" type="button" aria-label="Semana anterior">‹</button><span class="wk" id="hLab"></span><button id="hNext" type="button" aria-label="Semana siguiente">›</button></div></div><div class="hueco" id="heatRango"></div><div class="chart" id="heat"></div><div id="heatLeg" class="legend" style="margin-top:8px"></div></div>'+
  '</div></section>'+
  '<section id="s-fza"><h3 class="stitle">Fuerza</h3><div class="grid">'+
    '<div class="card c5"><h2>Progreso por ejercicio</h2><div class="sub" id="ejListSub"></div><div class="scroll" id="ejList"></div></div>'+
@@ -548,8 +548,17 @@ app.innerHTML=
 var selG=document.getElementById('grupo');
 grupos.forEach(function(g){var op=document.createElement('option');op.value=g;op.textContent=g;selG.appendChild(op)});
 selG.addEventListener('change',function(){S.grupo=selG.value;render()});
-document.getElementById('wPrev').addEventListener('click',function(){S.sem=ymd(addDays(semIni(),-7));render()});
-document.getElementById('wNext').addEventListener('click',function(){S.sem=ymd(addDays(semIni(),7));render()});
+/* el selector de semana sale dos veces en Volumen (arriba y en Semana a semana): los dos cambian la misma semana */
+[['wPrev',-7],['wNext',7],['hPrev',-7],['hNext',7]].forEach(function(x){
+  var b=document.getElementById(x[0]);
+  b.addEventListener('click',function(){
+    var y=b.getBoundingClientRect().top;
+    S.sem=ymd(addDays(semIni(),x[1]));render();
+    /* lo de arriba puede cambiar de alto: la app corre la página para que el botón quede bajo el dedo */
+    var dy=b.getBoundingClientRect().top-y;
+    if(window.EMBED&&dy){avisarAlto();try{parent.postMessage({dashMover:dy},'*')}catch(e){}}
+  });
+});
 function segBind(id,key){var b=document.getElementById(id);b.addEventListener('click',function(ev){var t=ev.target.closest('button');if(!t)return;var v=t.getAttribute('data-v');S[key]=isNaN(+v)?v:+v;guardar();render()})}
 segBind('rango','rango');segBind('vista','vista');
 document.getElementById('tema').addEventListener('click',function(){
@@ -679,10 +688,10 @@ function renderVol(){
 
 function renderHeat(){
   var box=document.getElementById('heat');box.innerHTML='';
-  /* termina siempre en la semana actual: el selector de semana solo mueve el borde */
+  /* termina en la semana actual; si la semana elegida es más antigua que el rango, se corre lo justo para que se vea */
   var fin=monday(hoy), total=Math.round((fin-monday(minD))/6048e5)+1, nW=S.rango==='todo'?total:Math.min(S.rango,total);
+  var tope=addDays(semIni(),7*(nW-1));if(tope<fin)fin=tope;
   var ws=[];for(var i=nW-1;i>=0;i--)ws.push(ymd(addDays(fin,-7*i)));
-  document.getElementById('heatSem').textContent=ws.indexOf(S.sem)<0?' La semana elegida arriba queda fuera de este rango.':' El borde marca la semana elegida arriba.';
   var lista=grupos.filter(function(g){return !S.grupo||g===S.grupo});
   var key=S.vista, mx=1;ws.forEach(function(w){lista.forEach(function(g){mx=Math.max(mx,((volSem[w]||{})[g]||{})[key]||0)})});
   var W=box.clientWidth||400, labW=Math.min(104,W*.32), rowH=22, gap=2;
@@ -1114,9 +1123,11 @@ function renderSomaCarta(u){
 
 function render(){
   var a=semIni(),b=addDays(a,6);
-  document.getElementById('wLab').textContent=dm(a)+' – '+dm(b)+(hoy>=a&&hoy<=b?' (actual)':'');
-  document.getElementById('wPrev').disabled=a<=semanas[0];
-  document.getElementById('wNext').disabled=b>=hoy;
+  ['w','h'].forEach(function(p){
+    document.getElementById(p+'Lab').textContent=dm(a)+' – '+dm(b)+(hoy>=a&&hoy<=b?' (actual)':'');
+    document.getElementById(p+'Prev').disabled=a<=semanas[0];
+    document.getElementById(p+'Next').disabled=b>=hoy;
+  });
   segSync('rango',S.rango);segSync('vista',S.vista);selG.value=S.grupo;avisarFiltros();
   hideTT();
   renderTiles();renderCal();renderSes();renderPlan();renderMapa();renderRec2();renderRR();renderComp();renderVol();renderHeat();renderEjList();renderEjChart();renderStd();renderCuerpo();renderRec();renderNut();
