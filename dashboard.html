@@ -124,12 +124,12 @@ html.embed,html.embed body{background:var(--plane);overflow:hidden}
 .embed select.sel{min-height:44px;font-size:15px;border-radius:12px;padding:0 12px;max-width:60vw}
 .embed .grid{gap:12px}
 .hueco:empty,html:not(.embed) .semHeat{display:none}
-/* mapa muscular y series por grupo: un solo bloque con su selector de semana */
+/* bloque: dos gráficos que se mueven con el mismo filtro, con el filtro adentro */
 .embed .bloque{background:var(--surface);border-radius:16px;box-shadow:0 0 0 1px var(--ring);padding:8px 14px 14px;gap:14px}
 html.embed .bloque>.card{background:none;border:0;border-radius:0;box-shadow:none;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
 .embed .bloque>.hueco{border-bottom:1px solid var(--grid);padding-bottom:8px}
 .embed #heatRango{margin-bottom:12px}
-.embed #heatRango .lab{display:none}
+.embed .rangoAqui .lab{display:none}
 @media (max-width:1000px){html.embed .bloque>.card+.card{border-top:1px solid var(--grid);padding-top:14px}}
 .embed .card{border-radius:16px;padding:14px}
 .embed .card h2{font-size:17px}
@@ -356,6 +356,13 @@ function guardar(){try{localStorage.setItem('dashFitness',JSON.stringify({rango:
 function semIni(){return toDate(S.sem)}
 function desde(){ var m0=monday(minD); if(S.rango==='todo')return m0; var d=addDays(semIni(),-7*(S.rango-1)); return d<m0?m0:d }
 function hasta(){ return addDays(semIni(),6) }
+/* semanas que muestran los gráficos semana a semana: terminan en la actual; si la elegida es más antigua que el rango, se corren lo justo para que se vea */
+function semanasRango(){
+  var fin=monday(hoy), total=Math.round((fin-monday(minD))/6048e5)+1, n=S.rango==='todo'?total:Math.min(S.rango,total);
+  var tope=addDays(semIni(),7*(n-1));if(tope<fin)fin=tope;
+  var ws=[];for(var i=n-1;i>=0;i--)ws.push(addDays(fin,-7*i));
+  return ws;
+}
 function enRango(d){return d>=desde()&&d<=hasta()}
 function txtRango(){return S.rango==='todo'?'todo tu historial':'las últimas '+S.rango+' semanas'}
 
@@ -497,10 +504,11 @@ app.innerHTML=
    '<nav class="jump"><a href="#s-sem">Semana</a><a href="#s-vol">Volumen</a><a href="#s-fza">Fuerza</a><a href="#s-comp">Composición</a><a href="#s-rec">Recuperación</a><a href="#s-nut">Nutrición</a></nav>'+
  '</div>'+
  '<section id="s-sem"><h3 class="stitle">La semana</h3><div class="tiles" id="tiles"></div>'+
-   '<div class="grid" style="margin-top:14px"><div class="card c5"><h2>Constancia</h2><div class="sub" id="calSub"></div><div class="chart" id="cal"></div></div>'+
-   '<div class="card c7"><h2>Sesiones de la semana</h2><div class="sub" id="sesSub"></div><div id="sesList"></div></div>'+
-   '<div class="card c5"><h2>Constancia frente al plan</h2><div class="sub" id="planSub"></div><div class="chart" id="planChart"></div></div>'+
-   '<div class="card c7"><h2>Rutina planificada frente a la realizada</h2><div class="sub">Series hechas, reps promedio y peso máximo frente a lo que pide la rutina (hoja Rutinas), para cada sesión de la semana.</div><div id="planTab"></div></div></div></section>'+
+   '<div class="grid" style="margin-top:14px"><div class="card c5"><h2>Sesiones de la semana</h2><div class="sub" id="sesSub"></div><div id="sesList"></div></div>'+
+   '<div class="card c7"><h2>Rutina planificada frente a la realizada</h2><div class="sub">Series hechas, reps promedio y peso máximo frente a lo que pide la rutina (hoja Rutinas), para cada sesión de la semana.</div><div id="planTab"></div></div>'+
+   '<div class="c12 grid bloque"><div class="c12 hueco rangoAqui" id="consRango"></div>'+
+   '<div class="card c5"><h2>Constancia</h2><div class="sub" id="calSub"></div><div class="chart" id="cal"></div></div>'+
+   '<div class="card c7"><h2>Constancia frente al plan</h2><div class="sub" id="planSub"></div><div class="chart" id="planChart"></div></div></div></div></section>'+
  '<section id="s-vol"><h3 class="stitle">Volumen</h3><div class="grid">'+
    '<div class="c12 grid bloque"><div class="c12 hueco" id="volSem"></div>'+
    '<div class="card c5"><h2>Mapa muscular</h2><div class="sub">Estado de cada grupo en la semana elegida. Toca un músculo para ver sus series.</div>'+
@@ -510,7 +518,7 @@ app.innerHTML=
      '<div class="seg" id="vista"><button data-v="p" type="button">Ponderadas</button><button data-v="d" type="button">Directas</button></div></div>'+
      '<div class="legend"><span><i class="key-bar"></i>Series de la semana</span><span><i class="key-band"></i>Tu rango mín.–máx.</span><span><i class="key-dash"></i>Planificado</span></div>'+
      '<div class="chart" id="volBars"></div><div class="diag" id="volDiag"></div><div id="volTV"></div></div></div>'+
-   '<div class="card c12"><h2>Semana a semana</h2><div class="sub">Series por grupo en las semanas que elijas aquí. Color más intenso = más series; el borde marca la semana elegida.</div><div class="fgroup semHeat"><span class="lab">Semana</span><div class="weekbox"><button id="hPrev" type="button" aria-label="Semana anterior">‹</button><span class="wk" id="hLab"></span><button id="hNext" type="button" aria-label="Semana siguiente">›</button></div></div><div class="hueco" id="heatRango"></div><div class="chart" id="heat"></div><div id="heatLeg" class="legend" style="margin-top:8px"></div></div>'+
+   '<div class="card c12"><h2>Semana a semana</h2><div class="sub">Series por grupo en las semanas que elijas aquí. Color más intenso = más series; el borde marca la semana elegida.</div><div class="fgroup semHeat"><span class="lab">Semana</span><div class="weekbox"><button id="hPrev" type="button" aria-label="Semana anterior">‹</button><span class="wk" id="hLab"></span><button id="hNext" type="button" aria-label="Semana siguiente">›</button></div></div><div class="hueco rangoAqui" id="heatRango"></div><div class="chart" id="heat"></div><div id="heatLeg" class="legend" style="margin-top:8px"></div></div>'+
  '</div></section>'+
  '<section id="s-fza"><h3 class="stitle">Fuerza</h3><div class="grid">'+
    '<div class="card c5"><h2>Progreso por ejercicio</h2><div class="sub" id="ejListSub"></div><div class="scroll" id="ejList"></div></div>'+
@@ -551,13 +559,7 @@ selG.addEventListener('change',function(){S.grupo=selG.value;render()});
 /* el selector de semana sale dos veces en Volumen (arriba y en Semana a semana): los dos cambian la misma semana */
 [['wPrev',-7],['wNext',7],['hPrev',-7],['hNext',7]].forEach(function(x){
   var b=document.getElementById(x[0]);
-  b.addEventListener('click',function(){
-    var y=b.getBoundingClientRect().top;
-    S.sem=ymd(addDays(semIni(),x[1]));render();
-    /* lo de arriba puede cambiar de alto: la app corre la página para que el botón quede bajo el dedo */
-    var dy=b.getBoundingClientRect().top-y;
-    if(window.EMBED&&dy){avisarAlto();try{parent.postMessage({dashMover:dy},'*')}catch(e){}}
-  });
+  b.addEventListener('click',function(){moverSemana(x[1],b)});
 });
 function segBind(id,key){var b=document.getElementById(id);b.addEventListener('click',function(ev){var t=ev.target.closest('button');if(!t)return;var v=t.getAttribute('data-v');S[key]=isNaN(+v)?v:+v;guardar();render()})}
 segBind('rango','rango');segBind('vista','vista');
@@ -607,8 +609,7 @@ function renderTiles(){
 
 function renderCal(){
   var box=document.getElementById('cal');box.innerHTML='';
-  var nW=Math.round((semIni()-desde())/6048e5)+1;
-  var fin=addDays(semIni(),6), ini=addDays(semIni(),-7*(nW-1));
+  var ws=semanasRango(), nW=ws.length, ini=ws[0], fin=addDays(ws[nW-1],6), semFin=ymd(addDays(semIni(),6));
   var porDia={};series.forEach(function(r){if(r._d<ini||r._d>fin||!cuenta(r))return;var k=ymd(r._d);(porDia[k]=porDia[k]||{n:0,ej:{}}).n++;porDia[k].ej[r['Ejercicio']]=1});
   var rut={};sesiones.forEach(function(r){rut[ymd(r._d)]=(rut[ymd(r._d)]?rut[ymd(r._d)]+' + ':'')+(r['Rutina']||'Sesión')});
   var mx=Math.max.apply(null,[1].concat(Object.keys(porDia).map(function(k){return porDia[k].n})));
@@ -622,14 +623,14 @@ function renderCal(){
     for(var d=0;d<7;d++){
       var day=addDays(mon,d),k=ymd(day),o=porDia[k];
       var lvl=o?1+Math.min(3,Math.floor(o.n/mx*3.999)):0;
-      var r=sv('rect',{x:lab+w*(cell+gap),y:d*(cell+gap),width:cell,height:cell,rx:3,fill:day>hoy?'transparent':'var(--'+(['q0','q2','q3','q4','q5'])[lvl]+')',stroke:k>=S.sem&&k<=ymd(fin)?'var(--ink)':'none','stroke-width':k>=S.sem&&k<=ymd(fin)?1:0},s);
+      var r=sv('rect',{x:lab+w*(cell+gap),y:d*(cell+gap),width:cell,height:cell,rx:3,fill:day>hoy?'transparent':'var(--'+(['q0','q2','q3','q4','q5'])[lvl]+')',stroke:k>=S.sem&&k<=semFin?'var(--ink)':'none','stroke-width':k>=S.sem&&k<=semFin?1:0},s);
       if(day<=hoy){
         if(o){dias++;total+=o.n}
         bindTip(r,wd(day),o?[{v:f0(o.n)+' series',n:rut[k]||''},{v:Object.keys(o.ej).length+' ejercicios',n:''}]:[{v:'Descanso',n:''}]);
       }
     }
   }
-  document.getElementById('calSub').textContent=dias+' días entrenados en las últimas '+nW+' semanas ('+f1(dias/nW)+' por semana). Color más intenso = más series efectivas ese día.';
+  document.getElementById('calSub').textContent=dias+' días entrenados en '+nW+' semanas, del '+dm(ini)+' al '+dm(fin>hoy?hoy:fin)+' ('+f1(dias/nW)+' por semana). Color más intenso = más series efectivas ese día; el borde marca la semana elegida.';
 }
 
 function renderSes(){
@@ -688,10 +689,7 @@ function renderVol(){
 
 function renderHeat(){
   var box=document.getElementById('heat');box.innerHTML='';
-  /* termina en la semana actual; si la semana elegida es más antigua que el rango, se corre lo justo para que se vea */
-  var fin=monday(hoy), total=Math.round((fin-monday(minD))/6048e5)+1, nW=S.rango==='todo'?total:Math.min(S.rango,total);
-  var tope=addDays(semIni(),7*(nW-1));if(tope<fin)fin=tope;
-  var ws=[];for(var i=nW-1;i>=0;i--)ws.push(ymd(addDays(fin,-7*i)));
+  var ws=semanasRango().map(ymd);
   var lista=grupos.filter(function(g){return !S.grupo||g===S.grupo});
   var key=S.vista, mx=1;ws.forEach(function(w){lista.forEach(function(g){mx=Math.max(mx,((volSem[w]||{})[g]||{})[key]||0)})});
   var W=box.clientWidth||400, labW=Math.min(104,W*.32), rowH=22, gap=2;
@@ -929,8 +927,7 @@ var frec=T('tblFrecuencia'), sesPlan=sum(frec.map(function(r){return num(r['Vece
 if(!sesPlan)sesPlan=Object.keys(rutinas).length;
 function renderPlan(){
   var a=semIni(),b=addDays(a,6);
-  var nW=Math.round((semIni()-desde())/6048e5)+1, pts=[];
-  for(var i=0;i<nW;i++){var w0=addDays(desde(),7*i),w1=addDays(w0,6);pts.push({x:w0,y:sesiones.filter(function(r){return r._d>=w0&&r._d<=w1}).length})}
+  var pts=semanasRango().map(function(w0){var w1=addDays(w0,6);return {x:w0,y:sesiones.filter(function(r){return r._d>=w0&&r._d<=w1}).length}});
   weekCols(document.getElementById('planChart'),pts,'sesiones',sesPlan||null,'Plan');
   var ses=sesiones.filter(function(r){return r._d>=a&&r._d<=b}).sort(function(x,y){return x._d-y._d});
   var box=document.getElementById('planTab'), h='', faltan={};
@@ -952,7 +949,7 @@ function renderPlan(){
   var nota=Object.keys(faltan);
   var msg=nota.length?'<p class="muted small" style="margin:8px 0 0">'+esc((nota.length===1?'La rutina «':'Las rutinas «')+nota.join('», «')+(nota.length===1?'» no está':'» no están')+(D.planApp?' en tu plan activo, así que no hay plan con qué comparar'+(nota.length===1?'la':'las')+'. Agrégala'+(nota.length===1?'':'s')+' al plan en Entrenar → Rutinas y plan.':' en la hoja Rutinas, así que no hay plan con qué comparar'+(nota.length===1?'la':'las')+'. Guárdala'+(nota.length===1?'':'s')+' en Armar rutina o usa el mismo nombre al cargar la sesión.'))+'</p>':'';
   box.innerHTML=(h?'<div class="scroll" style="max-height:360px;overflow-x:auto"><table class="list"><thead><tr><th>Ejercicio</th><th class="num">Series</th><th class="num">Reps (plan)</th><th class="num">Peso máx. (plan)</th><th>Estado</th></tr></thead><tbody>'+h+'</tbody></table></div>':(ses.length?'':'<div class="empty">No hay sesiones esta semana.</div>'))+msg;
-  document.getElementById('planSub').textContent='Sesiones por semana frente a tus rutinas × veces por semana ('+f0(sesPlan)+'). La semana elegida va en azul fuerte.';
+  document.getElementById('planSub').textContent='Sesiones por semana frente a tus rutinas × veces por semana ('+f0(sesPlan)+'). La semana elegida va en color fuerte.';
 }
 
 /* ---------- recuperación frente a rendimiento ---------- */
@@ -1132,7 +1129,7 @@ function render(){
   hideTT();
   renderTiles();renderCal();renderSes();renderPlan();renderMapa();renderRec2();renderRR();renderComp();renderVol();renderHeat();renderEjList();renderEjChart();renderStd();renderCuerpo();renderRec();renderNut();
 }
-var SEC_FILTROS={'s-sem':['fSem'],'s-vol':['fSem','fRango','fGrupo'],'s-fza':['fRango','fGrupo'],'s-comp':['fRango'],'s-rec':['fRango'],'s-nut':['fRango']};
+var SEC_FILTROS={'s-sem':['fSem','fRango'],'s-vol':['fSem','fRango','fGrupo'],'s-fza':['fRango','fGrupo'],'s-comp':['fRango'],'s-rec':['fRango'],'s-nut':['fRango']};
 var semElegida=null;
 function verSeccion(id){
   if(!document.getElementById(id))id='s-sem';
@@ -1144,20 +1141,31 @@ function verSeccion(id){
   ['fSem','fRango','fGrupo'].forEach(function(f){document.getElementById(f).hidden=SEC_FILTROS[id].indexOf(f)<0});
   render();avisarAlto();
 }
-/* en Volumen cada filtro va junto a lo que mueve; Grupo y Ponderadas/Directas mueven todo y los muestra la app en su barra fija */
+/* en Semana y Volumen cada filtro va junto a lo que mueve; lo que mueve toda la pestaña lo muestra la app en su barra fija */
 function ubicarFiltros(id){
-  var vol=id==='s-vol', bar=document.querySelector('.filters'), sem=document.getElementById('fSem'), ran=document.getElementById('fRango');
-  if(vol){document.getElementById('volSem').appendChild(sem);document.getElementById('heatRango').appendChild(ran)}
-  else{bar.insertBefore(ran,bar.firstChild);bar.insertBefore(sem,ran)}
-  bar.hidden=vol;document.getElementById('vista').hidden=true;
+  var vol=id==='s-vol', semana=id==='s-sem', bar=document.querySelector('.filters'), sem=document.getElementById('fSem'), ran=document.getElementById('fRango');
+  bar.insertBefore(ran,bar.firstChild);bar.insertBefore(sem,ran);
+  if(vol)document.getElementById('volSem').appendChild(sem);
+  if(vol||semana)document.getElementById(vol?'heatRango':'consRango').appendChild(ran);
+  bar.hidden=vol||semana;document.getElementById('vista').hidden=true;
 }
-function avisarFiltros(){if(window.EMBED)try{parent.postMessage({dashFiltros:{grupo:S.grupo,vista:S.vista,grupos:grupos}},'*')}catch(e){}}
+function avisarFiltros(){if(window.EMBED)try{parent.postMessage({dashFiltros:{grupo:S.grupo,vista:S.vista,grupos:grupos,semana:document.getElementById('wLab').textContent,primera:document.getElementById('wPrev').disabled,ultima:document.getElementById('wNext').disabled}},'*')}catch(e){}}
+/* tarjetaEn: la primera tarjeta que se ve bajo la barra fija */
+/* moverSemana: cambia la semana sin mover de lugar lo que se está mirando: la app corre la página lo que haya cambiado el alto de arriba */
+function moverSemana(dias,ancla){
+  var y=ancla&&ancla.getBoundingClientRect().top;
+  S.sem=ymd(addDays(semIni(),dias));render();
+  var dy=ancla?ancla.getBoundingClientRect().top-y:0;
+  if(window.EMBED&&dy){avisarAlto();try{parent.postMessage({dashMover:dy},'*')}catch(e){}}
+}
+function tarjetaEn(y){return [].slice.call(document.querySelectorAll('section.on .card')).filter(function(c){return c.getBoundingClientRect().bottom>y})[0]}
 var ultimoAlto=0;
 function avisarAlto(){var h=Math.ceil(app.getBoundingClientRect().height)+8;if(h!==ultimoAlto){ultimoAlto=h;try{parent.postMessage({dashAlto:h},'*')}catch(e){}}}
 if(window.EMBED){
   window.addEventListener('message',function(ev){
     if(!ev.data)return;
     if(ev.data.dashSeccion)verSeccion(ev.data.dashSeccion);
+    var m=ev.data.dashSemana;if(m)moverSemana(m.dias,m.y>0?tarjetaEn(m.y+80):null);
     var f=ev.data.dashFiltro;if(f){if(f.grupo!=null)S.grupo=f.grupo;if(f.vista){S.vista=f.vista;guardar()}render()}
   });
   if(window.ResizeObserver)new ResizeObserver(avisarAlto).observe(app);

@@ -186,6 +186,8 @@ input.armNom[aria-invalid=true]{border-color:#FF6B6B}
 .subfil[hidden]{display:none}
 .subfil select.t{flex:1;min-height:44px;padding:0 10px;font-size:15px}
 .subfil .chip{flex:none;padding:0 12px;font-size:14px}
+.subfil .chip:disabled{opacity:.35}
+.subfil .pgSem{flex:1;text-align:center;font-size:15px}
 .hoyToca{border-left:8px solid var(--ok);margin-top:16px}
 .dias{display:grid;gap:6px;margin-top:6px}
 .dia{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;align-items:center}
@@ -3559,13 +3561,20 @@ let seccion = LS.get('gymreg.seccion') || 's-sem'; if (seccion === 's-cpo') secc
 function barraSecciones(){
   return `<div class="subnav" id="subnav" role="navigation" aria-label="Secciones del progreso">${SECCIONES.map(([id, t]) => `<button class="chip" data-a="seccion" data-v="${id}" aria-pressed="${id === seccion}">${t}</button>`).join('')}</div>`;
 }
-// lo que mueve toda la pestaña Volumen va fijo aquí, no dentro del iframe: ahí adentro no se puede fijar al bajar
+// lo que mueve toda la pestaña (Semana y Volumen) va fijo aquí, no dentro del iframe: ahí adentro no se puede fijar al bajar
 let dashFiltros = null;
 function pintarFiltros(){
   const el = $('#subfil'); if (!el) return;
   const f = dashFiltros;
-  el.hidden = seccion !== 's-vol' || !f;
+  el.hidden = !['s-sem', 's-vol'].includes(seccion) || !f;
   if (el.hidden) return;
+  if (seccion === 's-sem') {
+    const foco = el.contains(document.activeElement) && document.activeElement.dataset.d;
+    const b = (d, t, x, no) => `<button class="chip" data-a="pgSemana" data-d="${d}" aria-label="${t}" ${no ? 'disabled' : ''}>${x}</button>`;
+    el.innerHTML = b(-7, 'Semana anterior', '‹', f.primera) + `<b class="pgSem" aria-live="polite">${esc(f.semana)}</b>` + b(7, 'Semana siguiente', '›', f.ultima);
+    if (foco) el.querySelector(`[data-d="${foco}"]`)?.focus({preventScroll: true});
+    return;
+  }
   el.innerHTML = `<select class="t" id="pgGrupo" aria-label="Grupo muscular"><option value="">Todos</option>${f.grupos.map(g => `<option value="${esc(g)}"${g === f.grupo ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select>` +
     [['p', 'Ponderadas'], ['d', 'Directas']].map(([v, t]) => `<button class="chip" data-a="pgVista" data-v="${v}" aria-pressed="${v === f.vista}">${t}</button>`).join('');
 }
@@ -3589,7 +3598,7 @@ function vProgreso(m){
   if (dashFrame && dashVer !== datosVer) dashFrame = null;
   if (dashFrame && m.contains(dashFrame)) return;
   const sc = semanaCiclo();
-  m.innerHTML = barraSecciones() + (sc ? `<button class="card" data-a="irCiclos" style="display:block;width:100%;text-align:left;border-left:8px solid ${colFase(sc.c.fase)};margin:10px 0 0;padding:10px 14px"><span class="small mut">Ciclo en curso</span><br><b>${txtSemCiclo(sc)}</b><br><span class="small" style="color:var(--red2);font-weight:600">Ver mi año y comparar ciclos →</span></button>` : '') + `<div class="subfil" id="subfil" role="group" aria-label="Filtros de Volumen" hidden></div><div id="dashBox"></div><div id="dashTop" class="row small mut" style="justify-content:space-between;margin:12px 0 0"><span id="dashInfo">Cargando tu progreso…</span><button class="link" data-a="irExcel">Actualizar datos</button></div>`;
+  m.innerHTML = barraSecciones() + (sc ? `<button class="card" data-a="irCiclos" style="display:block;width:100%;text-align:left;border-left:8px solid ${colFase(sc.c.fase)};margin:10px 0 0;padding:10px 14px"><span class="small mut">Ciclo en curso</span><br><b>${txtSemCiclo(sc)}</b><br><span class="small" style="color:var(--red2);font-weight:600">Ver mi año y comparar ciclos →</span></button>` : '') + `<div class="subfil" id="subfil" role="group" aria-label="Filtros de la pestaña" hidden></div><div id="dashBox"></div><div id="dashTop" class="row small mut" style="justify-content:space-between;margin:12px 0 0"><span id="dashInfo">Cargando tu progreso…</span><button class="link" data-a="irExcel">Actualizar datos</button></div>`;
   pintarFiltros();
   if (dashFrame) { $('#dashBox').append(dashFrame); $('#dashInfo').textContent = dashFrame.dataset.info; return; }
   if (dashCargando) return;
@@ -3735,6 +3744,7 @@ document.addEventListener('click', async ev => {
     case 'guardarP': guardarPesaje(); break;
     case 'nuevoP': bas = null; if (smp === null) { view = 'diario'; basMsg = ''; } render(); break;
     case 'borrarP': preguntar('¿Borrar este pesaje? Se borra de este celular; si ya está en el Excel, allá no se borra.', 'Borrar', async () => { pesajes.delete(d.id); delete pend[d.id]; LS.set('gymreg.pend', pend); render(); if (db) try { await db.doc('pesajes/' + d.id).delete(); } catch(e){} }); break;
+    case 'pgSemana': dashFrame?.contentWindow?.postMessage({dashSemana: {dias: +d.d, y: $('#subfil').getBoundingClientRect().bottom - dashFrame.getBoundingClientRect().top}}, '*'); break;
     case 'pgVista': filtrarDash({vista: d.v}); break;
     case 'seccion': irSeccion(d.v); break;
     case 'avisoDesc': { const v = avisoDesc(); v[d.v] = !v[d.v]; LS.set('gymreg.avisoDesc', v); render(); if (v[d.v]) { prepararSonido(); avisarDescanso(); } break; }
