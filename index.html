@@ -3566,7 +3566,7 @@ let dashFiltros = null, pgVolver = 0;
 function pintarFiltros(){
   const el = $('#subfil'); if (!el) return;
   const f = dashFiltros;
-  el.hidden = !['s-sem', 's-vol'].includes(seccion) || !f;
+  el.hidden = !['s-sem', 's-vol'].includes(seccion) || !f || f.detalle;
   if (el.hidden) return;
   if (seccion === 's-sem') {
     const foco = el.contains(document.activeElement) && document.activeElement.dataset.d;
@@ -3591,11 +3591,14 @@ function irSeccion(id){
 addEventListener('message', ev => {
   if (!dashFrame || ev.source !== dashFrame.contentWindow) return;
   if (ev.data?.dashAlto) dashFrame.style.height = ev.data.dashAlto + 'px';
-  // Composición: al entrar al gráfico de una tarjeta se sube a su inicio, y al volver se queda donde estaba
-  if (ev.data?.dashDetalle === true) { pgVolver = scrollY; const y = scrollY + dashFrame.getBoundingClientRect().top - $('#subnav').offsetHeight - 8; if (y < scrollY) scrollTo({top: y, behavior: 'instant'}); }
+  // al entrar al detalle de una tarjeta se sube a su inicio, y al volver se queda donde estaba
+  if (ev.data?.dashDetalle === true) { const y = scrollY + dashFrame.getBoundingClientRect().top - $('#subnav').offsetHeight - 8; if (y < scrollY) scrollTo({top: y, behavior: 'instant'}); }
   if (ev.data?.dashDetalle === false) scrollTo({top: pgVolver, behavior: 'instant'});
   if (ev.data?.dashMover) scrollBy({top: ev.data.dashMover, behavior: 'instant'});
-  if (ev.data?.dashFiltros && JSON.stringify(ev.data.dashFiltros) !== JSON.stringify(dashFiltros)) { dashFiltros = ev.data.dashFiltros; pintarFiltros(); }
+  if (ev.data?.dashFiltros && JSON.stringify(ev.data.dashFiltros) !== JSON.stringify(dashFiltros)) {
+    if (ev.data.dashFiltros.detalle && !dashFiltros?.detalle) pgVolver = scrollY; // antes de esconder la barra, que mueve la página
+    dashFiltros = ev.data.dashFiltros; pintarFiltros();
+  }
 });
 function vProgreso(m){
   if (dashFrame && dashVer !== datosVer) dashFrame = null;

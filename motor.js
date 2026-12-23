@@ -171,6 +171,13 @@
       nuevos.registros++;
     }
 
+    // cuánto suma cada serie a cada músculo, por ejercicio registrado: {ejercicio: [[grupo, factor, directa]]}
+    if (motor && T.tblSeries) {
+      const iE = T.tblSeries.c.indexOf('Ejercicio');
+      D.relaciones = {};
+      for (const r of T.tblSeries.f) if (r[iE] && !D.relaciones[r[iE]]) D.relaciones[r[iE]] = relDe(r[iE], motor).map(([g, f, , d]) => [g, f, d ? 1 : 0]);
+    }
+
     // estándares: 1RM de los últimos 90 días con todas las series
     const est = T.tblEstandares;
     if (est && T.tblSeries) {
