@@ -66,6 +66,7 @@ header.top .sp{flex:1}
 .fgroup{display:flex;align-items:center;gap:6px}
 .fgroup .lab{color:var(--ink-2);font-size:12px}
 .seg{display:inline-flex;background:var(--surface-2);border-radius:8px;padding:2px}
+.seg[hidden]{display:none}
 .seg button{border:0;background:none;padding:4px 10px;border-radius:6px;cursor:pointer;color:var(--ink-2);font-size:13px}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--ring)}
 .weekbox{display:flex;align-items:center;gap:2px}
@@ -114,7 +115,7 @@ html.embed,html.embed body{background:var(--plane);overflow:hidden}
 .embed section.on{display:block}
 .embed .filters{position:static;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:0 0 14px;margin-bottom:14px}
 .embed .fgroup{justify-content:space-between;min-height:44px}
-.embed .fgroup[hidden]{display:none}
+.embed .fgroup[hidden],.embed .filters[hidden]{display:none}
 .embed .fgroup .lab{font-size:14px}
 .embed .weekbox button{width:44px;height:44px;border-radius:12px;font-size:20px}
 .embed .weekbox .wk{min-width:0;font-size:15px;padding:0 6px}
@@ -122,6 +123,14 @@ html.embed,html.embed body{background:var(--plane);overflow:hidden}
 .embed .seg button{min-height:40px;padding:0 12px;font-size:14px;border-radius:9px}
 .embed select.sel{min-height:44px;font-size:15px;border-radius:12px;padding:0 12px;max-width:60vw}
 .embed .grid{gap:12px}
+.hueco:empty{display:none}
+/* mapa muscular y series por grupo: un solo bloque con su selector de semana */
+.embed .bloque{background:var(--surface);border-radius:16px;box-shadow:0 0 0 1px var(--ring);padding:8px 14px 14px;gap:14px}
+html.embed .bloque>.card{background:none;border:0;border-radius:0;box-shadow:none;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+.embed .bloque>.hueco{border-bottom:1px solid var(--grid);padding-bottom:8px}
+.embed #heatRango{margin-bottom:12px}
+.embed #heatRango .lab{display:none}
+@media (max-width:1000px){html.embed .bloque>.card+.card{border-top:1px solid var(--grid);padding-top:14px}}
 .embed .card{border-radius:16px;padding:14px}
 .embed .card h2{font-size:17px}
 .embed .card .sub{font-size:13.5px}
@@ -493,14 +502,15 @@ app.innerHTML=
    '<div class="card c5"><h2>Constancia frente al plan</h2><div class="sub" id="planSub"></div><div class="chart" id="planChart"></div></div>'+
    '<div class="card c7"><h2>Rutina planificada frente a la realizada</h2><div class="sub">Series hechas, reps promedio y peso máximo frente a lo que pide la rutina (hoja Rutinas), para cada sesión de la semana.</div><div id="planTab"></div></div></div></section>'+
  '<section id="s-vol"><h3 class="stitle">Volumen</h3><div class="grid">'+
+   '<div class="c12 grid bloque"><div class="c12 hueco" id="volSem"></div>'+
    '<div class="card c5"><h2>Mapa muscular</h2><div class="sub">Estado de cada grupo en la semana elegida. Toca un músculo para ver sus series.</div>'+
    '<div class="legend"><span><i class="key-band" style="background:#3b6cf0"></i>Bajo el mínimo</span><span><i class="key-band" style="background:#22c55e"></i>En rango</span><span><i class="key-band" style="background:#ef4444"></i>Sobre el máximo</span><span><i class="key-band" style="background:#cbd5e1"></i>Entrenado, sin límite</span><span><i class="key-band" style="background:transparent;box-shadow:0 0 0 1px var(--axis)"></i>Sin color = sin entrenar</span></div>'+
    '<div class="chart" id="mapa" style="display:flex;justify-content:center"></div></div>'+
    '<div class="card c7"><div class="head"><div class="grow"><h2>Series por grupo muscular</h2><div class="sub" id="volSub"></div></div>'+
      '<div class="seg" id="vista"><button data-v="p" type="button">Ponderadas</button><button data-v="d" type="button">Directas</button></div></div>'+
      '<div class="legend"><span><i class="key-bar"></i>Series de la semana</span><span><i class="key-band"></i>Tu rango mín.–máx.</span><span><i class="key-dash"></i>Planificado</span></div>'+
-     '<div class="chart" id="volBars"></div><div class="diag" id="volDiag"></div><div id="volTV"></div></div>'+
-   '<div class="card c12"><h2>Semana a semana</h2><div class="sub">Series por grupo en el rango de tendencias. Color más intenso = más series; el borde marca la semana elegida.</div><div class="chart" id="heat"></div><div id="heatLeg" class="legend" style="margin-top:8px"></div></div>'+
+     '<div class="chart" id="volBars"></div><div class="diag" id="volDiag"></div><div id="volTV"></div></div></div>'+
+   '<div class="card c12"><h2>Semana a semana</h2><div class="sub">Series por grupo en las semanas que elijas aquí, hasta la actual. Color más intenso = más series.<span id="heatSem"></span></div><div class="hueco" id="heatRango"></div><div class="chart" id="heat"></div><div id="heatLeg" class="legend" style="margin-top:8px"></div></div>'+
  '</div></section>'+
  '<section id="s-fza"><h3 class="stitle">Fuerza</h3><div class="grid">'+
    '<div class="card c5"><h2>Progreso por ejercicio</h2><div class="sub" id="ejListSub"></div><div class="scroll" id="ejList"></div></div>'+
@@ -669,8 +679,10 @@ function renderVol(){
 
 function renderHeat(){
   var box=document.getElementById('heat');box.innerHTML='';
-  var nW=Math.round((semIni()-desde())/6048e5)+1;
-  var ws=[];for(var i=nW-1;i>=0;i--)ws.push(ymd(addDays(semIni(),-7*i)));
+  /* termina siempre en la semana actual: el selector de semana solo mueve el borde */
+  var fin=monday(hoy), total=Math.round((fin-monday(minD))/6048e5)+1, nW=S.rango==='todo'?total:Math.min(S.rango,total);
+  var ws=[];for(var i=nW-1;i>=0;i--)ws.push(ymd(addDays(fin,-7*i)));
+  document.getElementById('heatSem').textContent=ws.indexOf(S.sem)<0?' La semana elegida arriba queda fuera de este rango.':' El borde marca la semana elegida arriba.';
   var lista=grupos.filter(function(g){return !S.grupo||g===S.grupo});
   var key=S.vista, mx=1;ws.forEach(function(w){lista.forEach(function(g){mx=Math.max(mx,((volSem[w]||{})[g]||{})[key]||0)})});
   var W=box.clientWidth||400, labW=Math.min(104,W*.32), rowH=22, gap=2;
@@ -1105,7 +1117,7 @@ function render(){
   document.getElementById('wLab').textContent=dm(a)+' – '+dm(b)+(hoy>=a&&hoy<=b?' (actual)':'');
   document.getElementById('wPrev').disabled=a<=semanas[0];
   document.getElementById('wNext').disabled=b>=hoy;
-  segSync('rango',S.rango);segSync('vista',S.vista);
+  segSync('rango',S.rango);segSync('vista',S.vista);selG.value=S.grupo;avisarFiltros();
   hideTT();
   renderTiles();renderCal();renderSes();renderPlan();renderMapa();renderRec2();renderRR();renderComp();renderVol();renderHeat();renderEjList();renderEjChart();renderStd();renderCuerpo();renderRec();renderNut();
 }
@@ -1117,13 +1129,26 @@ function verSeccion(id){
   /* sin selector de semana a la vista, los rangos terminan en la semana actual */
   if(SEC_FILTROS[id].indexOf('fSem')<0){if(!semElegida){semElegida=S.sem;S.sem=ymd(monday(hoy))}}
   else if(semElegida){S.sem=semElegida;semElegida=null}
+  ubicarFiltros(id);
   ['fSem','fRango','fGrupo'].forEach(function(f){document.getElementById(f).hidden=SEC_FILTROS[id].indexOf(f)<0});
   render();avisarAlto();
 }
+/* en Volumen cada filtro va junto a lo que mueve; Grupo y Ponderadas/Directas mueven todo y los muestra la app en su barra fija */
+function ubicarFiltros(id){
+  var vol=id==='s-vol', bar=document.querySelector('.filters'), sem=document.getElementById('fSem'), ran=document.getElementById('fRango');
+  if(vol){document.getElementById('volSem').appendChild(sem);document.getElementById('heatRango').appendChild(ran)}
+  else{bar.insertBefore(ran,bar.firstChild);bar.insertBefore(sem,ran)}
+  bar.hidden=vol;document.getElementById('vista').hidden=true;
+}
+function avisarFiltros(){if(window.EMBED)try{parent.postMessage({dashFiltros:{grupo:S.grupo,vista:S.vista,grupos:grupos}},'*')}catch(e){}}
 var ultimoAlto=0;
 function avisarAlto(){var h=Math.ceil(app.getBoundingClientRect().height)+8;if(h!==ultimoAlto){ultimoAlto=h;try{parent.postMessage({dashAlto:h},'*')}catch(e){}}}
 if(window.EMBED){
-  window.addEventListener('message',function(ev){if(ev.data&&ev.data.dashSeccion)verSeccion(ev.data.dashSeccion)});
+  window.addEventListener('message',function(ev){
+    if(!ev.data)return;
+    if(ev.data.dashSeccion)verSeccion(ev.data.dashSeccion);
+    var f=ev.data.dashFiltro;if(f){if(f.grupo!=null)S.grupo=f.grupo;if(f.vista){S.vista=f.vista;guardar()}render()}
+  });
   if(window.ResizeObserver)new ResizeObserver(avisarAlto).observe(app);
   document.addEventListener('toggle',avisarAlto,true);
   verSeccion(window.EMBED.seccion==='s-cpo'?'s-comp':window.EMBED.seccion||'s-sem');
