@@ -765,7 +765,7 @@ function accionHoy(a, d){
       if (d.v === 'entrenar') { view = 'entrenar'; render(); scrollTo(0, 0); return true; }
       if (d.v === 'bascula') { view = 'bascula'; bas = null; render(); scrollTo(0, 0); return true; }
       view = 'diario';
-      if (d.v === 'comida') { forma = 'comida'; com = {fecha: hoy(), hora: hora(), comida: comidaPorHora(), items: [], nota: ''}; render(); scrollTo(0, 0); }
+      if (d.v === 'comida') { forma = 'comida'; com = nuevaCom(); render(); scrollTo(0, 0); }
       else abrirForma(d.v);
       return true;
     case 'hoyEmpezar': msg = ''; view = 'entrenar'; empezar(d.v); verEditor(); return true;
@@ -2909,47 +2909,63 @@ function comidaHoy(){
   }
   return {k: Math.round(k), p: Math.round(p)};
 }
-function recientes(){
-  const v = [], vis = new Set();
-  for (const r of listaDiario()) if (r.forma === 'comida') {
-    const a = r.campos.find(c => c[0] === 'Alimento')?.[2], g = r.campos.find(c => c[0] === 'Gramos')?.[2];
-    if (a && !vis.has(a)) { vis.add(a); v.push([a, g]); }
-    if (v.length >= 10) break;
+// un alimento para anotar: si no está en la base, lleva los macros estimados del registro del que viene
+const itemDe = r => { const g = num(campo(r, 'Gramos')); return {al: campo(r, 'Alimento'), g, ...(r.macros && g ? {est: {g, m: r.macros}} : {})}; };
+function macrosItem(it){
+  const m = macros(it.al, it.g); if (m) return m;
+  if (!it.est || it.g == null) return null;
+  const f = it.g / it.est.g, e = it.est.m; return {k: (+e.k || 0) * f, p: (+e.p || 0) * f, c: (+e.c || 0) * f, g: (+e.g || 0) * f};
+}
+// lo que más comes en los últimos 60 días, primero lo de esta comida, con los gramos de la última vez
+function frecuentes(){
+  const v = new Map(), desde = masDias(hoy(), -60);
+  for (const r of listaDiario()) if (r.forma === 'comida' && r.fecha >= desde) {
+    const it = itemDe(r); if (!it.al) continue;
+    const x = v.get(it.al) || {it, n: 0}; x.n += campo(r, 'Comida') === com.comida ? 4 : 1; v.set(it.al, x);
   }
-  return v;
+  return [...v.values()].filter(x => !com.items.some(i => i.al === x.it.al)).sort((a, b) => b.n - a.n).slice(0, 8).map(x => x.it);
+}
+// la última vez que anotaste esta misma comida, dentro de los 14 días anteriores
+function comidaAnterior(){
+  const l = listaDiario().filter(r => r.forma === 'comida' && r.fecha < com.fecha && r.fecha >= masDias(com.fecha, -14) && campo(r, 'Comida') === com.comida);
+  return l.length ? {f: l[0].fecha, items: l.filter(r => r.fecha === l[0].fecha).reverse().map(itemDe)} : null;
 }
 function comidaPorHora(){
   const h = new Date().getHours();
   return h < 10 ? 'Desayuno' : h < 12 ? 'Colación AM' : h < 16 ? 'Almuerzo' : h < 19 ? 'Once' : h < 22 ? 'Cena' : 'Colación PM';
 }
+const nuevaCom = () => ({fecha: dReg(), hora: dReg() === hoy() ? hora() : '', comida: comidaPorHora(), items: [], nota: '', ab: dReg() !== hoy()});
 function vComida(){
   cargarAlim();
-  let h = `${cabDet('irDiario', 'Comida')}`;
-  if (dMsg) h += `<div class="card note">${esc(dMsg)}</div>`;
-  h += `<div class="row"><div style="flex:1"><label class="f" for="cFecha">Fecha</label><input class="t" type="date" id="cFecha" value="${esc(com.fecha)}"></div><div style="flex:1"><label class="f" for="cHora">Hora</label><input class="t" type="time" id="cHora" value="${esc(com.hora)}"></div></div>`;
-  h += `<label class="f">Comida</label><div class="chips">${COMIDAS.map(c => `<button class="chip" data-a="cTipo" data-v="${esc(c)}" aria-pressed="${com.comida === c}">${esc(c)}</button>`).join('')}</div>`;
-  h += `<div id="indic" style="margin-top:14px"></div>`;
-  h += `<label class="f" for="cBus">Agregar alimento</label><input class="t" id="cBus" placeholder="${alim ? 'Escribe: avena, pollo, huevo…' : 'Cargando tu base de alimentos…'}" autocomplete="off"><div id="cRes"></div>`;
-  const rec = recientes();
-  if (rec.length) h += `<div class="lab" style="margin-top:10px"><span>Últimos que comiste</span></div><div class="chips">${rec.map(([a, g]) => `<button class="chip small" data-a="cAdd" data-v="${esc(a)}" data-g="${esc(g ?? '')}">+ ${esc(a.length > 28 ? a.slice(0, 27) + '…' : a)}</button>`).join('')}</div>`;
-  h += `<div id="cItems" style="margin-top:14px">${com.items.map((it, i) => `<div class="card" style="padding:10px 12px;margin-bottom:8px"><div class="row" style="flex-wrap:nowrap"><div style="flex:1"><b>${esc(it.al)}</b>${alim && !alim.get(it.al) ? '<div class="small" style="color:var(--red2)">No está en tu base: agrégalo en la hoja Alimentos.</div>' : ''}<div class="small mut" id="cM${i}"></div></div><input class="t" id="cG${i}" data-i="${i}" inputmode="decimal" value="${esc(fmt(it.g))}" aria-label="Gramos" style="width:84px;text-align:center"><span class="small mut">g</span><button class="link" data-a="cQuitar" data-i="${i}" aria-label="Quitar">✕</button></div></div>`).join('')}</div>`;
-  h += `<div class="card" id="cTot" style="font-weight:600"></div>`;
-  h += `<label class="f" for="cNota">Nota</label><input class="t" id="cNota" value="${esc(com.nota)}">`;
-  h += `<div style="height:14px"></div><button class="btn big" data-a="cGuardar" ${com.items.length ? '' : 'disabled'}>Guardar ${com.items.length || ''} alimento${com.items.length === 1 ? '' : 's'}</button>`;
+  const esta = {Desayuno: 'el desayuno', Almuerzo: 'el almuerzo'}[com.comida] || 'la ' + com.comida.replace('Colación', 'colación').replace(/^(Once|Cena)$/, x => x.toLowerCase());
+  const kc = its => { const k = its.reduce((a, it) => a + (macrosItem(it)?.k || 0), 0); return k ? n0(k) + ' kcal' : ''; };
+  let h = cabDet('irDiario', com.comida) + `<p class="mut small" style="margin:0 0 12px">${diaReg(com.fecha)}${com.hora ? ', ' + esc(com.hora) : ''}<button class="link" data-a="cAb" aria-expanded="${!!com.ab}">${com.ab ? 'Cerrar' : 'Cambiar'}</button></p>`;
+  if (dMsg) h += `<div class="card note" role="status">${esc(dMsg)}</div>`;
+  if (com.ab) h += `<div class="card"><label class="f" style="margin-top:0">¿Qué comida es?</label><div class="chips">${COMIDAS.map(c => `<button class="chip" data-a="cTipo" data-v="${esc(c)}" aria-pressed="${com.comida === c}">${esc(c)}</button>`).join('')}</div><div class="row"><div style="flex:1;min-width:0"><label class="f" for="cFecha">Fecha</label><input class="t" type="date" id="cFecha" value="${esc(com.fecha)}"></div><div style="flex:1;min-width:0"><label class="f" for="cHora">Hora</label><input class="t" type="time" id="cHora" value="${esc(com.hora)}"></div></div><label class="f" for="cNota">Nota</label><input class="t" id="cNota" value="${esc(com.nota)}"></div>`;
+  h += `<input class="t" id="cBus" aria-label="Buscar alimento" placeholder="${alim ? 'Busca: avena, pollo, huevo…' : 'Cargando los alimentos…'}" autocomplete="off"><div id="cRes"></div>`;
+  if (com.items.length) h += `<div class="hSec">Vas a guardar</div><div class="card exL">${com.items.map((it, i) => (it.n = it.n || uid(), `<div class="fila"><span class="n"><b>${esc(it.al)}</b><span class="small mut" id="cM${i}"></span></span><input class="t" id="cG${i}" data-n="${it.n}" inputmode="decimal" value="${esc(coma(it.g))}" aria-label="Gramos de ${esc(it.al)}" style="width:72px;padding:0 6px;text-align:center;flex:none"><span class="small mut">g</span><button class="link" data-a="cQuitar" data-i="${i}" aria-label="Quitar ${esc(it.al)}" style="flex:none;min-width:44px;padding:0">✕</button></div>`)).join('')}</div>`
+    + `<p id="cTot" style="margin:12px 2px"></p><button class="btn big" data-a="cGuardar">Guardar ${esta.replace(/^(el|la) /, '')}</button>`;
+  const ya = listaDiario().filter(r => r.forma === 'comida' && r.fecha === com.fecha && campo(r, 'Comida') === com.comida);
+  if (ya.length) h += `<p class="small mut" style="margin:14px 2px 0">Ya anotaste en ${esta}: ${ya.map(r => esc(campo(r, 'Alimento'))).reverse().join(', ')}.</p>`;
+  const ant = com.rep ? null : comidaAnterior();
+  if (ant) h += `<div class="card exL" style="margin-top:14px"><div class="fila"><span class="n"><b>Repetir ${esta} ${ant.f === diaMenos(1) ? 'de ayer' : 'del ' + diaCorto(ant.f)}</b><span class="small mut">${ant.items.map(it => esc(it.al)).join(', ')}${kc(ant.items) ? ' · ' + kc(ant.items) : ''}</span></span><button class="rAcc" data-a="cRep" aria-label="Repetir ${esta}">Agregar</button></div></div>`;
+  const fr = frecuentes();
+  if (fr.length) h += `<div class="hSec">Lo que más comes</div><div class="card exL">${fr.map(it => `<button data-a="cFrec" data-v="${esc(it.al)}" aria-label="Agregar ${esc(it.al)}"><span class="n"><b>${esc(it.al)}</b><span class="small mut">${[it.g != null ? coma(it.g) + ' g' : '', kc([it])].filter(Boolean).join(' · ')}</span></span><span class="rAcc" style="min-width:44px;display:grid;place-items:center" aria-hidden="true">+</span></button>`).join('')}</div>`;
+  h += `<div id="indic" style="margin-top:16px"></div>`;
   setTimeout(totalesCom, 0);
   return h;
 }
 function totalesCom(){
-  if (forma !== 'comida' || !com) return;
-  let t = {k:0, p:0, c:0, g:0};
+  if (forma !== 'comida' || !com || edD) return;
+  const t = {k:0, p:0, c:0, g:0};
   com.items.forEach((it, i) => {
-    const m = macros(it.al, it.g), el = $('#cM' + i);
-    if (el) el.textContent = m ? `${Math.round(m.k)} kcal · ${fmt(Math.round(m.p * 10) / 10)} g proteína` : '';
+    const m = macrosItem(it), el = $('#cM' + i);
+    if (el) el.textContent = m ? n0(m.k) + ' kcal · ' + f1(m.p) + ' g de proteína' : it.g == null ? 'Faltan los gramos' : alim ? 'No está en la base: se guarda sin calorías' : '';
     if (m) for (const k in t) t[k] += m[k];
   });
-  const d = comidaHoy(), el = $('#cTot');
   pintarIndic();
-  if (el) el.textContent = `Esta comida: ${Math.round(t.k)} kcal · P ${Math.round(t.p)} g · C ${Math.round(t.c)} g · G ${Math.round(t.g)} g. Hoy ya llevas ${d.k} kcal y ${d.p} g de proteína.`;
+  const el = $('#cTot');
+  if (el) el.innerHTML = `Total: <b>${n0(t.k)} kcal</b> <span class="mut small">· proteína ${n0(t.p)} g · carbohidratos ${n0(t.c)} g · grasa ${n0(t.g)} g</span>`;
 }
 function buscarAlim(txt){
   const box = $('#cRes'); if (!box) return;
@@ -2958,29 +2974,30 @@ function buscarAlim(txt){
   const ps = q.split(/\s+/), res = [];
   for (const [n, r] of alim.lista) { if (ps.every(p => n.includes(p))) { res.push(r); if (res.length > 40) break; } }
   res.sort((a, b) => (sinTilde(a[0]).startsWith(ps[0]) ? 0 : 1) - (sinTilde(b[0]).startsWith(ps[0]) ? 0 : 1) || a[0].length - b[0].length);
-  box.innerHTML = res.slice(0, 8).map(r => `<button class="ser" data-a="cAdd" data-v="${esc(r[0])}" data-g="${esc(r[5] ?? '')}"><span class="v">${esc(r[0])}</span><span class="small mut">${r[1] != null ? Math.round(r[1]) + ' kcal/100 g' : ''}</span></button>`).join('') || `<p class="small mut">Sin resultados. Puedes agregarlo igual: <button class="link" data-a="cAdd" data-v="${esc(txt.trim())}" data-g="">usar «${esc(txt.trim())}»</button></p>`;
+  box.innerHTML = res.length ? `<div class="card exL" style="margin-top:8px">${res.slice(0, 8).map(r => `<button data-a="cAdd" data-v="${esc(r[0])}" data-g="${esc(r[5] ?? '')}"><span class="n"><b>${esc(r[0])}</b>${r[1] != null ? `<span class="small mut">${Math.round(r[1])} kcal cada 100 g</span>` : ''}</span><span class="rAcc" style="min-width:44px;display:grid;place-items:center" aria-hidden="true">+</span></button>`).join('')}</div>`
+    : `<p class="small mut">Sin resultados. Puedes agregarlo igual, sin calorías: <button class="link" data-a="cAdd" data-v="${esc(txt.trim())}" data-g="">usar «${esc(txt.trim())}»</button></p>`;
 }
 function leerCom(){
-  if (!com || !$('#cFecha')) return;
-  com.fecha = $('#cFecha').value || com.fecha; com.hora = $('#cHora').value || ''; com.nota = $('#cNota')?.value || '';
-  com.items.forEach((it, i) => { const e = $('#cG' + i); if (e) it.g = num(e.value.replace(',', '.')); });
+  if (!com) return;
+  if ($('#cFecha')) { com.fecha = $('#cFecha').value || com.fecha; com.hora = $('#cHora').value || ''; com.nota = $('#cNota').value || ''; }
+  // cada campo va con su alimento, no con su lugar en la lista: al quitar uno, los demás se corren
+  for (const it of com.items) { const e = it.n && $(`input[data-n="${it.n}"]`); if (e) it.g = num(e.value.replace(',', '.')); }
 }
 async function guardarCom(){
   leerCom();
-  const its = com.items.filter(it => it.al && it.g != null && it.g > 0);
-  if (!its.length) { dMsg = 'Anota los gramos de cada alimento.'; render(); return; }
-  let ok = true;
-  for (const it of its) {
-    const r = {tipo:'diario', id: uid(), forma:'comida', tabla:'tblComidas', fecha: com.fecha, hora: com.hora,
+  if (com.items.some(it => !(it.g > 0))) { dMsg = 'Anota los gramos de cada alimento, o quita los que no comiste.'; render(); scrollTo(0,0); return; }
+  if (!com.items.length) return;
+  const rs = com.items.map((it, i) => {
+    const m = macros(it.al, it.g) ? null : macrosItem(it), t = Date.now() + i;
+    return {tipo:'diario', id: uid(), forma:'comida', tabla:'tblComidas', fecha: com.fecha, hora: com.hora,
       campos: [['Fecha','d',com.fecha],['Hora','h',com.hora || null],['Comida','t',com.comida],['Alimento','t',it.al],['Gramos','n',it.g],['Nota','t',com.nota || null]],
-      estado:'enviada', creada: Date.now(), actualizada: Date.now()};
-    diario.set(r.id, r);
-    ok = (await subir(r)) && ok;
-  }
-  const d = comidaHoy();
-  dMsg = `${com.comida} guardado (${its.length} alimento${its.length === 1 ? '' : 's'}). Hoy llevas ${d.k} kcal y ${d.p} g de proteína.` + (ok ? '' : ' Quedó en el teléfono y se sube solo con internet.');
-  com = {fecha: com.fecha, hora: hora(), comida: com.comida, items: [], nota: ''};   // lista para el siguiente alimento
+      ...(m ? {macros: Object.fromEntries(Object.entries(m).map(([k, v]) => [k, Math.round(v * 10) / 10]))} : {}), estado:'enviada', creada: t, actualizada: t};
+  });
+  for (const r of rs) diario.set(r.id, r);
+  dMsg = `Guardado: ${com.comida.toLowerCase().replace(/ (am|pm)$/, x => x.toUpperCase())}, ${rs.length} alimento${rs.length === 1 ? '' : 's'}.`;
+  regDia = com.fecha >= hoy() ? null : com.fecha; com = null; forma = null;
   render(); scrollTo(0,0);
+  if ((await Promise.all(rs.map(subir))).includes(false)) { dMsg += ' Quedó en el teléfono y se sube solo con internet.'; render(); }
 }
 
 // ---------- indicadores del día dentro de cada registro (antes de guardar)
@@ -3052,10 +3069,10 @@ function indicComida(){
     const t = campo(r, 'Comida') || 'Otra'; (por[t] = por[t] || []).push([campo(r, 'Alimento'), campo(r, 'Gramos'), x.k]);
   }
   const mas = {k: 0, p: 0, c: 0, g: 0};
-  for (const it of enDet() ? [] : com?.items || []) { const x = macros(it.al, it.g); if (x) for (const k in mas) mas[k] += x[k]; }
+  for (const it of enDet() ? [] : com?.items || []) { const x = macrosItem(it); if (x) for (const k in mas) mas[k] += x[k]; }
   let h = medidor('Calorías', ya.k, mas.k, m.kcal, 'kcal') + medidor('Proteína', ya.p, mas.p, m.p, 'g') + medidor('Carbohidratos', ya.c, mas.c, m.c, 'g') + medidor('Grasa', ya.g, mas.g, m.g, 'g');
-  if (!enDet()) h += leyMas('Esta comida');
-  if (!dashMeta?.config) h += `<p class="small mut">Sin metas: carga Dashboard Fitness.html en Datos para ver tu meta diaria.</p>`;
+  if (!enDet() && com?.items.length) h += leyMas('Esta comida');
+  if (!m.kcal) h += `<p class="small mut">Para ver cuánto te queda en el día, completa tus metas en Datos → Metas y ajustes.</p>`;
   const ts = Object.keys(por);
   if (enDet()) return caja(f === hoy() ? 'Tu día hasta ahora' : 'Ese día', h);
   if (ts.length) h += `<details style="margin-top:8px"><summary class="small" style="font-weight:600;cursor:pointer;padding:12px 0">Lo que comiste ${f === hoy() ? 'hoy' : 'ese día'}</summary>${ts.map(t => `<div class="small" style="margin-top:6px"><b>${esc(t)}</b> · ${n0(por[t].reduce((a, x) => a + x[2], 0))} kcal<div class="mut">${por[t].map(x => esc(x[0]) + ' ' + n0(x[1]) + ' g').join(' · ')}</div></div>`).join('')}</details>`;
@@ -4044,11 +4061,15 @@ document.addEventListener('click', async ev => {
     case 'respaldarDesc': respaldar(false); break;
     case 'leerFoto': leerFoto(); break;
     case 'cTipo': leerCom(); com.comida = d.v; render(); break;
-    case 'cAdd': leerCom(); com.items.push({al: d.v, g: num(d.g) ?? 100}); render(); setTimeout(() => $('#cG' + (com.items.length - 1))?.focus(), 50); break;
+    case 'cAdd': leerCom(); com.items.push({al: d.v, g: num(d.g) ?? 100}); dMsg = ''; render(); setTimeout(() => { const e = $('#cG' + (com?.items.length - 1)); e?.focus(); e?.select(); }, 50); break;
+    case 'cFrec': { leerCom(); const it = frecuentes().find(x => x.al === d.v); if (it) com.items.push({...it, g: it.g ?? 100}); dMsg = ''; render(); break; }
+    case 'cRep': { leerCom(); const x = comidaAnterior(); if (x) { com.items.push(...x.items.map(it => ({...it, g: it.g ?? 100}))); com.rep = true; } dMsg = ''; render(); scrollTo(0,0); break; }
+    case 'cAb': leerCom(); com.ab = !com.ab; render(); break;
     case 'cQuitar': leerCom(); com.items.splice(i, 1); render(); break;
     case 'cGuardar': guardarCom(); break;
-    case 'forma': if (d.v === 'comida') { forma = 'comida'; dMsg = ''; edD = null; com = {fecha: dReg(), hora: dReg() === hoy() ? hora() : '', comida: comidaPorHora(), items: [], nota: ''}; render(); scrollTo(0,0); } else if (d.v === 'bascula') { view = 'bascula'; bas = null; render(); scrollTo(0,0); } else abrirForma(d.v); break;
-    case 'irDiario': if (forma || view === 'bascula') { forma = null; edD = null; bas = null; basMsg = ''; } else { regDet = null; regTodos = false; } dMsg = ''; view = 'diario'; render(); scrollTo(0,0); break;
+    case 'forma': if (d.v === 'comida') { forma = 'comida'; dMsg = ''; edD = null; com = nuevaCom(); render(); scrollTo(0,0); } else if (d.v === 'bascula') { view = 'bascula'; bas = null; render(); scrollTo(0,0); } else abrirForma(d.v); break;
+    case 'irDiario': if (forma === 'comida' && !edD && com?.items.length) { preguntar('¿Salir sin guardar lo que agregaste?', 'Salir', () => { com = null; forma = null; dMsg = ''; render(); scrollTo(0,0); }); break; }
+      if (forma || view === 'bascula') { forma = null; edD = null; bas = null; basMsg = ''; } else { regDet = null; regTodos = false; } dMsg = ''; view = 'diario'; render(); scrollTo(0,0); break;
     case 'dChip': leerForma(); dVals[d.k] = String(dVals[d.k]) === d.v ? '' : d.v; { const e = document.querySelector(`#dForm input[data-k="${CSS.escape(d.k)}"]`); if (e) e.value = ''; } render(); break;
     case 'guardarD': guardarForma(); break;
     case 'borrarD': preguntar('¿Borrar este registro?' + (usaExcel() ? ' Si ya está en el Excel, allá no se borra.' : ''), 'Borrar', () => { quitarReg('diario', d.id); if (edD === d.id) { forma = null; edD = null; dMsg = 'Registro borrado.'; scrollTo(0,0); } render(); }); break;
