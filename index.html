@@ -604,7 +604,7 @@ function vInicio(){
 // detalle de una tarjeta; vacío si ya no hay nada que mostrar
 function vEntDet(){
   const hp = planHoy(), tit = t => `<h2 style="font-size:25px;margin:0 0 12px">${t}</h2>`;
-  if (entDet === 'ciclo') { const c = tarjetaCiclo(); return c && tit('Ciclo') + c; }
+  if (entDet === 'ciclo') { const c = tarjetaCiclo(); return c && tit('Ciclo') + c + tarjetaAnio(); }
   if (entDet === 'turno') { const c = tarjetaTurno(); return c && tit('Turno') + c + `<div class="card">${mesTurnos(hoy().slice(0, 7), turnosVivos())}</div>`; }
   if (entDet === 'otras') return rutinas().length ? tit(rutinaDeHoy() ? 'Otra rutina' : 'Elige una rutina') + listaRutHoy(hp) + `<button class="btn alt big" data-a="empezar" data-v="">${ico('sesion_libre', 20)} Sesión libre (sin rutina)</button>` : '';
   if (entDet === 'semana' && hp) {
@@ -1737,7 +1737,7 @@ function lineaAnio(){
     usadas.add(c.fase);
     c.semanas.forEach((w, k) => { const a = masDias(c.inicio, k * 7), b = masDias(a, 7), x1 = X(a), x2 = X(b); if (x2 <= 0 || x1 >= W) return; const des = w.aj === 'descarga'; if (des) usadas.add('Descarga'); g += `<rect x="${x1 + .5}" y="22" width="${Math.max(0, x2 - x1 - 1)}" height="34" rx="3" fill="${des ? colFase('Descarga') : colFase(c.fase)}"><title>${esc(c.nombre)} · semana ${k + 1}${des ? ' · descarga' : ''} · desde ${ddmm(a)}</title></rect>`; });
     const x1 = X(c.inicio), x2 = X(masDias(f, 1));
-    if (x2 - x1 > 34) g += `<text x="${(x1 + x2) / 2}" y="68" text-anchor="middle" font-size="10" font-weight="600" fill="#fff">${esc(c.nombre.length > Math.floor((x2 - x1) / 6) ? c.nombre.slice(0, Math.max(3, Math.floor((x2 - x1) / 6) - 1)) + '…' : c.nombre)}</text>`;
+    if (x2 - x1 > 34) g += `<text x="${(x1 + x2) / 2}" y="68" text-anchor="middle" font-size="10" font-weight="600" style="fill:var(--ink)">${esc(c.nombre.length > Math.floor((x2 - x1) / 6) ? c.nombre.slice(0, Math.max(3, Math.floor((x2 - x1) / 6) - 1)) + '…' : c.nombre)}</text>`;
   }
   if (hoy() >= ini && hoy() < finV) { const x = X(hoy()); g += `<line x1="${x}" y1="16" x2="${x}" y2="60" style="stroke:var(--acc)" stroke-width="2"/><text x="${Math.min(W - 14, Math.max(14, x))}" y="80" text-anchor="middle" font-size="10" font-weight="700" style="fill:var(--acc)">hoy</text>`; }
   const ley = FASES.filter(([f]) => usadas.has(f)).map(([f, c]) => `<span class="small" style="display:inline-flex;align-items:center;gap:5px;margin-right:12px"><span style="width:12px;height:12px;border-radius:3px;background:${c}"></span>${f}</span>`).join('');
@@ -1755,6 +1755,8 @@ function datosCiclo(c){
   const ps = [...pesajes.values()].filter(p => p.peso != null && p.fecha >= c.inicio && p.fecha <= hasta).sort((a, b) => a.fecha.localeCompare(b.fecha));
   return {ses, plan, cumple: plan ? Math.round(ses / plan * 100) : null, serSem: ser / sem, tonSem: ton / sem, peso: ps.length > 1 ? ps[ps.length - 1].peso - ps[0].peso : null, sem, terminado: fin < hoy()};
 }
+// Mi año: los ciclos en una línea de 12 meses. Va en Ciclos y en el detalle de la tarjeta Ciclo de Entrenar
+const tarjetaAnio = () => `<div class="card"><div class="row" style="justify-content:space-between;margin:0"><button class="chip" data-a="ciAnio" data-d="-1" aria-label="Un mes antes">‹</button><div style="text-align:center"><h3 style="font-size:20px">Mi año</h3><div class="small mut">${tituloVentana()}</div></div><button class="chip" data-a="ciAnio" data-d="1" aria-label="Un mes después">›</button></div>${lineaAnio()}</div>`;
 function vCiclos(){
   if (edC) return vEditorCiclo();
   if (!ciclosOk) return '<p class="mut">Cargando…</p>';
@@ -1763,7 +1765,7 @@ function vCiclos(){
   if (sh) h += `<div class="card" style="border-left:8px solid ${colFase(sh.c.fase)}"><div class="mut small">Ciclo en curso</div><h3 style="font-size:21px;margin:2px 0">${esc(sh.c.nombre)}</h3><div>Semana <b>${sh.i + 1} de ${sh.n}</b>${sh.c.fase ? ' · ' + esc(sh.c.fase) : ''} · termina el ${fechaTxt(finCiclo(sh.c))}</div><div class="small" style="margin-top:4px">Esta semana: ${sh.p ? 'plan <b>' + esc(sh.p.nombre) + '</b>' : '<b>descanso</b>'}${AJ_CORTO[sh.w.aj] ? ' · ' + AJ_CORTO[sh.w.aj] : ''}</div><div class="row" style="margin-top:6px"><button class="btn" data-a="ciVol" data-i="${ciclos.ciclos.indexOf(sh.c)}">Ver volumen programado</button></div></div>`;
   const prox = lista.find(c => c.inicio > hoy());
   if (prox) { const d = diasEntre(hoy(), prox.inicio); h += `<p class="small" style="margin:4px 0 10px">Próximo ciclo: <b>${esc(prox.nombre)}</b> parte el ${fechaTxt(prox.inicio)}, en ${d < 7 ? d + ' día' + (d === 1 ? '' : 's') : Math.round(d / 7) + ' semana' + (Math.round(d / 7) === 1 ? '' : 's')}.</p>`; }
-  h += `<div class="card"><div class="row" style="justify-content:space-between;margin:0"><button class="chip" data-a="ciAnio" data-d="-1" aria-label="Un mes antes">‹</button><div style="text-align:center"><h3 style="font-size:20px">Mi año</h3><div class="small mut">${tituloVentana()}</div></div><button class="chip" data-a="ciAnio" data-d="1" aria-label="Un mes después">›</button></div>${lineaAnio()}</div>`;
+  h += tarjetaAnio();
   h += `<button class="btn big" data-a="ciNuevo">+ Nuevo ciclo</button><p class="small mut" style="margin:6px 0 12px">Un ciclo dura las semanas que quieras. Cada semana usa uno de tus planes y puede ir más suave o más fuerte. En la Biblioteca hay ciclos listos.</p>`;
   h += lista.map(c => { const i = ciclos.ciclos.indexOf(c), act = sh?.c === c, pas = finCiclo(c) < hoy();
     return `<div class="card" style="border-left:8px solid ${colFase(c.fase)}"><div class="row" style="justify-content:space-between;margin:0"><h3 style="font-size:18px">${esc(c.nombre)}</h3><span class="badge${act ? ' des' : ''}">${act ? 'En curso' : pas ? 'Terminado' : 'Por venir'}</span></div><div class="small mut">${esc(c.fase || '')} · ${c.semanas.length} semanas · ${fechaTxt(c.inicio)} al ${fechaTxt(finCiclo(c))}</div><div style="margin-top:6px">${c.semanas.map((w, k) => `<span title="Semana ${k + 1}" style="display:inline-block;width:14px;height:14px;border-radius:3px;margin:0 3px 3px 0;background:${w.aj === 'descarga' ? colFase('Descarga') : w.plan ? colFase(c.fase) : '#e2e8f0'};opacity:${w.aj === 'serie' || w.aj === 'rir' ? 1 : .75}"></span>`).join('')}</div><div class="row"><button class="link" data-a="ciVol" data-i="${i}">Ver volumen</button><button class="link" data-a="ciEditar" data-i="${i}">Editar</button><button class="link" data-a="ciDup" data-i="${i}">Duplicar</button><button class="link" data-a="shCiclo" data-i="${i}">Compartir</button><button class="link" data-a="bGuardarCiclo" data-i="${i}">Guardar en biblioteca</button><button class="link" data-a="ciBorrar" data-i="${i}">Borrar</button></div></div>`; }).join('');
@@ -3750,7 +3752,7 @@ document.addEventListener('click', async ev => {
   if (accionBorrar(a, d)) return;
   if (await accionMapaEd(a, d, i)) return;
   switch (a) {
-    case 'entDet': entY = scrollY; entDet = d.v; render(); scrollTo(0, 0); break;
+    case 'entDet': entY = scrollY; entDet = d.v; if (d.v === 'ciclo') mesVer = 0; render(); scrollTo(0, 0); break;
     case 'entVolver': entDet = null; render(); scrollTo(0, entY); break;
     case 'entLug': entLug = !entLug; render(); break;
     case 'entEjs': entEjs = !entEjs; render(); break;
