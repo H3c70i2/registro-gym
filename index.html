@@ -122,6 +122,10 @@ textarea.t{min-height:80px}
 .ser .ck{color:var(--ok)}
 .ser.sel{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
 #ed{margin-top:8px}
+/* Terminar */
+.finR{font:700 24px/1.2 Sora,sans-serif}.finD{padding:0 0 14px}
+.finD .chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}.finD .chip{padding:0}
+.finV{font:700 20px Sora,sans-serif}.finN{max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* entrada de Entrenar: tarjetas que abren su detalle */
 .entG{margin:0 0 8px}
 .entT{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0;color:var(--ink);font:inherit;text-align:start}
@@ -462,7 +466,7 @@ function nuevoEjercicio(ej, p){
           series: Array.from({length:n}, (_, i) => nuevaSerie(ej, i+1, p, seg))};
 }
 function empezar(nombre){
-  msg = ''; entDet = null; entLug = entEjs = exMenu = verTipo = false;
+  msg = ''; ponerFinAuto(''); finAb = null; entDet = null; entLug = entEjs = exMenu = verTipo = false;
   const r = rutinas().find(x => x.nombre === nombre), sc = semanaCiclo(), aj = sc?.w?.aj && sc.w.aj !== 'normal' ? sc.w.aj : null;
   draft = {id: uid(), fecha: hoy(), rutina: r ? r.nombre : '', lugar, inicio: hora(), fin:'',
            esfuerzo:null, energia:null, fatiga:null, nota:'', estado:'borrador', creada: Date.now(),
@@ -870,20 +874,27 @@ function editor(e, s){
   </div>`;
 }
 
+// Terminar: los datos de la sesión en una línea y lo opcional plegado; solo hay una fila abierta a la vez
+let finAb = null, finAuto = LS.get('gymreg.finAuto') || '';   // fila abierta, y la hora de fin que puso la app (no la que escribió la persona)
+const ponerFinAuto = v => { finAuto = v; LS.set('gymreg.finAuto', v || null); };
+const ESCALAS = [['esfuerzo', 'Esfuerzo'], ['energia', 'Energía'], ['fatiga', 'Fatiga']];
 function vFin(){
-  const r = resumen(), sin = r.tot - r.n;
-  const escala = (k, t) => `<label class="f">${t}</label><div class="chips">${[1,2,3,4,5,6,7,8,9,10].map(n => `<button class="chip" data-a="escala" data-k="${k}" data-v="${n}" aria-pressed="${draft[k] === n}">${n}</button>`).join('')}</div>`;
+  const r = resumen(), sin = r.tot - r.n, min = Math.round((horasSueno(draft.inicio, draft.fin) || 0) * 60);
   const lugares = conf?.lugares || ['Gym trabajo','Gym casa','Otro'];
-  return `<h2 style="font-size:26px">Terminar sesión</h2>
-  <p class="mut">${r.n} series hechas · ${Math.round(r.ton)} kg de tonelaje${sin ? ` · <b>${sin} series sin marcar no se envían</b>` : ''}</p>
-  <div class="row"><div style="flex:1"><label class="f" for="fFecha">Fecha</label><input class="t" type="date" id="fFecha" value="${esc(draft.fecha)}"></div></div>
+  const fila = (k, t, v, dentro) => `<button data-a="finAb" data-v="${k}" aria-expanded="${finAb === k}"><span class="n"><b>${t}</b></span>${v}<span class="mut" aria-hidden="true">${finAb === k ? '▴' : '▾'}</span></button>${finAb === k ? `<div class="finD">${dentro}</div>` : ''}`;
+  let h = `<h2 style="font-size:26px;margin-bottom:12px">Terminar sesión</h2><div class="card"><div class="finR">${r.n} serie${r.n === 1 ? '' : 's'}${min > 0 && min < 360 ? ' · ' + min + ' min' : ''}</div>`
+    + `<div class="mut small">${esc(draft.rutina || 'Sesión libre')} · ${Math.round(r.ton)} kg de tonelaje</div>`
+    + `<div class="sesC"><span class="mut small" style="flex:1">${draft.fecha === hoy() ? 'Hoy' : fechaTxt(draft.fecha)}, ${esc(draft.inicio || '–')} a ${esc(draft.fin || '–')}${draft.lugar ? ' · ' + esc(draft.lugar) : ''}</span><button class="link" data-a="finAb" data-v="datos" aria-expanded="${finAb === 'datos'}" aria-label="Cambiar fecha, hora y lugar" style="padding-right:0">${finAb === 'datos' ? 'Listo' : 'Cambiar'}</button></div>`;
+  if (finAb === 'datos') h += `<label class="f" for="fFecha">Fecha</label><input class="t" type="date" id="fFecha" value="${esc(draft.fecha)}">
   <div class="row"><div style="flex:1"><label class="f" for="fIni">Inicio</label><input class="t" type="time" id="fIni" value="${esc(draft.inicio)}"></div><div style="flex:1"><label class="f" for="fFin">Fin</label><input class="t" type="time" id="fFin" value="${esc(draft.fin)}"></div></div>
-  <label class="f">Lugar</label><div class="chips">${lugares.map(l => `<button class="chip" data-a="lugarS" data-v="${esc(l)}" aria-pressed="${l === draft.lugar}">${esc(l)}</button>`).join('')}</div>
-  ${escala('esfuerzo', 'Esfuerzo de la sesión (1-10)')}${escala('energia', 'Energía (1-10)')}${escala('fatiga', 'Fatiga (1-10)')}
-  <label class="f" for="fNota">Nota</label><textarea class="t" id="fNota">${esc(draft.nota)}</textarea>
-  <div style="height:16px"></div>
-  <button class="btn big" data-a="enviar" ${r.n ? '' : 'disabled'}>Enviar a la bandeja</button>
-  <button class="link" data-a="volver">${ico('volver', 18)}Volver a las series</button>`;
+  <label class="f">Lugar</label><div class="chips">${lugares.map(l => `<button class="chip" data-a="lugarS" data-v="${esc(l)}" aria-pressed="${l === draft.lugar}">${esc(l)}</button>`).join('')}</div>`;
+  h += '</div>';
+  if (sin) h += `<div class="card note"><b>${sin === 1 ? '1 serie sin marcar no se guarda.' : sin + ' series sin marcar no se guardan.'}</b> Si las hiciste, vuelve y márcalas.</div>`;
+  h += `<div class="hSec">¿Cómo estuvo? (opcional)</div><div class="card exL">`
+    + ESCALAS.map(([k, t]) => fila(k, t, draft[k] != null ? `<b class="finV">${draft[k]}</b>` : '<span class="mut small">Sin anotar</span>', `<div class="chips" role="group" aria-label="${t}, de 1 a 10">${[1,2,3,4,5,6,7,8,9,10].map(n => `<button class="chip" data-a="escala" data-k="${k}" data-v="${n}" aria-pressed="${draft[k] === n}">${n}</button>`).join('')}</div><div class="mut small" style="display:flex;justify-content:space-between;margin-top:4px"><span>1: mínimo</span><span>10: máximo</span></div>`)).join('')
+    + fila('nota', 'Nota', `<span class="mut small finN">${finAb === 'nota' ? '' : esc(draft.nota || 'Agregar')}</span>`, `<textarea class="t" id="fNota" aria-label="Nota de la sesión">${esc(draft.nota)}</textarea>`) + '</div>';
+  return h + `<button class="btn big" data-a="enviar" ${r.n ? '' : 'disabled'}>Guardar sesión</button>
+  <button class="link" data-a="volver" style="padding-left:0">${ico('volver', 18)}Volver a las series</button>`;
 }
 
 function listaPesajes(){
@@ -3786,9 +3797,13 @@ document.addEventListener('click', async ev => {
       sel = [draft.ejercicios.length - 1, 0]; exMenu = verTipo = false; guardar(); render(); verEditor(); break;
     }
     case 'cancelar': preguntar('¿Descartar la sesión? Se borra lo anotado.', 'Descartar', async () => { const id = draft.id; draft = null; LS.set('gymreg.draft', null); ponerTimer(null); delete pend[id]; LS.set('gymreg.pend', pend); sesiones.delete(id); render(); if (db) try { await db.doc('sesiones/' + id).delete(); } catch(e){} }); break;
-    case 'terminar': leerEditor(); if (!draft.fin) draft.fin = hora(); paso = 'fin'; guardar(); render(); scrollTo(0,0); break;
+    case 'terminar': leerEditor(); if (!draft.fin || draft.fin === finAuto) { draft.fin = hora(); ponerFinAuto(draft.fin); } finAb = null; paso = 'fin'; guardar(); render(); scrollTo(0,0); break;
     case 'volver': leerFin(); paso = 'series'; guardar(); render(); break;
-    case 'escala': leerFin(); draft[d.k] = draft[d.k] === +d.v ? null : +d.v; guardar(); render(); break;
+    case 'finAb': leerFin(); finAb = finAb === d.v ? null : d.v; guardar(); render(); if (finAb === 'nota') $('#fNota')?.focus(); break;
+    case 'escala': { leerFin(); const v = draft[d.k] === +d.v ? null : +d.v; draft[d.k] = v;
+      // al elegir se abre la siguiente que falta; si ya están todas, se cierra
+      if (v != null) finAb = ESCALAS.slice(ESCALAS.findIndex(x => x[0] === d.k) + 1).find(x => draft[x[0]] == null)?.[0] || null;
+      guardar(); render(); break; }
     case 'lugarS': leerFin(); draft.lugar = d.v; guardar(); render(); break;
     case 'enviar': {
       leerFin();
@@ -3805,7 +3820,7 @@ document.addEventListener('click', async ev => {
     case 'reabrir': {
       if (draft) { msg = 'Primero termina o descarta la sesión que tienes abierta.'; render(); break; }
       const s = sesiones.get(d.id) || pend[d.id]; if (!s) break;
-      draft = {...limpio(s), estado:'borrador'}; delete draft._pend; paso = 'fin'; view = 'entrenar'; sel = siguiente(); guardar(true); render(); scrollTo(0,0); break;
+      draft = {...limpio(s), estado:'borrador'}; delete draft._pend; finAb = null; ponerFinAuto(''); paso = 'fin'; view = 'entrenar'; sel = siguiente(); guardar(true); render(); scrollTo(0,0); break;
     }
     case 'borrar': preguntar('¿Borrar esta sesión? Se borra de este celular; si ya está en el Excel, allá no se borra.', 'Borrar', async () => { sesiones.delete(d.id); delete pend[d.id]; LS.set('gymreg.pend', pend); render(); if (db) try { await db.doc('sesiones/' + d.id).delete(); } catch(e){} }); break;
     case 'descargar': descargar(false); break;
@@ -3843,7 +3858,8 @@ document.addEventListener('click', async ev => {
 function leerFin(){
   if (!draft || paso !== 'fin') return;
   const g = id => $(id)?.value;
-  if ($('#fFecha')) { draft.fecha = g('#fFecha') || draft.fecha; draft.inicio = g('#fIni') || ''; draft.fin = g('#fFin') || ''; draft.nota = g('#fNota') || ''; }
+  if ($('#fFecha')) { draft.fecha = g('#fFecha') || draft.fecha; draft.inicio = g('#fIni') || ''; const f = g('#fFin') || ''; if (f !== draft.fin) ponerFinAuto(''); draft.fin = f; }
+  if ($('#fNota')) draft.nota = g('#fNota') || '';
 }
 document.addEventListener('input', ev => {
   const id = ev.target.id;
