@@ -122,10 +122,18 @@ textarea.t{min-height:80px}
 .ser .ck{color:var(--ok)}
 .ser.sel{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
 #ed{margin-top:8px}
+/* entrada de Entrenar: tarjetas que abren su detalle */
+.entG{margin:0 0 8px}
+.entT{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0;color:var(--ink);font:inherit;text-align:start}
+.entT:last-child:nth-child(odd){grid-column:1/-1}
+.hoyToca .small b{white-space:nowrap}
+.entT>b{font:700 21px/1.2 Sora,sans-serif}.entT .hBar{width:100%;margin-top:8px}
+.diaN{flex:none;width:44px;font-weight:700;color:var(--mut)}.diaN.on{color:var(--red)}
+.hechaT{color:var(--ok);font-weight:600;margin:2px 0 4px}
 .rirC{margin:2px 0 12px}
 .exL{padding:4px 16px}
-.exL button{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:start}
-.exL button:first-child{border-top:0}
+.exL>button,.exL .fila{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:start}
+.exL>button:first-child,.exL .fila:first-child{border-top:0}
 .exL .n{flex:1;min-width:0}.exL .n b,.exL .n span{display:block}.exL .ok{color:var(--ok);font-weight:700}
 .st{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:8px;align-items:center;margin:6px 0}
 .st button{height:64px;border-radius:14px;border:0;background:var(--card);font-size:30px;font-weight:700}
@@ -454,7 +462,7 @@ function nuevoEjercicio(ej, p){
           series: Array.from({length:n}, (_, i) => nuevaSerie(ej, i+1, p, seg))};
 }
 function empezar(nombre){
-  msg = ''; exMenu = verTipo = false;
+  msg = ''; entDet = null; entLug = entEjs = exMenu = verTipo = false;
   const r = rutinas().find(x => x.nombre === nombre), sc = semanaCiclo(), aj = sc?.w?.aj && sc.w.aj !== 'normal' ? sc.w.aj : null;
   draft = {id: uid(), fecha: hoy(), rutina: r ? r.nombre : '', lugar, inicio: hora(), fin:'',
            esfuerzo:null, energia:null, fatiga:null, nota:'', estado:'borrador', creada: Date.now(),
@@ -540,40 +548,75 @@ function render(){
   pie();
 }
 
+// Entrada de Entrenar: arriba la rutina que toca; debajo, tarjetas que abren su detalle en el mismo lugar.
+let entDet = null, entLug = false, entEjs = false, entY = 0;   // detalle abierto, lugares y ejercicios desplegados, y dónde estaba la página
+const seriesRut = r => r.ejercicios.reduce((a, e) => a + (num(e.series) || 0), 0);
+// los 7 días de la semana del plan, con lo que ya se hizo; una sesión cuenta para el primer día que tiene esa rutina
+function diasSemana(p){
+  const {off} = semanaPlan(p), hechas = {};
+  for (const [n, fs] of Object.entries(hechasSemana(p))) hechas[n] = [...fs].sort();
+  return ordenDias(p).map((k, i) => { const n = p.dias[k]; return {k, n, hay: !!n && rutinas().some(r => r.nombre === n), hecha: n ? hechas[n]?.shift() : null, hoy: i === off, paso: i < off}; });
+}
 function vInicio(){
+  if (entDet) { const d = vEntDet(); if (d) return `<button class="link" data-a="entVolver" style="padding-left:0;margin-top:-10px">${ico('volver', 18)}Volver</button>` + d; entDet = null; }
   const lugares = conf?.lugares || ['Gym trabajo','Gym casa','Otro'];
   const otro = [...sesiones.values()].filter(s => s.estado === 'borrador').sort((a,b) => b.actualizada - a.actualizada)[0];
+  const tu = turnoDe(hoy());
+  { const g = gymDeTurno(tu); if (g && lugares.includes(g) && LS.get('gymreg.lugarDia') !== hoy() && lugar !== g) { lugar = g; LS.set('gymreg.lugar', lugar); } }
+  const hp = planHoy(), rh = rutinaDeHoy(), sig = hp && !rh ? siguienteRut(hp) : null, rut = rutinas().find(x => x.nombre === (rh || sig));
   let h = '';
-  if (msg) { h += `<div class="card note">${esc(msg)}</div>`; }
-  { const ds = diasSinRespaldo(), hay = sesiones.size + pesajes.size + diario.size > 0;
-    if (hay && (ds == null || ds >= 7)) h += `<div class="card note"><b>${ds == null ? 'Aún no tienes un respaldo.' : 'Hace ' + ds + ' días que no respaldas.'}</b> Tus datos viven solo en este celular: guarda una copia en tu nube.<div class="row" style="margin-top:6px"><button class="btn" data-a="respaldar">Respaldar ahora</button></div></div>`; }
+  if (msg) h += `<div class="card note">${esc(msg)}</div>`;
   if (otro) h += `<div class="card"><h2>Sesión sin terminar</h2><p class="mut small">${esc(otro.rutina || 'Sesión libre')} · ${fechaTxt(otro.fecha)} · empezada a las ${esc(otro.inicio)}</p><div class="row"><button class="btn" data-a="continuar" data-id="${esc(otro.id)}">Continuar</button><button class="link" data-a="borrar" data-id="${esc(otro.id)}">Descartar</button></div></div>`;
-  { const tu = turnoDe(hoy()), g = gymDeTurno(tu); if (g && lugares.includes(g) && LS.get('gymreg.lugarDia') !== hoy() && lugar !== g) { lugar = g; LS.set('gymreg.lugar', lugar); } }
-  if (!otro) h += tarjetaTurno();
-  h += `<label class="f">¿Dónde entrenas hoy?</label><div class="chips">${lugares.map(l => `<button class="chip" data-a="lugar" data-v="${esc(l)}" aria-pressed="${l === lugar}">${esc(l)}</button>`).join('')}</div>`;
-  const hp = planHoy(), rh = rutinaDeHoy(), fx = filtroRut();
-  if (!otro) h += tarjetaCiclo();
+  h += `<div class="sesC" style="margin-bottom:10px"><h2>${!hp || otro ? 'Entrenar' : rh ? 'Hoy toca' : 'Hoy descansas'}</h2><button class="chip" data-a="entLug" aria-expanded="${entLug}" aria-label="Lugar: ${esc(lugar || 'sin elegir')}. Cambiar">${esc(lugar || '¿Dónde entrenas?')} ${entLug ? '▴' : '▾'}</button></div>`;
+  if (entLug) h += `<div class="chips" style="margin:0 0 12px">${lugares.map(l => `<button class="chip" data-a="lugar" data-v="${esc(l)}" aria-pressed="${l === lugar}">${esc(l)}</button>`).join('')}</div>`;
   if (hp && !otro) {
-    const pend = pendientesSemana(hp), hechas = hechasSemana(hp);
-    const chipsOtras = fx.ok ? `<div class="mut small" style="margin:12px 0 6px">¿Prefieres otra? Filtra por músculo y elige abajo:</div>${filtroRutHtml(fx)}` : '';
-    const txtPend = pend.length ? `<div class="small" style="margin-top:10px">Te quedó pendiente esta semana: ${pend.map(x => `<b>${esc(x.n)}</b> (${DIAS[x.k].toLowerCase()})`).join(', ')}.</div>` : '';
-    if (rh) h += `<div class="card hoyToca"><div class="mut small">Sugerida para hoy ${DIAS[diaHoy()].toLowerCase()} · plan ${esc(hp.nombre)}${hp.ciclo && AJ_CORTO[hp.ciclo.w.aj] ? ' · <b>' + AJ_CORTO[hp.ciclo.w.aj] + '</b>' : ''}${hechas[rh] ? ' · ya la hiciste el ' + nomDia(hechas[rh][0]) : ''}</div><h2 style="font-size:25px;margin:2px 0 4px">${esc(rh)}</h2>${avisoEquipo(rutinas().find(r => r.nombre === rh), lugar)}<ol class="small mut" style="margin:0 0 10px;padding-left:20px">${ajustarRut(rutinas().find(r => r.nombre === rh), hp.ciclo?.w.aj).ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×</li>`).join('')}</ol><button class="btn ok big" data-a="empezar" data-v="${esc(rh)}">Empezar ${esc(rh)}</button>${txtPend}${chipsOtras}</div>`;
-    else {
-      const sig = siguienteRut(hp), rs = sig && rutinas().find(r => r.nombre === sig);
+    const aj = hp.ciclo?.w.aj, hecha = rh && hechasSemana(hp)[rh];
+    if (rut) {
+      const x = ajustarRut(rut, aj);
       // ciclo recién partido sin sesiones: el botón dice "Empezar programa"
-      const nuevo = hp.ciclo && ![...sesiones.values()].some(s => s.estado !== 'borrador' && s.fecha >= hp.ciclo.c.inicio && s.fecha <= hoy());
-      if (rs) h += `<div class="card hoyToca"><div class="mut small">Hoy ${DIAS[diaHoy()].toLowerCase()} es descanso ${hp.ciclo ? 'en tu ciclo' : 'en tu plan ' + esc(hp.nombre)}, pero puedes adelantar la siguiente${hp.ciclo && AJ_CORTO[hp.ciclo.w.aj] ? ' · <b>' + AJ_CORTO[hp.ciclo.w.aj] + '</b>' : ''}</div><h2 style="font-size:25px;margin:2px 0 4px">${esc(sig)}</h2>${avisoEquipo(rs, lugar)}<ol class="small mut" style="margin:0 0 10px;padding-left:20px">${ajustarRut(rs, hp.ciclo?.w.aj).ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×</li>`).join('')}</ol><button class="btn ok big" data-a="empezar" data-v="${esc(sig)}">${nuevo ? 'Empezar programa: ' : 'Empezar '}${esc(sig)}</button>${txtPend}${chipsOtras}</div>`;
-      else h += `<div class="card note" style="margin-top:16px">Hoy ${DIAS[diaHoy()].toLowerCase()} es <b>descanso</b> ${hp.ciclo ? 'en tu ciclo' : 'en tu plan ' + esc(hp.nombre)}. Si igual quieres entrenar, empieza la rutina que quieras.${txtPend}${chipsOtras}</div>`;
-    }
+      const nuevo = !rh && hp.ciclo && ![...sesiones.values()].some(s => s.estado !== 'borrador' && s.fecha >= hp.ciclo.c.inicio && s.fecha <= hoy());
+      h += `<div class="card hoyToca" style="margin-top:0"><div class="mut small">${rh ? DIAS[diaHoy()] : 'Si quieres, adelanta la siguiente'} · plan ${esc(hp.nombre)}${AJ_CORTO[aj] ? ' · <b>' + AJ_CORTO[aj] + '</b>' : ''}</div><h2 style="font-size:28px;margin:4px 0 2px">${esc(rut.nombre)}</h2><div class="small mut">${x.ejercicios.length} ejercicios · ${seriesRut(x)} series</div>${hecha ? `<div class="small hechaT">✓ Ya la hiciste el ${nomDia(hecha[0])}</div>` : ''}${avisoEquipo(rut, lugar)}`
+        + `<button class="btn ok big" data-a="empezar" data-v="${esc(rut.nombre)}" style="margin-top:12px">${nuevo ? 'Empezar programa: ' : 'Empezar '}${esc(rut.nombre)}</button><button class="link" data-a="entEjs" aria-expanded="${entEjs}" style="padding:0;margin-bottom:-10px">${entEjs ? 'Ocultar' : 'Ver'} los ejercicios ${entEjs ? '▴' : '▾'}</button>${entEjs ? `<ol class="small mut" style="margin:10px 0 0;padding-left:20px">${x.ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×</li>`).join('')}</ol>` : ''}</div>`;
+    } else h += `<div class="card">Hoy ${DIAS[diaHoy()].toLowerCase()} es <b>descanso</b> ${hp.ciclo ? 'en tu ciclo' : 'en tu plan ' + esc(hp.nombre)}. Si igual quieres entrenar, elige otra rutina.</div>`;
   }
-  h += `<div class="row" style="justify-content:space-between;margin:22px 0 10px"><h2 style="font-size:25px">${rh ? 'Otra rutina' : 'Elige la rutina de hoy'}</h2><button class="link" data-a="irPlan">${hp ? 'Rutinas y plan' : 'Armar mi semana'}</button></div>`;
-  if (!conf) h += `<p class="mut">${confOk ? 'Aún no hay rutinas. Toca Armar mi semana para crear una, o carga un respaldo en la pestaña Datos.' : 'Buscando tus rutinas…'}</p>`;
-  if (fx.ok && !(hp && !otro)) h += `<div class="mut small" style="margin:-4px 0 6px">Filtra por músculo:</div>${filtroRutHtml(fx)}<div style="height:12px"></div>`;
-  if (fx.sel.length) h += `<p class="small mut" style="margin:0 0 10px">${fx.lista.length} de ${rutinas().length} rutinas con <b style="color:var(--ink)">${fx.sel.map(esc).join(' + ')}</b> · <button class="link" data-a="filtroG" data-v="">Ver todas</button></p>`;
-  const hs = hp ? hechasSemana(hp) : {};
-  h += fx.lista.map(r => { const t = fx.info.get(r); return `<button class="card rut" data-a="empezar" data-v="${esc(r.nombre)}"><h2>${esc(r.nombre)}</h2>${t.tags.length ? `<div class="tagsG">${[...fx.sel, ...t.tags.filter(g => !fx.sel.includes(g))].slice(0, Math.max(4, fx.sel.length)).map(g => `<span${fx.sel.includes(g) ? ' class="on"' : ''}>${esc(g)}</span>`).join('')}</div>` : ''}${avisoEquipo(r, lugar)}${hs[r.nombre] ? `<div class="small" style="color:var(--ok);font-weight:600;margin:-2px 0 4px">✓ Hecha esta semana (${hs[r.nombre].map(nomDia).join(', ')})</div>` : ''}<div class="ejsG">${r.ejercicios.length} ejercicios · ${r.ejercicios.reduce((a, e) => a + (num(e.series) || 0), 0)} series<br>${r.ejercicios.map(e => esc(e.ej)).join(' · ')}</div></button>`; }).join('');
-  h += `<button class="btn alt big" data-a="empezar" data-v="">${ico('sesion_libre', 20)} Sesión libre (sin rutina)</button>`;
+  const T = (k, t, v, d, b = '') => `<button class="card entT" data-a="entDet" data-v="${k}"><span class="sesC mut small"><span>${t}</span><span aria-hidden="true">›</span></span><b>${v}</b><span class="mut small">${d}</span>${b}</button>`;
+  const sc = semanaCiclo(), prox = !sc && ciclosOk ? listaCiclos().find(c => c.inicio > hoy()) : null;
+  let t = '';
+  if (sc) t += T('ciclo', 'Ciclo', `${sc.i + 1} de ${sc.n}`, 'semanas', barraHoy(sc.i + 1, sc.n, colFase(sc.c.fase)));
+  else if (prox) { const n = diasEntre(hoy(), prox.inicio); t += T('ciclo', 'Próximo ciclo', n === 1 ? 'Mañana' : 'En ' + n + ' días', esc(prox.nombre)); }
+  if (hp) { const plan = hp.dias.filter(Boolean).length, n = Object.values(hechasSemana(hp)).flat().length, pd = pendientesSemana(hp).length;
+    t += T('semana', 'Esta semana', plan ? `${n} de ${plan}` : n, 'sesiones' + (pd ? ` · ${pd} pendiente${pd === 1 ? '' : 's'}` : ''), plan ? barraHoy(n, plan) : ''); }
+  if (tu) t += T('turno', 'Turno', `Día ${tu.dia} de ${tu.de}`, esc(tu.tipo.toLowerCase()));
+  const lista = !hp && rutinas().length;   // sin plan no hay sugerencia: las rutinas quedan a la vista
+  if (rutinas().length && !lista) t += T('otras', 'Otra rutina', rutinas().length, 'para elegir, con filtro por músculo');
+  if (t) h += `<div class="hDos entG">${t}</div>`;
+  if (!conf || !rutinas().length) h += `<p class="mut">${confOk ? 'Aún no hay rutinas. Toca Armar mi semana para crear una, o carga un respaldo en la pestaña Datos.' : 'Buscando tus rutinas…'}</p>`;
+  if (lista) h += `<h2 style="font-size:23px;margin:18px 0 10px">Elige la rutina de hoy</h2>` + listaRutHoy(hp);
+  h += `<div class="sesC" style="margin:4px 0 12px"><button class="link" data-a="empezar" data-v="" style="padding-left:0">${ico('sesion_libre', 20)} Sesión libre</button><button class="link" data-a="irPlan" style="padding-right:0">${hp ? 'Rutinas y plan' : 'Armar mi semana'}</button></div>`;
+  { const ds = diasSinRespaldo(), hay = sesiones.size + pesajes.size + diario.size > 0;
+    if (hay && (ds == null || ds >= 7)) h += `<div class="card note"><b>${ds == null ? 'Aún no tienes un respaldo.' : 'Hace ' + ds + ' días que no respaldas.'}</b> Tus datos viven solo en este celular: guarda una copia en tu nube.<div class="row" style="margin-top:6px"><button class="btn alt" data-a="respaldar">Respaldar ahora</button></div></div>`; }
   return h;
+}
+// detalle de una tarjeta; vacío si ya no hay nada que mostrar
+function vEntDet(){
+  const hp = planHoy(), tit = t => `<h2 style="font-size:25px;margin:0 0 12px">${t}</h2>`;
+  if (entDet === 'ciclo') { const c = tarjetaCiclo(); return c && tit('Ciclo') + c; }
+  if (entDet === 'turno') { const c = tarjetaTurno(); return c && tit('Turno') + c + `<div class="card">${mesTurnos(hoy().slice(0, 7), turnosVivos())}</div>`; }
+  if (entDet === 'otras') return rutinas().length ? tit(rutinaDeHoy() ? 'Otra rutina' : 'Elige una rutina') + listaRutHoy(hp) + `<button class="btn alt big" data-a="empezar" data-v="">${ico('sesion_libre', 20)} Sesión libre (sin rutina)</button>` : '';
+  if (entDet === 'semana' && hp) {
+    const ds = diasSemana(hp), delPlan = ds.filter(d => d.hecha).length, tot = Object.values(hechasSemana(hp)).flat().length, extra = tot - delPlan;
+    return tit('Esta semana') + `<p class="small mut" style="margin:-6px 0 12px">Plan ${esc(hp.nombre)}${AJ_CORTO[hp.ciclo?.w.aj] ? ' · <b>' + AJ_CORTO[hp.ciclo.w.aj] + '</b>' : ''}</p>`
+      + `<div class="card exL">${ds.map(d => `<div class="fila"><span class="diaN${d.hoy ? ' on' : ''}">${DIAS[d.k].slice(0, 3)}</span><span class="n"><b${d.n ? '' : ' class="mut" style="font-weight:500"'}>${d.n ? esc(d.n) : 'Descanso'}</b>${d.hecha ? `<span class="small ok">✓ Hecha el ${nomDia(d.hecha)}</span>` : d.n && d.paso ? '<span class="small mut">Pendiente</span>' : d.hoy && d.n ? '<span class="small mut">Hoy</span>' : ''}</span>${d.hay && !d.hecha ? `<button class="chip" data-a="empezar" data-v="${esc(d.n)}" aria-label="Empezar ${esc(d.n)}">Empezar</button>` : ''}</div>`).join('')}</div>`
+      + (extra > 0 ? `<p class="small mut">Además hiciste ${extra} ${extra === 1 ? 'sesión' : 'sesiones'} fuera de este plan.</p>` : '') + `<button class="link" data-a="irPlan" style="padding-left:0">Rutinas y plan</button>`;
+  }
+  return '';
+}
+// rutinas para elegir, con su filtro por músculo
+function listaRutHoy(hp){
+  const fx = filtroRut(), hs = hp ? hechasSemana(hp) : {};
+  let h = fx.ok ? `<div class="mut small" style="margin:0 0 6px">Filtra por músculo:</div>${filtroRutHtml(fx)}<div style="height:12px"></div>` : '';
+  if (fx.sel.length) h += `<p class="small mut" style="margin:0 0 10px">${fx.lista.length} de ${rutinas().length} rutinas con <b style="color:var(--ink)">${fx.sel.map(esc).join(' + ')}</b> · <button class="link" data-a="filtroG" data-v="">Ver todas</button></p>`;
+  return h + fx.lista.map(r => { const t = fx.info.get(r); return `<button class="card rut" data-a="empezar" data-v="${esc(r.nombre)}"><h2>${esc(r.nombre)}</h2>${t.tags.length ? `<div class="tagsG">${[...fx.sel, ...t.tags.filter(g => !fx.sel.includes(g))].slice(0, Math.max(4, fx.sel.length)).map(g => `<span${fx.sel.includes(g) ? ' class="on"' : ''}>${esc(g)}</span>`).join('')}</div>` : ''}${avisoEquipo(r, lugar)}${hs[r.nombre] ? `<div class="small hechaT">✓ Hecha esta semana (${hs[r.nombre].map(nomDia).join(', ')})</div>` : ''}<div class="ejsG">${r.ejercicios.length} ejercicios · ${seriesRut(r)} series<br>${r.ejercicios.map(e => esc(e.ej)).join(' · ')}</div></button>`; }).join('');
 }
 
 // ---------- Hoy: un vistazo de todo lo anotado hoy, con atajos para anotar
@@ -2163,7 +2206,7 @@ function accionPlan(a, d, i){
   const p = planes?.planes?.find(x => x.id === pSel);
   switch (a) {
     case 'irPlan': msg = ''; view = 'plan'; render(); scrollTo(0, 0); return true;
-    case 'irEntrenar': msg = ''; view = 'entrenar'; render(); scrollTo(0, 0); return true;
+    case 'irEntrenar': msg = ''; entDet = null; view = 'entrenar'; render(); scrollTo(0, 0); return true;
     case 'pTab': msg = ''; volC = null; pTab = d.v; LS.set('gymreg.pTab', pTab); render(); return true;
     case 'pElegir': msg = ''; pSel = d.v; LS.set('gymreg.pSel', pSel); render(); return true;
     case 'pNuevo': { const id = uid(); planes.planes.push({id, nombre: 'Plan ' + (planes.planes.length + 1), dias: Array(7).fill(null)}); if (!planes.activo) planes.activo = id; pSel = id; guardarPlanes(); render(); $('#pNom')?.select(); return true; }
@@ -3686,7 +3729,7 @@ document.addEventListener('click', async ev => {
   if (b.dataset.a === 'bvEmpezar') { empezarNuevo(); return; }
   if (b.dataset.a === 'bvTengo') { LS.set('gymreg.bienvenida', Date.now()); view = 'rutinas'; render(); scrollTo(0, 0); return; }
   if (b.dataset.a === 'ajExcelSi') { leerAj(); LS.set('gymreg.excel', b.dataset.v === '1'); render(); return; }
-  if (b.parentElement?.id === 'nav') { leerRut(); msg = ''; basMsg = ''; dMsg = ''; forma = null; leerEditor(); view = b.dataset.v; render(); scrollTo(0,0); return; }
+  if (b.parentElement?.id === 'nav') { leerRut(); msg = ''; basMsg = ''; dMsg = ''; forma = null; entDet = null; entLug = entEjs = false; leerEditor(); view = b.dataset.v; render(); scrollTo(0,0); return; }
   const a = b.dataset.a, i = +b.dataset.i, d = b.dataset;
   const S = () => draft.ejercicios[sel[0]].series[sel[1]];
   if (accionHoy(a, d)) return;
@@ -3696,7 +3739,11 @@ document.addEventListener('click', async ev => {
   if (accionBorrar(a, d)) return;
   if (await accionMapaEd(a, d, i)) return;
   switch (a) {
-    case 'lugar': lugar = d.v; LS.set('gymreg.lugar', lugar); LS.set('gymreg.lugarDia', hoy()); render(); break;
+    case 'entDet': entY = scrollY; entDet = d.v; render(); scrollTo(0, 0); break;
+    case 'entVolver': entDet = null; render(); scrollTo(0, entY); break;
+    case 'entLug': entLug = !entLug; render(); break;
+    case 'entEjs': entEjs = !entEjs; render(); break;
+    case 'lugar': entLug = false; lugar = d.v; LS.set('gymreg.lugar', lugar); LS.set('gymreg.lugarDia', hoy()); render(); break;
     case 'empezar': empezar(d.v); verEditor(); break;
     case 'filtroG': { const f = LS.get('gymreg.filtroG'), g = f?.dia === hoy() ? f.g : []; LS.set('gymreg.filtroG', {dia: hoy(), g: !d.v ? [] : g.includes(d.v) ? g.filter(x => x !== d.v) : [...g, d.v]});
       const sx = $('.filtroG')?.scrollLeft || 0; render(); const fg = $('.filtroG'); if (fg && d.v) fg.scrollLeft = sx; break; }
