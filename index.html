@@ -319,12 +319,12 @@ pre{background:rgba(0,0,0,.3)}
 .hBar{position:relative;height:7px;border-radius:99px;background:var(--line);overflow:hidden;margin:4px 0}.hBar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--acc)}.hBar i.sem{opacity:.35}
 .hMus{display:flex;align-items:center;gap:8px;font-size:13px;margin:2px 0}.hMus>span:first-child{width:88px;flex:none}.hMus .hBar{flex:1;margin:0}.hMus>span:last-child{width:52px;text-align:right;flex:none}
 .hSec{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:20px 2px 8px}
-.hDos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hDos .card{margin:0}
+.hDos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hDos .card{margin:0}.hDos>.hMini:last-child:nth-child(odd){grid-column:1/-1}
 .hMini{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0}.hMini .hNum{font-size:22px;overflow-wrap:anywhere}
 /* toda la tarjeta abre su detalle; sus botones quedan encima */
 .hAb{display:flex;align-items:center;gap:6px;width:100%;padding:0;border:0;background:none;color:var(--mut);font:inherit;font-size:13px;text-align:start}.hAb>span:last-child{margin-left:auto}.hAb::after{content:"";position:absolute;inset:0;border-radius:inherit}
 .hMini .btn,.hMini .chips{position:relative;z-index:1}.hMini .btn:not(.big){margin-top:auto;min-height:44px;padding:0 10px;font-size:15px}.hMini .chip{max-width:100%;overflow-wrap:anywhere}
-.hTopL{margin:0 0 10px}.hHr{width:46px;flex:none;font-variant-numeric:tabular-nums}
+.hTopL{margin:0 0 10px}.exL .hIco.hecho{background:rgba(111,216,146,.2);color:var(--ok,#6fd892)}.exL .fila .btn{flex:none;min-height:44px;padding:0 16px;font-size:15px}.hHr{width:46px;flex:none;font-variant-numeric:tabular-nums}
 .hNum{font-size:25px;font-weight:700;line-height:1.2}.hNum small{font-size:13px;color:var(--mut);font-weight:500}
 .hNut{display:flex;gap:14px;align-items:center}.hNut>div:first-child{flex:1;display:flex;flex-direction:column}.hMac{flex:1.3;display:flex;flex-direction:column;gap:4px;font-size:12px}
 .hFila{display:flex;justify-content:space-between;align-items:center;gap:8px}.hFila svg{vertical-align:-4px}
@@ -663,7 +663,10 @@ function tarjetaEntrenoHoy(D){
   const enCurso = draft && draft.fecha === hoy();
   if (!D.ses.length) {
     if (enCurso) { const r = resumen(); return `<section class="card hoyToca hEnt"><div class="hLab">Entreno de hoy${et ? ' · ' + et : ''}</div><h2>${esc(draft.rutina || 'Sesión libre')}</h2><p class="small" style="margin:0 0 10px">En curso desde las ${esc(draft.inicio)} · ${r.n} de ${r.tot} series hechas</p>${barraHoy(r.n, r.tot)}<button class="btn big" data-a="hoyIr" data-v="entrenar" style="margin-top:12px">Seguir entrenando</button></section>`; }
-    if (rh) { const aj = planHoy().ciclo?.w.aj, x = ajustarRut(rutinas().find(r => r.nombre === rh), aj); return `<section class="card hoyToca hEnt"><div class="hLab">Hoy toca${et ? ' · ' + et : ''}</div><h2 style="margin-bottom:2px">${esc(rh)}</h2><p class="small mut" style="margin:0 0 12px">${x.ejercicios.length} ejercicios · ${seriesRut(x)} series${AJ_CORTO[aj] ? ' · <b>' + AJ_CORTO[aj] + '</b>' : ''}</p><button class="btn big" data-a="hoyEmpezar" data-v="${esc(rh)}">Empezar ${esc(rh)}</button></section>`; }
+    if (rh) { const hp = planHoy(), aj = hp.ciclo?.w.aj, ya = hechasSemana(hp)[rh], x = ajustarRut(rutinas().find(r => r.nombre === rh), aj); return `<section class="card hoyToca hEnt"><div class="hLab">Hoy toca${et ? ' · ' + et : ''}</div><h2 style="margin-bottom:2px">${esc(rh)}</h2><p class="small mut" style="margin:0 0 12px">${x.ejercicios.length} ejercicios · ${seriesRut(x)} series${AJ_CORTO[aj] ? ' · <b>' + AJ_CORTO[aj] + '</b>' : ''}${ya ? `<br><span class="hechaT">✓ Ya la hiciste el ${nomDia(ya[0])}</span>` : ''}</p><button class="btn big" data-a="hoyEmpezar" data-v="${esc(rh)}">Empezar ${esc(rh)}</button></section>`; }
+    const hp = planHoy(), sig = hp && siguienteRut(hp);
+    // igual que en Entrenar: en descanso se puede adelantar la que sigue
+    if (sig) { const x = ajustarRut(rutinas().find(r => r.nombre === sig), hp.ciclo?.w.aj); return `<section class="card hEnt"><div class="hLab">Hoy descansas${et ? ' · ' + et : ''}</div><h2 style="margin-bottom:2px">Descanso</h2><p class="small mut" style="margin:0 0 12px">Si quieres, adelanta la siguiente: <b>${esc(sig)}</b>, ${x.ejercicios.length} ejercicios · ${seriesRut(x)} series.</p><div class="row"><button class="btn alt" data-a="hoyEmpezar" data-v="${esc(sig)}">Empezar ${esc(sig)}</button><button class="link" data-a="hoyIr" data-v="entrenar">Otra rutina</button></div></section>`; }
     return `<section class="card hEnt"><div class="hLab">Entreno de hoy${et ? ' · ' + et : ''}</div><h2>${planHoy() ? 'Descanso' : 'Sin entreno'}</h2><p class="small mut" style="margin:0 0 10px">${planHoy() ? 'Hoy no te toca rutina. Si igual quieres, elige una en Entrenar.' : 'Elige una rutina en Entrenar cuando quieras.'}</p><button class="btn alt" data-a="hoyIr" data-v="entrenar">Ir a Entrenar</button></section>`;
   }
   const n = recordsHoy(D.ses).length;
@@ -705,6 +708,21 @@ function vHoyLinea(D){
   const {ev} = lineaDia(D);
   return cabDet('hoyVolver', 'Tu día, en orden') + (ev.length ? `<div class="card exL" style="margin-top:12px">${ev.map(([t, n, d, k]) => `<button data-a="${k === 'entreno' ? 'hoyDet' : 'hoyIr'}" data-v="${k}"><span class="mut small hHr">${esc(t || '–')}</span><span class="n"><b>${esc(n)}</b><span class="small mut">${esc(d)}</span></span><span class="mut" aria-hidden="true">›</span></button>`).join('')}</div>` : '<p class="mut">Todavía no anotas nada hoy.</p>');
 }
+// alguien que recién parte: tres pasos en vez de un día vacío. Desaparece al completarlos o tras una semana de registros
+function pasosNuevo(){
+  if (!ajustesOk || !planesOk || !confOk) return null;
+  const dias = new Set(todosReg().map(r => r.fecha));
+  if (dias.size >= 7) return null;
+  const l = [];
+  if (!LS.get('gymreg.sinMetas')) l.push(['Calcula tus metas', '6 preguntas', !!(ajustes || dashMeta), 'Calcular', 'ajPartir', '']);
+  l.push(['Arma tu semana', 'Eliges cuántos días entrenas', !!planHoy(), 'Armar', 'irPlan', ''], ['Anota algo de hoy', 'Un vaso de agua ya cuenta', dias.size > 0, 'Anotar', 'hoyIr', 'agua']);
+  return l.every(x => x[2]) ? null : l;
+}
+function tarjetaPasos(l){
+  const sig = l.findIndex(x => !x[2]);
+  return `<section class="card hoyToca"><h3 style="font-size:20px;margin:0 0 4px">Para partir</h3><div class="exL">${l.map(([t, d, ok, b, a, v], i) => { const n = `<span class="hIco${ok ? ' hecho' : ''}">${ok ? '✓' : `<b>${i + 1}</b>`}</span><span class="n"><b>${t}</b><span class="small mut">${ok ? 'Listo' : d}</span></span>`;
+    return ok ? `<div class="fila">${n}</div>` : i === sig ? `<div class="fila">${n}<button class="btn" data-a="${a}" data-v="${v}" aria-label="${t}">${b}</button></div>` : `<button data-a="${a}" data-v="${v}">${n}<span class="mut" aria-hidden="true">›</span></button>`; }).join('')}</div></section>`;
+}
 function vHoy(){
   asegurarAlim();
   const f = hoy(), D = datosDeDia(f), m = metas(), av = msg || dMsg;
@@ -732,22 +750,27 @@ function vHoy(){
   const fechaL = new Date().toLocaleDateString('es-CL', {weekday: 'long', day: 'numeric', month: 'long'});
   const lista = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0];
   let h = aviso;
-  h += `<section class="card hTop"><svg width="112" height="112" viewBox="0 0 112 112" role="img" aria-label="${ok} de ${ms.length} metas del día"><circle cx="56" cy="56" r="46" fill="none" stroke="var(--line)" stroke-width="12"/>${ok ? `<circle cx="56" cy="56" r="46" fill="none" stroke="var(--acc)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C * pct / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 56 56)"/>` : ''}<text x="56" y="60" text-anchor="middle" font-size="24" font-weight="700" fill="var(--ink)">${ok} de ${ms.length}</text><text x="56" y="77" text-anchor="middle" font-size="12" fill="var(--mut)">metas</text></svg>`
+  const nuevo = pasosNuevo();
+  if (nuevo) h += `<div class="hLab">${esc(fechaL)}</div><h2 style="font-size:28px;margin:0 0 12px">Hoy</h2>` + tarjetaPasos(nuevo);
+  else h += `<section class="card hTop"><svg width="112" height="112" viewBox="0 0 112 112" role="img" aria-label="${ok} de ${ms.length} metas del día"><circle cx="56" cy="56" r="46" fill="none" stroke="var(--line)" stroke-width="12"/>${ok ? `<circle cx="56" cy="56" r="46" fill="none" stroke="var(--acc)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C * pct / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 56 56)"/>` : ''}<text x="56" y="60" text-anchor="middle" font-size="24" font-weight="700" fill="var(--ink)">${ok} de ${ms.length}</text><text x="56" y="77" text-anchor="middle" font-size="12" fill="var(--mut)">metas</text></svg>`
     + `<div style="min-width:0"><div class="hLab">${esc(fechaL)}</div><h2 style="font-size:28px;margin:0">Hoy</h2><div class="small">${falta.length ? 'Te falta: ' + lista(falta) + '. ' : ''}${sobra ? `Calorías: ${sobra} sobre la meta.` : ''}${ok === ms.length ? '¡Día completo! ' + ico('racha', 16) : ''}</div>${racha > 1 ? `<div class="small hVerde">Racha: ${racha} días anotando</div>` : ''}</div></section>`;
   h += tarjetaEntrenador();
-  h += tarjetaEntrenoHoy(D);
-  if (ajustesOk && !ajustes && !dashMeta && !LS.get('gymreg.sinMetas')) h += `<div class="card note"><b>Todavía no tienes metas de comida.</b> Son 6 preguntas y las calculamos.<div class="row" style="margin-top:6px"><button class="btn alt" data-a="ajPartir">Calcular mis metas</button></div></div>`;
+  if (!nuevo || planHoy() || D.ses.length || draft) h += tarjetaEntrenoHoy(D);
+  if (!nuevo && ajustesOk && !ajustes && !dashMeta && !LS.get('gymreg.sinMetas')) h += `<div class="card note"><b>Todavía no tienes metas de comida.</b> Son 6 preguntas y las calculamos.<div class="row" style="margin-top:6px"><button class="btn alt" data-a="ajPartir">Calcular mis metas</button></div></div>`;
   // una tarjeta por registro: abre su detalle o, si no hay nada que mostrar, el formulario
   const ab = (k, t, i, form) => `<button class="hAb" data-a="hoyIr" data-v="${k}"${form ? ' data-f="1"' : ''} aria-label="${t}: ${form ? 'anotar' : 'ver detalle'}">${icoHoy(i)}${t}<span aria-hidden="true">›</span></button>`;
   const T = (k, t, i, val, sub, extra = '', form = false) => `<div class="card hMini">${ab(k, t, i, form)}<b class="hNum">${val}</b>${sub ? `<span class="small mut">${sub}</span>` : ''}${extra}</div>`;
   const anotar = (k, t) => `<button class="btn alt" data-a="hoyIr" data-v="${k}" data-f="1" aria-label="Anotar ${t}">Anotar</button>`;
   const mac = (n, v, mt, col) => `<div><div class="hFila"><span>${n}</span><span>${n0(v)}${mt ? ' / ' + n0(mt) : ''} g</span></div>${barraHoy(v, mt || v || 1, col)}</div>`;
   const nCom = D.de('comida').length;
-  h += `<div class="hSec">Lo que llevas</div><section class="card hMini hTopL">${ab('comida', 'Comida', 'comida', !nCom)}<div class="hNut"><div><b class="hNum">${n0(nut.k)} <small>${m.kcal ? '/ ' + n0(m.kcal) : 'kcal'}</small></b><span class="small">${m.kcal ? (m.kcal >= nut.k ? 'Te quedan ' + n0(m.kcal - nut.k) + ' kcal' : n0(nut.k - m.kcal) + ' kcal sobre la meta') : nCom ? nCom + ' alimento' + (nCom === 1 ? '' : 's') : 'Sin comidas'}</span></div>`
+  const comChica = nuevo && !m.kcal && !nCom;   // sin metas ni comidas, las barras vacías no dicen nada
+  h += '<div class="hSec">Lo que llevas</div>';
+  if (!comChica) h += `<section class="card hMini hTopL">${ab('comida', 'Comida', 'comida', !nCom)}<div class="hNut"><div><b class="hNum">${n0(nut.k)} <small>${m.kcal ? '/ ' + n0(m.kcal) : 'kcal'}</small></b><span class="small">${m.kcal ? (m.kcal >= nut.k ? 'Te quedan ' + n0(m.kcal - nut.k) + ' kcal' : n0(nut.k - m.kcal) + ' kcal sobre la meta') : nCom ? nCom + ' alimento' + (nCom === 1 ? '' : 's') : 'Sin comidas'}</span></div>`
     + `<div class="hMac">${mac('Proteína', nut.p, m.p)}${mac('Carbos', nut.c, m.c, 'var(--info,#f2c48d)')}${mac('Grasa', nut.g, m.g, 'var(--mut)')}</div></div><button class="btn big" data-a="hoyIr" data-v="comida" data-f="1" style="margin-top:8px">+ ${comidaPorHora()}</button></section>`;
   const mAgua = m.agua || 2000, cal = sue ? campo(sue, 'Calidad (1-10)') : null;
-  h += `<div class="hDos">` + T('agua', 'Agua', 'agua', `${n0(agua)} <small>/ ${n0(mAgua)} ml</small>`, agua >= mAgua ? '✓ meta cumplida' : '', barraHoy(agua, mAgua, '#5aaeea') + '<button class="btn alt" data-a="hoyAgua" data-v="500" aria-label="Sumar 500 ml de agua">+ 500 ml</button>');
-  h += pasos ? T('pasos', 'Pasos', 'pasos', n0(pasos), !m.pasos ? '' : pasos >= m.pasos ? '✓ meta cumplida' : `Faltan ${n0(m.pasos - pasos)} para ${n0(m.pasos)}`, m.pasos ? barraHoy(pasos, m.pasos, 'var(--ok,#6fd892)') : '')
+  h += `<div class="hDos">` + (comChica ? T('comida', 'Comida', 'comida', '–', 'Sin comidas', anotar('comida', 'comida'), true) : '') + T('agua', 'Agua', 'agua', `${n0(agua)} <small>/ ${n0(mAgua)} ml</small>`, agua >= mAgua ? '✓ meta cumplida' : '', barraHoy(agua, mAgua, '#5aaeea') + '<button class="btn alt" data-a="hoyAgua" data-v="500" aria-label="Sumar 500 ml de agua">+ 500 ml</button>');
+  // a alguien nuevo no se le muestran vacías las que puede dejar para después: están en Registros
+  if (pasos || !nuevo) h += pasos ? T('pasos', 'Pasos', 'pasos', n0(pasos), !m.pasos ? '' : pasos >= m.pasos ? '✓ meta cumplida' : `Faltan ${n0(m.pasos - pasos)} para ${n0(m.pasos)}`, m.pasos ? barraHoy(pasos, m.pasos, 'var(--ok,#6fd892)') : '')
     : T('pasos', 'Pasos', 'pasos', '–', m.pasos ? 'Meta: ' + n0(m.pasos) : 'Sin anotar', anotar('pasos', 'pasos'), true);
   h += sue ? T('sueno', 'Sueño', 'sueno', hs != null ? hmTxt(hs) : '–', [hs != null ? (hs >= m.sueno * 0.95 ? '✓ meta de ' : 'Meta: ') + coma(m.sueno) + ' h' : 'Faltan las horas', cal != null ? 'calidad ' + cal : ''].filter(Boolean).join(' · '))
     : T('sueno', 'Sueño', 'sueno', '–', 'Meta: ' + coma(m.sueno) + ' h', anotar('sueno', 'sueño'), true);
@@ -758,9 +781,10 @@ function vHoy(){
     : T('bascula', 'Pesaje', 'pesaje', '–', 'Sin pesajes', anotar('bascula', 'pesaje'), true);
   // suplementos: los que tomas seguido y faltan se marcan con un toque; si son más de 2, en el detalle
   const tom = [...new Set(D.de('supl').map(r => String(campo(r, 'Suplemento') || '').trim()).filter(Boolean))], sp = suplPend(f);
-  h += T('supl', 'Suplementos', 'suplemento', tom.length ? '✓ ' + tom.map(esc).join(', ') : '–', sp.length ? 'Toca lo que ya tomaste' : tom.length ? '' : 'Sin anotar',
+  if (tom.length || sp.length || !nuevo) h += T('supl', 'Suplementos', 'suplemento', tom.length ? '✓ ' + tom.map(esc).join(', ') : '–', sp.length ? 'Toca lo que ya tomaste' : tom.length ? '' : 'Sin anotar',
     !sp.length ? '' : sp.length > 2 ? `<button class="btn alt" data-a="hoyIr" data-v="supl">Marcar ${sp.length}</button>` : `<div class="chips">${sp.map(n => `<button class="chip" data-a="hoySupl" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>`, !tom.length && !sp.length);
-  h += T('cardio', 'Cardio', 'cardio', cardio.length ? `${n0(cMin)} <small>min</small>` : '–', cardio.length ? esc([...new Set(cardio.map(r => campo(r, 'Actividad')))].join(', ')) : 'Sin anotar', '', !cardio.length) + `</div>`;
+  if (cardio.length || !nuevo) h += T('cardio', 'Cardio', 'cardio', cardio.length ? `${n0(cMin)} <small>min</small>` : '–', cardio.length ? esc([...new Set(cardio.map(r => campo(r, 'Actividad')))].join(', ')) : 'Sin anotar', '', !cardio.length);
+  h += `</div>`;
   const act = molestiasAct().filter(r => r.fecha >= diaMenos(60));
   if (act.length) h += `<div class="card hMol">${icoHoy('M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z', '#ff8f8f')}<span class="small" style="flex:1">${act.every(esEnf) ? (act.length > 1 ? 'Enfermedades' : 'Enfermedad') : act.length > 1 ? 'Molestias activas' : 'Molestia activa'}: ${act.map(r => `<b>${esc(zonaTxt(r))}</b>${dolorTxt(r) ? ' · ' + dolorTxt(r) : ''}`).join(', ')}</span><button class="link" data-a="hoyIr" data-v="molestia">Actualizar</button></div>`;
   const L = lineaDia(D);
