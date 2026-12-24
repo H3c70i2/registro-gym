@@ -89,7 +89,7 @@ nav.jump a:hover{background:var(--surface-2);color:var(--ink)}
 .basT .l{font-size:12px;line-height:1.25;color:var(--ink-2);min-height:2.5em}
 .basT .v{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
 .basT .v small{font-size:12px;font-weight:400;color:var(--ink-2);margin-left:2px}
-.basT .d{font-size:11px;color:var(--ink-3)}
+.basT .d{font-size:12px;color:var(--ink-2)}
 button.basT{border:0;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;width:100%;position:relative}
 button.basT::after{content:'›';position:absolute;right:9px;bottom:5px;font-size:17px;line-height:1;color:var(--accent)}
 button.basT .d{padding-right:12px}
@@ -147,7 +147,7 @@ table.dias7{width:100%;border-collapse:collapse;font-size:13px}
 .rrBar small{color:var(--ink-2);font-size:12px;padding-bottom:4px}
 .rrBar span{display:block;font-size:13px;margin-top:4px}
 .rrBar em{display:block;font-style:normal;font-size:12px;color:var(--ink-2)}
-.volver{min-height:44px;margin-bottom:10px;font-size:14px}
+.volver{min-height:44px;margin:-6px 0 6px;padding:0 10px 0 0;border:0;background:none;color:var(--accent);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
 .detVal{font-size:28px;font-weight:650;margin-top:4px}
 .detVal small{font-size:14px;font-weight:500;color:var(--ink-2);margin-left:4px}
 #detGraf h3{font-size:14px;margin:16px 0 2px;font-weight:600}
@@ -226,7 +226,7 @@ html.embed .bloque>.card{background:none;border:0;border-radius:0;box-shadow:non
 .key-dash{width:0;height:12px;border-left:2px dashed var(--ink-2)}
 .st{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--ink);white-space:nowrap}
 .st i{font-style:normal;font-size:11px;width:16px;height:16px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
-.st.ok i{background:var(--good)} .st.lo i{background:var(--warn);color:#0b0b0b} .st.hi i{background:var(--serious);color:#0b0b0b} .st.na i{background:var(--axis);color:var(--ink)}
+.st.ok i{background:var(--good)} .st.lo i{background:#3b6cf0;color:#fff} .st.hi i{background:var(--serious);color:#0b0b0b} .st.na i{background:var(--axis);color:var(--ink)}
 .diag{font-size:13px;margin:10px 0 0;padding:10px 12px;border-radius:8px;background:var(--surface-2)}
 .diag p{margin:2px 0}
 
@@ -580,7 +580,7 @@ app.innerHTML=
    '<div class="card c12"><h2>Tu nivel frente a los estándares</h2><div class="sub" id="stdSub"></div><div id="std"></div></div>'+
  '</div></section>'+
  '<section id="s-comp"><h3 class="stitle">Composición</h3>'+
-   '<div class="card" id="compDet" hidden><button class="iconbtn volver" id="compVolver" type="button">‹ Volver</button><h2 id="detTit"></h2><div class="detVal" id="detVal"></div><div class="sub" id="detSub"></div><div class="hueco rangoAqui" id="compRango"></div><div id="detGraf"></div></div>'+
+   '<div class="card" id="compDet" hidden><button class="volver" id="compVolver" type="button">‹ Volver</button><h2 id="detTit"></h2><div class="detVal" id="detVal"></div><div class="sub" id="detSub"></div><div class="hueco rangoAqui" id="compRango"></div><div id="detGraf"></div></div>'+
    '<div class="grid">'+
    '<div class="card c12"><h2>Última medición de la báscula</h2><div class="sub" id="basSub">Como la muestra tu báscula</div><div id="basRep"></div></div>'+
    '<div class="card c12"><h2>Cinta y pliegues</h2><div class="sub">Tu última medición. Toca una tarjeta para ver su gráfico.</div><div class="basTiles dos" id="medTiles"></div></div>'+
@@ -618,6 +618,11 @@ function segSync(id,val){document.querySelectorAll('#'+id+' button').forEach(fun
 function semanaDe(k){var a=toDate(k);return {a:a,b:addDays(a,6)}}
 /* totales de cada semana, una sola pasada por los registros */
 var SEMANAS=null;
+/* sesiones, series y kilos de una semana contando solo sus primeros n días: con la semana a medias, así se compara parejo */
+function kpisHasta(k,n){
+  var a=toDate(k),b=addDays(a,n),en=function(r){return r._d>=a&&r._d<b},ss=series.filter(en);
+  return {ses:sesiones.filter(en).length,ef:ss.filter(cuenta).length,ton:sum(ss.filter(function(r){return !esCalent(r)}).map(function(r){return num(r['Tonelaje (kg)'])}))};
+}
 function kpis(k){
   if(!SEMANAS){
     SEMANAS={};
@@ -635,20 +640,33 @@ function renderTiles(){
   var k=S.sem, kp=ymd(addDays(semIni(),-7)), a=kpis(k), b=kpis(kp);
   var hist=[];for(var i=7;i>=0;i--)hist.push(kpis(ymd(addDays(semIni(),-7*i))));
   var metaP=num(cfg('Meta de proteína (g)')), metaK=num(cfg('Meta de calorías (kcal)')), metaS=num(cfg('Horas de sueño objetivo'));
-  function delta(cur,prev,unit,goodUp,abs){
+  /* semana en curso: hoy cuenta solo si ya hay sesión, para no perder contra un día que aún no termina */
+  var dias=k===semKey(hoy)?Math.round((hoy-semIni())/864e5)+(sesiones.some(function(r){return ymd(r._d)===ymd(hoy)})?1:0):7, ref='la semana anterior';
+  if(dias<7){
+    var p=kpisHasta(kp,dias),N=['lun','mar','mié','jue','vie','sáb','dom'];
+    b={ses:p.ses,ef:p.ef,ton:p.ton,peso:b.peso,sueno:b.sueno,prot:b.prot};
+    ref=(dias===1?'el lun':'lun–'+N[dias-1])+' anterior';
+  }
+  function suma(key,unit,goodUp,abs){
+    if(!dias)return '<span>recién parte la semana</span>';
+    if(dias<7&&!b[key])return '<span>'+(a[key]?'nada en '+ref.replace('el ',''):'sin datos aún')+'</span>';
+    return delta(a[key],b[key],unit,goodUp,abs,ref);
+  }
+  function delta(cur,prev,unit,goodUp,abs,con){
+    con=con||'la semana anterior';
     if(cur==null||prev==null||(!abs&&!prev))return '<span>sin semana anterior para comparar</span>';
-    var d=abs?cur-prev:(cur-prev)/prev; if(Math.abs(d)<1e-9)return '<span>igual que la semana anterior</span>';
+    var d=abs?cur-prev:(cur-prev)/prev; if(Math.abs(d)<(abs?.05:.005))return '<span>igual que '+con+'</span>';
     var cls=goodUp==null?'':((d>0)===goodUp?'up':'down');
     var txt=abs?((d>0?'+':'−')+f1(Math.abs(d))+' '+unit):((d>0?'+':'−')+f0(Math.abs(d)*100)+' %');
-    return '<b class="'+cls+'">'+(d>0?'▲ ':'▼ ')+txt+'</b> vs. semana anterior';
+    return '<b class="'+cls+'">'+(d>0?'▲ ':'▼ ')+txt+'</b> vs. '+con.replace('la semana','semana');
   }
   function tile(lab,val,unit,dl,key){
     return '<button type="button" class="tile" data-med="sem:'+key+'"><div class="lab">'+lab+'</div><div class="val">'+val+(unit?'<small>'+unit+'</small>':'')+'</div><div class="delta">'+dl+'</div>'+spark(hist.map(function(h){return h[key]}),140,26)+'</button>';
   }
   var h='';
-  h+=tile('Sesiones',f0(a.ses),'',delta(a.ses,b.ses,'',true,true),'ses');
-  h+=tile('Series efectivas',f0(a.ef),'',delta(a.ef,b.ef,'',null),'ef');
-  h+=tile('Tonelaje',a.ton>=10000?f1(a.ton/1000):f0(a.ton),a.ton>=10000?'t':'kg',delta(a.ton,b.ton,'',null),'ton');
+  h+=tile('Sesiones',f0(a.ses),'',suma('ses','',true,true),'ses');
+  h+=tile('Series efectivas',f0(a.ef),'',suma('ef','',null),'ef');
+  h+=tile('Tonelaje',a.ton>=10000?f1(a.ton/1000):f0(a.ton),a.ton>=10000?'t':'kg',suma('ton','',null),'ton');
   h+=tile('Peso corporal',f1(a.peso),'kg',delta(a.peso,b.peso,'kg',null,true),'peso');
   h+=tile('Sueño promedio',f1(a.sueno),'h',a.sueno!=null&&metaS?('<b class="'+(a.sueno>=metaS?'up':'down')+'">'+(a.sueno>=metaS?'✓ cumple':'▼ '+f1(metaS-a.sueno)+' h bajo')+'</b> tu meta de '+f1(metaS)+' h'):delta(a.sueno,b.sueno,'h',true,true),'sueno');
   h+=tile('Proteína por día',f0(a.prot),'g',a.prot!=null&&metaP?('<b class="'+(a.prot>=metaP*0.9?'up':'down')+'">'+(a.prot>=metaP?'+':'−')+f0(Math.abs(a.prot-metaP))+' g</b> vs. meta de '+f0(metaP)+' g'):'<span>sin comidas registradas</span>','prot');
@@ -793,9 +811,9 @@ function renderEjList(){
   document.getElementById('ejListSub').textContent='Mejor marca de cada sesión en '+txtRango()+'. Cambio = de la primera a la última. Toca un ejercicio para ver su gráfico.';
   if(!vis.length){box.innerHTML='<div class="empty">No hay ejercicios registrados en este rango'+(S.grupo?' para este grupo':'')+'.</div>';return}
   box.innerHTML=vis.map(function(e){
-    var c=e.cambio, cls=c==null?'':c>0.005?'up':c<-0.005?'down':'';
+    var c=e.cambio==null?null:Math.round(e.cambio*100), cls=!c?'':c>0?'up':'down';
     return '<button type="button" class="fila" data-med="ej:'+esc(e.n)+'"><span><b>'+esc(e.n)+'</b><span class="m">'+esc(e.g)+(e.eq?' · '+esc(e.eq):'')+' · '+txtSes(e.pts.length)+'</span></span>'+
-      spark(e.pts.map(function(p){return p.v}),innerWidth<=560?60:84,24)+'<span class="n"><b>'+f1(e.act)+' '+e.m.u+'</b><span class="'+cls+'">'+(c==null?'–':(c>0?'▲ +':c<0?'▼ −':'')+f0(Math.abs(c)*100)+' %')+'</span></span></button>';
+      spark(e.pts.map(function(p){return p.v}),innerWidth<=560?60:84,24)+'<span class="n"><b>'+f1(e.act)+' '+e.m.u+'</b><span class="'+cls+'">'+(c==null?'–':c===0?'igual':(c>0?'▲ +':'▼ −')+f0(Math.abs(c))+' %')+'</span></span></button>';
   }).join('');
 }
 
@@ -1017,7 +1035,7 @@ function renderRR(){
   barrasRR('rrSueno',su,k);barrasRR('rrEnergia',en,k);
   function perf(f){return R.filter(function(r){return r.sueno!=null&&f(r.sueno)}).map(function(r){return r.perf})}
   var bien=perf(function(h){return h>=corte}),mal=perf(function(h){return h<corte}),dif=avg(bien)-avg(mal);
-  document.getElementById('rrDice').textContent=bien.length<RR_MIN||mal.length<RR_MIN?'Aún faltan sesiones para comparar: se necesitan al menos '+RR_MIN+' durmiendo '+corte+' h o más y '+RR_MIN+' durmiendo menos.'+(S.rango==='todo'?'':' Prueba con un rango más largo.'):
+  document.getElementById('rrDice').textContent=bien.length<RR_MIN||mal.length<RR_MIN?'Todavía no alcanza para sacar una conclusión: se necesitan al menos '+RR_MIN+' durmiendo '+corte+' h o más y '+RR_MIN+' durmiendo menos.'+(S.rango==='todo'?'':' Prueba con un rango más largo.'):
     Math.abs(dif)<.5?'Dormir '+corte+' h o más casi no cambia tu rendimiento en este rango.':
     'Durmiendo '+corte+' h o más rindes '+f1(Math.abs(dif))+' puntos '+(dif>0?'más':'menos')+' que durmiendo menos.';
 }
@@ -1371,6 +1389,7 @@ if(window.EMBED){
   window.addEventListener('message',function(ev){
     if(!ev.data)return;
     if(ev.data.dashSeccion)verSeccion(ev.data.dashSeccion);
+    if(ev.data.dashCerrar&&medAbierta)abrirMedida(null);
     var m=ev.data.dashSemana;if(m)moverSemana(m.dias,m.y>0?tarjetaEn(m.y+80):null);
     var f=ev.data.dashFiltro;if(f){if(f.grupo!=null)S.grupo=f.grupo;if(f.vista){S.vista=f.vista;guardar()}render()}
   });

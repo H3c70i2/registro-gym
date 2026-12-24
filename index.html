@@ -86,7 +86,7 @@ nav{display:flex;gap:4px;max-width:720px;margin:10px auto 0}
 nav button{flex:1;font-size:15px;background:none;border:0;color:#fff;opacity:.8;padding:10px 4px 12px;font-weight:600;border-bottom:4px solid transparent;min-height:44px}
 nav button[aria-current=true]{opacity:1;border-color:#fff}
 main{max-width:720px;margin:0 auto;padding:16px}
-body.ancho main{max-width:1240px}
+body.ancho main,body.ancho .top{max-width:1240px}
 .mut{color:var(--mut)}.small{font-size:14px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
@@ -99,9 +99,6 @@ body.ancho main{max-width:1240px}
 .btn:disabled{opacity:.45}
 .link{background:none;border:0;color:var(--red2);font-weight:600;min-height:44px;padding:0 6px}
 .card{background:var(--card);border-radius:18px;padding:14px;margin:0 0 12px}
-.rut{display:block;width:100%;text-align:start;border:0;border-left:8px solid var(--red)}
-.rut h2{font-size:28px}
-.rut ol{margin:6px 0 0;padding-left:20px;font-size:14px;color:var(--mut)}
 label.f{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
 input.t,select.t,textarea.t{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;background:var(--chip);padding:8px 12px;font-size:16px}
 textarea.t{min-height:80px}
@@ -239,7 +236,7 @@ input.armNom[aria-invalid=true]{border-color:#FF6B6B}
 .pasa{color:var(--red2)}
 .cols{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:120px;padding-top:16px;margin-top:4px}
 .col{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;padding-bottom:18px}
-.col i{display:block;width:70%;max-width:28px;background:var(--serie);border-radius:4px 4px 0 0;min-height:0}
+.col i{display:block;width:70%;max-width:28px;background:var(--serie);border-radius:4px 4px 0 0;min-height:0;flex:none}
 .col.hoy .cl{color:var(--ink);font-weight:700}
 .cv{position:relative;z-index:2;background:linear-gradient(var(--card),var(--card)),var(--bg);padding:0 2px;border-radius:3px;font-size:11px;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
 .cl{position:absolute;bottom:0;font-size:12px;color:var(--mut)}
@@ -276,22 +273,17 @@ nav#nav button[aria-current=true]{background:var(--grad);color:var(--acctxt);box
 body:has(#foot:not([hidden])) nav#nav{display:none}
 body:has(#foot:not([hidden])){padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .card{border-radius:24px;padding:16px;border:1px solid var(--line);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
-.rut{border:1px solid var(--line);border-left:1px solid var(--line)}
-.rut h2{font-size:24px}
 .hoyToca{border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);background:radial-gradient(100% 90% at 100% 0%,color-mix(in srgb,var(--acc) 18%,transparent),transparent 60%),var(--card);box-shadow:0 10px 30px color-mix(in srgb,var(--acc) 12%,transparent),inset 0 1px 0 rgba(255,255,255,.06)}
 .chip{border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink)}
 .chip[aria-pressed=true]{background:var(--grad);color:var(--acctxt);border-color:transparent;box-shadow:var(--glow)}
 .filtroG{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:-6px -16px -10px;padding:6px 16px 14px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 28px),transparent)}
 .filtroG::-webkit-scrollbar{display:none}
 .filtroG .chip{flex:none;padding:0 12px;font-size:14px}
-.ejsG{font-size:13px;color:var(--mut);line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .filtroG .chip small{margin-left:6px;font-size:11px;font-weight:700;opacity:.6}
 .filtroG .chip:disabled{opacity:.35}
-.tagsG{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px}
-.tagsG span{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--chip);color:var(--mut);border:1px solid var(--line)}
-.tagsG span.on{background:var(--acc-soft);color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,transparent)}
 .btn{border-radius:999px;background:var(--grad);color:var(--acctxt);box-shadow:var(--glow);font-weight:700}
 .btn.ok{background:var(--grad)}
+.btn.alt.peli:not(:disabled){color:var(--bad);border-color:var(--bad)}
 .btn.alt{background:var(--chip);color:var(--ink);border:1px solid var(--line);box-shadow:none}
 .btn:disabled{box-shadow:none}
 .link{color:var(--red)}
@@ -310,15 +302,16 @@ select.t option{background:var(--dlgcard);color:var(--ink)}
 pre{background:rgba(0,0,0,.3)}
 :focus-visible{outline-color:var(--red)}
 /* Hoy */
-.hLab{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.hLab{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
 .hTop{display:flex;align-items:center;gap:16px}.hTop svg{flex:none}.hTop text{font-family:inherit}
 .hVerde{color:#6fd892;font-weight:600}:root[data-modo=claro] .hVerde{color:#1f8a47}
-.hEnt h2{font-size:25px;margin:4px 0 10px}.hOk{font-size:12px;font-weight:700;color:#1a110d;background:#6fd892;border-radius:999px;padding:3px 10px;flex:none}
+.hOk.parte{color:var(--ink);background:var(--chip);border:1px solid var(--line)}.hEnt h2{font-size:25px;margin:4px 0 10px}.hOk{font-size:12px;font-weight:700;color:#1a110d;background:#6fd892;border-radius:999px;padding:3px 10px;flex:none}
 .hTri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.hTri div{background:var(--field);border-radius:14px;padding:10px}.hTri b{display:block;font-size:22px;line-height:1.2}.hTri span{font-size:12px;color:var(--mut)}
 .hRec{display:flex;align-items:center;gap:10px;margin-top:10px;background:rgba(111,216,146,.14);border-radius:14px;padding:10px 12px;font-size:14px}.hRec svg{flex:none}
 .hBar{position:relative;height:7px;border-radius:99px;background:var(--line);overflow:hidden;margin:4px 0}.hBar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--acc)}.hBar i.sem{opacity:.35}
 .hMus{display:flex;align-items:center;gap:8px;font-size:13px;margin:2px 0}.hMus>span:first-child{width:88px;flex:none}.hMus .hBar{flex:1;margin:0}.hMus>span:last-child{width:52px;text-align:right;flex:none}
-.hSec{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:20px 2px 8px}
+.pgEj{opacity:.85}.pgEj>span,.pgEj>b{display:block}.pgEj>b{font-size:28px}.pgEj .barras{display:flex;align-items:flex-end;gap:8px;height:72px;margin-top:12px}.pgEj .barras i{flex:1;border-radius:5px 5px 0 0;background:color-mix(in srgb,var(--acc) 40%,transparent)}
+.hSec{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:20px 2px 8px}
 .hDos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hDos .card{margin:0}.hDos>.hMini:last-child:nth-child(odd){grid-column:1/-1}
 .hMini{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0}.hMini .hNum{font-size:22px;overflow-wrap:anywhere}
 /* toda la tarjeta abre su detalle; sus botones quedan encima */
@@ -417,18 +410,20 @@ const diasSinRespaldo = () => { const t = LS.get('gymreg.respaldo'); return t ? 
 
 // ---------- datos de rutinas
 const rutinas = () => conf?.rutinas || [];
-function ultimaVez(ej, n){
+const esCal = x => x.tipo === 'Calentamiento';
+// la n-ésima serie de la última vez: las de calentamiento y las del plan se cuentan por separado
+function ultimaVez(ej, n, cal = false){
   let best = null;
   for (const s of sesiones.values()) {
     if (s.estado === 'borrador' || (draft && s.id === draft.id)) continue;
     for (const e of s.ejercicios || []) {
       if (e.ej !== ej) continue;
-      const hechas = e.series.filter(x => x.hecha);
+      const hechas = e.series.filter(x => x.hecha && esCal(x) === cal);
       const x = hechas[n-1];
       if (x && (!best || s.fecha >= best.fecha)) best = {peso:x.peso, reps:x.reps, seg:x.seg, rir:x.rir, fecha:s.fecha};
     }
   }
-  const u = conf?.ultima?.[ej]?.[String(n)];
+  const u = cal ? null : conf?.ultima?.[ej]?.[String(n)];
   if (u && (!best || u[4] > best.fecha)) best = {peso:u[0], reps:u[1], seg:u[2], rir:u[3], fecha:u[4]};
   return best;
 }
@@ -443,6 +438,17 @@ function planTxt(p){
   if (p.tec) t.push(p.tec);
   return t.join(' · ');
 }
+// el calentamiento con que partiste la última vez que hiciste el ejercicio
+function calentamientoPrevio(ej){
+  let m = null; const k = s => s.fecha + (s.inicio || '');
+  for (const s of sesiones.values()) {
+    if (s.estado === 'borrador' || (draft && s.id === draft.id) || (m && k(s) <= k(m.s))) continue;
+    const e = (s.ejercicios || []).find(e => e.ej === ej && e.series.some(x => x.hecha)); if (e) m = {s, e};
+  }
+  if (!m) return [];
+  const h = m.e.series.filter(x => x.hecha), n = h.findIndex(x => !esCal(x));
+  return (n < 0 ? h : h.slice(0, n)).map(x => ({tipo:'Calentamiento', peso:x.peso, reps:x.reps, seg:x.seg, rir:null, hecha:false}));
+}
 function nuevaSerie(ej, n, p, seg){
   const u = ultimaVez(ej, n);
   return {tipo:'Efectiva', peso: u?.peso ?? p?.carga ?? null,
@@ -453,7 +459,7 @@ function nuevaSerie(ej, n, p, seg){
 function nuevoEjercicio(ej, p){
   const seg = usaSeg(ej), n = Math.max(1, p?.series || 3);
   return {ej, plan: planTxt(p), desc: p?.desc ?? null, modo: seg ? 'seg' : 'reps',
-          series: Array.from({length:n}, (_, i) => nuevaSerie(ej, i+1, p, seg))};
+          series: [...calentamientoPrevio(ej), ...Array.from({length:n}, (_, i) => nuevaSerie(ej, i+1, p, seg))]};
 }
 function empezar(nombre){
   msg = ''; ponerFinAuto(''); finAb = null; entDet = null; entLug = entEjs = exMenu = verTipo = false;
@@ -513,7 +519,7 @@ function render(){
   // lo que se abrió desde Hoy vuelve a Hoy, no a la lista de Registros
   if (view === 'diario' && desdeHoy && !forma && !regDet) { cerrarReg(); view = 'hoy'; }
   const enHoy = desdeHoy && (view === 'diario' || view === 'bascula');
-  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', (b.dataset.v === view && !enHoy) || (b.dataset.v === 'hoy' && (view === 'entrenador' || enHoy)) || (b.dataset.v === 'diario' && view === 'bascula' && !enHoy) || (b.dataset.v === 'entrenar' && (view === 'plan' || view === 'resumen')) || (b.dataset.v === 'rutinas' && (view === 'bandeja' || view === 'ajustes' || view === 'borrar' || view === 'mapaEd'))));
+  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', (b.dataset.v === view && !enHoy) || (b.dataset.v === 'hoy' && (view === 'entrenador' || enHoy)) || (b.dataset.v === 'diario' && view === 'bascula' && !enHoy) || (b.dataset.v === 'entrenar' && (view === 'plan' || view === 'resumen')) || (b.dataset.v === 'rutinas' && (view === 'bandeja' || view === 'ajustes' || view === 'borrar'))));
   if (view === 'diario' && forma && $('#dForm')) leerForma();
   if (view === 'diario' && forma === 'comida') leerCom();
   document.body.classList.toggle('ancho', view === 'progreso');
@@ -538,7 +544,6 @@ function render(){
   else if (view === 'importar') m.innerHTML = vImportar();
   else if (view === 'ajustes') { m.innerHTML = vAjustes(); if (ajTmp && ajOrig == null) { leerAj(); ajOrig = JSON.stringify(ajTmp); } }
   else if (view === 'borrar') m.innerHTML = vBorrar();
-  else if (view === 'mapaEd') { const bx = $('#mEdBox'), sc = bx ? [bx.scrollLeft, bx.scrollTop] : null; m.innerHTML = vMapaEd(); pintarMapaEd(); const n = $('#mEdBox'); if (n && sc) { n.scrollLeft = sc[0]; n.scrollTop = sc[1]; } }
   else m.innerHTML = draft ? (paso === 'fin' ? vFin() : vSesion()) : vInicio();
   LOCAL.hidratarFotos(m);
   if (view === 'bascula' || (view === 'diario' && (forma || regDet))) pintarIndic();
@@ -547,6 +552,8 @@ function render(){
 
 // Entrada de Entrenar: arriba la rutina que toca; debajo, tarjetas que abren su detalle en el mismo lugar.
 let entDet = null, entLug = false, entEjs = false, entY = 0;   // detalle abierto, lugares y ejercicios desplegados, y dónde estaba la página
+// series de hoy; si el ciclo suma o resta, dice de dónde salen: «26 series (20 + 6 por tu ciclo)»
+const seriesHoy = (r, x) => { const a = seriesRut(r), b = seriesRut(x); return `${b} series` + (a === b ? '' : ` (${a} ${b > a ? '+' : '−'} ${Math.abs(b - a)} por tu ciclo)`); };
 const seriesRut = r => r.ejercicios.reduce((a, e) => a + (num(e.series) || 0), 0);
 // los 7 días de la semana del plan, con lo que ya se hizo; una sesión cuenta para el primer día que tiene esa rutina
 function diasSemana(p){
@@ -555,7 +562,7 @@ function diasSemana(p){
   return ordenDias(p).map((k, i) => { const n = p.dias[k]; return {k, n, hay: !!n && rutinas().some(r => r.nombre === n), hecha: n ? hechas[n]?.shift() : null, hoy: i === off, paso: i < off}; });
 }
 function vInicio(){
-  if (entDet) { const d = vEntDet(); if (d) return `<button class="link" data-a="entVolver" style="padding-left:0;margin-top:-10px">${ico('volver', 18)}Volver</button>` + d; entDet = null; }
+  if (entDet) { const d = vEntDet(); if (d) return `<button class="link" data-a="entVolver" style="padding-left:0;margin-top:-10px">${ico('volver', 18, 'atras')}Volver</button>` + d; entDet = null; }
   const lugares = conf?.lugares || ['Gym trabajo','Gym casa','Otro'];
   const otro = [...sesiones.values()].filter(s => s.estado === 'borrador').sort((a,b) => b.actualizada - a.actualizada)[0];
   const tu = turnoDe(hoy());
@@ -572,7 +579,7 @@ function vInicio(){
       const x = ajustarRut(rut, aj);
       // ciclo recién partido sin sesiones: el botón dice "Empezar programa"
       const nuevo = !rh && hp.ciclo && ![...sesiones.values()].some(s => s.estado !== 'borrador' && s.fecha >= hp.ciclo.c.inicio && s.fecha <= hoy());
-      h += `<div class="card hoyToca" style="margin-top:0"><div class="mut small">${rh ? DIAS[diaHoy()] : 'Si quieres, adelanta la siguiente'} · plan ${esc(hp.nombre)}${AJ_CORTO[aj] ? ' · <b>' + AJ_CORTO[aj] + '</b>' : ''}</div><h2 style="font-size:28px;margin:4px 0 2px">${esc(rut.nombre)}</h2><div class="small mut">${x.ejercicios.length} ejercicios · ${seriesRut(x)} series</div>${hecha ? `<div class="small hechaT">✓ Ya la hiciste el ${nomDia(hecha[0])}</div>` : ''}${avisoEquipo(rut, lugar)}`
+      h += `<div class="card hoyToca" style="margin-top:0"><div class="mut small">${rh ? DIAS[diaHoy()] : 'Si quieres, adelanta la siguiente'} · plan ${esc(hp.nombre)}${AJ_CORTO[aj] && aj !== 'serie' ? ' · <b>' + AJ_CORTO[aj] + '</b>' : ''}</div><h2 style="font-size:28px;margin:4px 0 2px">${esc(rut.nombre)}</h2><div class="small mut">${x.ejercicios.length} ejercicios · ${seriesHoy(rut, x)}</div>${hecha ? `<div class="small hechaT">✓ Ya la hiciste el ${nomDia(hecha[0])}</div>` : ''}${avisoEquipo(rut, lugar)}`
         + `<button class="btn ok big" data-a="empezar" data-v="${esc(rut.nombre)}" style="margin-top:12px">${nuevo ? 'Empezar programa: ' : 'Empezar '}${esc(rut.nombre)}</button><button class="link" data-a="entEjs" aria-expanded="${entEjs}" style="padding:0;margin-bottom:-10px">${entEjs ? 'Ocultar' : 'Ver'} los ejercicios ${entEjs ? '▴' : '▾'}</button>${entEjs ? `<ol class="small mut" style="margin:10px 0 0;padding-left:20px">${x.ejercicios.map(e => `<li>${esc(e.ej)} · ${esc(e.series)}×</li>`).join('')}</ol>` : ''}</div>`;
     } else h += `<div class="card">Hoy ${DIAS[diaHoy()].toLowerCase()} es <b>descanso</b> ${hp.ciclo ? 'en tu ciclo' : 'en tu plan ' + esc(hp.nombre)}. Si igual quieres entrenar, elige otra rutina.</div>`;
   }
@@ -613,7 +620,9 @@ function listaRutHoy(hp){
   const fx = filtroRut(), hs = hp ? hechasSemana(hp) : {};
   let h = fx.ok ? `<div class="mut small" style="margin:0 0 6px">Filtra por músculo:</div>${filtroRutHtml(fx)}<div style="height:12px"></div>` : '';
   if (fx.sel.length) h += `<p class="small mut" style="margin:0 0 10px">${fx.lista.length} de ${rutinas().length} rutinas con <b style="color:var(--ink)">${fx.sel.map(esc).join(' + ')}</b> · <button class="link" data-a="filtroG" data-v="">Ver todas</button></p>`;
-  return h + fx.lista.map(r => { const t = fx.info.get(r); return `<button class="card rut" data-a="empezar" data-v="${esc(r.nombre)}"><h2>${esc(r.nombre)}</h2>${t.tags.length ? `<div class="tagsG">${[...fx.sel, ...t.tags.filter(g => !fx.sel.includes(g))].slice(0, Math.max(4, fx.sel.length)).map(g => `<span${fx.sel.includes(g) ? ' class="on"' : ''}>${esc(g)}</span>`).join('')}</div>` : ''}${avisoEquipo(r, lugar)}${hs[r.nombre] ? `<div class="small hechaT">✓ Hecha esta semana (${hs[r.nombre].map(nomDia).join(', ')})</div>` : ''}<div class="ejsG">${r.ejercicios.length} ejercicios · ${seriesRut(r)} series<br>${r.ejercicios.map(e => esc(e.ej)).join(' · ')}</div></button>`; }).join('');
+  const fila = r => { const t = fx.info.get(r), tags = [...fx.sel, ...t.tags.filter(g => !fx.sel.includes(g))].slice(0, Math.max(3, fx.sel.length));
+    return `<button data-a="empezar" data-v="${esc(r.nombre)}"><span class="n"><b>${esc(r.nombre)}</b><span class="small mut">${r.ejercicios.length} ejercicio${r.ejercicios.length === 1 ? '' : 's'} · ${seriesRut(r)} series${tags.length ? ' · ' + tags.map(esc).join(', ') : ''}</span>${avisoEquipo(r, lugar)}${hs[r.nombre] ? `<span class="small hechaT">✓ Hecha esta semana (${hs[r.nombre].map(nomDia).join(', ')})</span>` : ''}</span><span class="mut" aria-hidden="true">›</span></button>`; };
+  return h + (fx.lista.length ? `<div class="card exL">${fx.lista.map(fila).join('')}</div>` : '');
 }
 
 // ---------- Hoy: un vistazo del día. Cada tarjeta abre su detalle y al volver se queda en Hoy
@@ -663,14 +672,16 @@ function tarjetaEntrenoHoy(D){
   const enCurso = draft && draft.fecha === hoy();
   if (!D.ses.length) {
     if (enCurso) { const r = resumen(); return `<section class="card hoyToca hEnt"><div class="hLab">Entreno de hoy${et ? ' · ' + et : ''}</div><h2>${esc(draft.rutina || 'Sesión libre')}</h2><p class="small" style="margin:0 0 10px">En curso desde las ${esc(draft.inicio)} · ${r.n} de ${r.tot} series hechas</p>${barraHoy(r.n, r.tot)}<button class="btn big" data-a="hoyIr" data-v="entrenar" style="margin-top:12px">Seguir entrenando</button></section>`; }
-    if (rh) { const hp = planHoy(), aj = hp.ciclo?.w.aj, ya = hechasSemana(hp)[rh], x = ajustarRut(rutinas().find(r => r.nombre === rh), aj); return `<section class="card hoyToca hEnt"><div class="hLab">Hoy toca${et ? ' · ' + et : ''}</div><h2 style="margin-bottom:2px">${esc(rh)}</h2><p class="small mut" style="margin:0 0 12px">${x.ejercicios.length} ejercicios · ${seriesRut(x)} series${AJ_CORTO[aj] ? ' · <b>' + AJ_CORTO[aj] + '</b>' : ''}${ya ? `<br><span class="hechaT">✓ Ya la hiciste el ${nomDia(ya[0])}</span>` : ''}</p><button class="btn big" data-a="hoyEmpezar" data-v="${esc(rh)}">Empezar ${esc(rh)}</button></section>`; }
+    if (rh) { const hp = planHoy(), aj = hp.ciclo?.w.aj, ya = hechasSemana(hp)[rh], r0 = rutinas().find(r => r.nombre === rh), x = ajustarRut(r0, aj); return `<section class="card hoyToca hEnt"><div class="hLab">Hoy toca${et ? ' · ' + et : ''}</div><h2 style="margin-bottom:2px">${esc(rh)}</h2><p class="small mut" style="margin:0 0 12px">${x.ejercicios.length} ejercicios · ${seriesHoy(r0, x)}${AJ_CORTO[aj] && aj !== 'serie' ? ' · <b>' + AJ_CORTO[aj] + '</b>' : ''}${ya ? `<br><span class="hechaT">✓ Ya la hiciste el ${nomDia(ya[0])}</span>` : ''}</p><button class="btn big" data-a="hoyEmpezar" data-v="${esc(rh)}">Empezar ${esc(rh)}</button></section>`; }
     const hp = planHoy(), sig = hp && siguienteRut(hp);
     // igual que en Entrenar: en descanso se puede adelantar la que sigue
-    if (sig) { const x = ajustarRut(rutinas().find(r => r.nombre === sig), hp.ciclo?.w.aj); return `<section class="card hEnt"><div class="hLab">Hoy descansas${et ? ' · ' + et : ''}</div><h2 style="margin-bottom:2px">Descanso</h2><p class="small mut" style="margin:0 0 12px">Si quieres, adelanta la siguiente: <b>${esc(sig)}</b>, ${x.ejercicios.length} ejercicios · ${seriesRut(x)} series.</p><div class="row"><button class="btn alt" data-a="hoyEmpezar" data-v="${esc(sig)}">Empezar ${esc(sig)}</button><button class="link" data-a="hoyIr" data-v="entrenar">Otra rutina</button></div></section>`; }
+    if (sig) { const r0 = rutinas().find(r => r.nombre === sig), x = ajustarRut(r0, hp.ciclo?.w.aj); return `<section class="card hEnt"><div class="hLab">Hoy descansas${et ? ' · ' + et : ''}</div><h2 style="margin-bottom:2px">Descanso</h2><p class="small mut" style="margin:0 0 12px">Si quieres, adelanta la siguiente: <b>${esc(sig)}</b>, ${x.ejercicios.length} ejercicios · ${seriesHoy(r0, x)}.</p><div class="row"><button class="btn alt" data-a="hoyEmpezar" data-v="${esc(sig)}">Empezar ${esc(sig)}</button><button class="link" data-a="hoyIr" data-v="entrenar">Otra rutina</button></div></section>`; }
     return `<section class="card hEnt"><div class="hLab">Entreno de hoy${et ? ' · ' + et : ''}</div><h2>${planHoy() ? 'Descanso' : 'Sin entreno'}</h2><p class="small mut" style="margin:0 0 10px">${planHoy() ? 'Hoy no te toca rutina. Si igual quieres, elige una en Entrenar.' : 'Elige una rutina en Entrenar cuando quieras.'}</p><button class="btn alt" data-a="hoyIr" data-v="entrenar">Ir a Entrenar</button></section>`;
   }
   const n = recordsHoy(D.ses).length;
-  return `<section class="card hoyToca hEnt"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="hLab">Entreno de hoy${et ? ' · ' + et : ''}</div><span class="hOk">Hecho</span></div><h2>${esc(nomSes(D.ses))}</h2>${triSes(D.ses)}`
+  // si quedaron series del plan sin hacer, se dice cuántas van en vez de dar el entreno por completo
+  const ef = D.ses.flatMap(s => s.ejercicios || []).flatMap(e => (e.series || []).filter(k => !esCal(k))), va = ef.filter(k => k.hecha).length;
+  return `<section class="card hoyToca hEnt"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="hLab">Entreno de hoy${et ? ' · ' + et : ''}</div>${va < ef.length ? `<span class="hOk parte">${va} de ${ef.length} series</span>` : '<span class="hOk">Hecho</span>'}</div><h2>${esc(nomSes(D.ses))}</h2>${triSes(D.ses)}`
     + `<button class="link" data-a="hoyDet" data-v="entreno" style="padding-left:0;margin:6px 0 -10px">${n ? `Ver ${n} récord${n === 1 ? '' : 's'} y músculos` : 'Ver músculos trabajados'} ›</button></section>`;
 }
 const nomSes = ses => ses.map(s => s.rutina || 'Sesión libre').join(' + ');
@@ -766,7 +777,7 @@ function vHoy(){
   const comChica = nuevo && !m.kcal && !nCom;   // sin metas ni comidas, las barras vacías no dicen nada
   h += '<div class="hSec">Lo que llevas</div>';
   if (!comChica) h += `<section class="card hMini hTopL">${ab('comida', 'Comida', 'comida', !nCom)}<div class="hNut"><div><b class="hNum">${n0(nut.k)} <small>${m.kcal ? '/ ' + n0(m.kcal) : 'kcal'}</small></b><span class="small">${m.kcal ? (m.kcal >= nut.k ? 'Te quedan ' + n0(m.kcal - nut.k) + ' kcal' : n0(nut.k - m.kcal) + ' kcal sobre la meta') : nCom ? nCom + ' alimento' + (nCom === 1 ? '' : 's') : 'Sin comidas'}</span></div>`
-    + `<div class="hMac">${mac('Proteína', nut.p, m.p)}${mac('Carbos', nut.c, m.c, 'var(--info,#f2c48d)')}${mac('Grasa', nut.g, m.g, 'var(--mut)')}</div></div><button class="btn big" data-a="hoyIr" data-v="comida" data-f="1" style="margin-top:8px">+ ${comidaPorHora()}</button></section>`;
+    + `<div class="hMac">${mac('Proteína', nut.p, m.p)}${mac('Carbos', nut.c, m.c, 'var(--info,#f2c48d)')}${mac('Grasa', nut.g, m.g, 'var(--mut)')}</div></div><button class="btn alt big" data-a="hoyIr" data-v="comida" data-f="1" style="margin-top:8px">+ ${comidaPorHora()}</button></section>`;
   const mAgua = m.agua || 2000, cal = sue ? campo(sue, 'Calidad (1-10)') : null;
   h += `<div class="hDos">` + (comChica ? T('comida', 'Comida', 'comida', '–', 'Sin comidas', anotar('comida', 'comida'), true) : '') + T('agua', 'Agua', 'agua', `${n0(agua)} <small>/ ${n0(mAgua)} ml</small>`, agua >= mAgua ? '✓ meta cumplida' : '', barraHoy(agua, mAgua, '#5aaeea') + '<button class="btn alt" data-a="hoyAgua" data-v="500" aria-label="Sumar 500 ml de agua">+ 500 ml</button>');
   // a alguien nuevo no se le muestran vacías las que puede dejar para después: están en Registros
@@ -854,14 +865,14 @@ function filtroRutHtml(fx){
 }
 
 function resumen(){
-  let n = 0, ton = 0, tot = 0;
-  for (const e of draft.ejercicios) for (const s of e.series) { tot++; if (s.hecha) { n++; ton += (s.peso || 0) * (s.reps || 0); } }
-  return {n, tot, ton};
+  let n = 0, ton = 0, tot = 0, cal = 0;   // el calentamiento va aparte: no suma series ni kilos
+  for (const e of draft.ejercicios) for (const s of e.series) { if (esCal(s)) { if (s.hecha) cal++; continue; } tot++; if (s.hecha) { n++; ton += (s.peso || 0) * (s.reps || 0); } }
+  return {n, tot, ton, cal};
 }
 function txtSerie(s, modo){
   const p = [];
-  if (s.peso != null) p.push(fmt(s.peso) + ' kg');
-  if (modo === 'seg' ? s.seg != null : s.reps != null) p.push(modo === 'seg' ? s.seg + ' s' : '× ' + s.reps);
+  const v = [s.peso != null ? coma(s.peso) + ' kg' : '', modo === 'seg' ? (s.seg != null ? s.seg + ' s' : '') : s.reps != null ? (s.peso != null ? '× ' + s.reps : s.reps + ' reps') : ''].filter(Boolean).join(' ');
+  if (v) p.push(v);
   if (s.rir != null) p.push('RIR ' + s.rir);
   if (s.tipo && s.tipo !== 'Efectiva') p.push(s.tipo);
   return p.join(' · ') || '—';
@@ -869,39 +880,41 @@ function txtSerie(s, modo){
 // Sesión abierta: un solo ejercicio desplegado (el de sel) y los demás en una lista con su avance.
 let exMenu = false, verTipo = false;   // menú ⋯ del ejercicio y tipos de serie: cerrados hasta que se tocan
 const TIPO_CORTO = {Calentamiento: 'Calent.', Dropset: 'Dropset', 'Al fallo': 'Al fallo'};
-const corto = (s, modo) => { const n = modo === 'seg' ? s.seg : s.reps; return [s.peso != null ? fmt(s.peso) : '', n != null ? (modo === 'seg' ? n + '\u00a0s' : '×\u00a0' + n) : ''].filter(Boolean).join(' ') || '—'; };
-const abrirEj = i => { const j = draft.ejercicios[i].series.findIndex(x => !x.hecha); sel = [i, j < 0 ? draft.ejercicios[i].series.length - 1 : j]; exMenu = verTipo = false; };
+const corto = (s, modo) => { const n = modo === 'seg' ? s.seg : s.reps; return [s.peso != null ? coma(s.peso) : '', n != null ? (modo === 'seg' ? n + '\u00a0s' : '×\u00a0' + n) : ''].filter(Boolean).join(' ') || '—'; };
+// la serie que sigue; un calentamiento que te saltaste no se vuelve a pedir si ya hiciste una serie posterior
+const pendienteEj = e => e.series.findIndex((x, j) => !x.hecha && !(esCal(x) && e.series.slice(j + 1).some(y => y.hecha)));
+const abrirEj = i => { const j = pendienteEj(draft.ejercicios[i]); sel = [i, j < 0 ? draft.ejercicios[i].series.length - 1 : j]; exMenu = verTipo = false; };
 function vSesion(){
   if (!sel || !draft.ejercicios[sel[0]]?.series[sel[1]]) sel = siguiente();
   const r = resumen(), ab = sel ? sel[0] : -1;
-  let h = `<button class="link" data-a="sesSalir" aria-label="Salir a Hoy; la sesión queda abierta" style="padding-left:0;margin-top:-10px">${ico('volver', 18)}Hoy</button>`
+  let h = `<button class="link" data-a="sesSalir" aria-label="Salir a Hoy; la sesión queda abierta" style="padding-left:0;margin-top:-10px">${ico('volver', 18, 'atras')}Hoy</button>`
     + `<div class="sesC"><h2>${esc(draft.rutina || 'Sesión libre')}</h2><span class="mut small">${r.n} de ${r.tot} series</span></div>${barraHoy(r.n, r.tot)}`
     + `<div class="mut small" style="margin:6px 0 10px">Desde las ${esc(draft.inicio)}${draft.lugar ? ' · ' + esc(draft.lugar) : ''} · <span id="sT">${Math.round(r.ton)}</span> kg${draft.ajuste ? ' · semana: ' + esc(draft.ajuste) : ''}</div>`;
   if (sel) h += ejAbierto(draft.ejercicios[ab], ab, sel[1]);
   else if (draft.ejercicios.length) h += `<div class="card"><h3 style="font-size:20px">Series completas</h3><p class="small mut" style="margin:4px 0 0">Toca Terminar para guardar la sesión, o un ejercicio para corregirlo.</p></div>`;
   const otros = draft.ejercicios.map((e, i) => [e, i]).filter(x => x[1] !== ab);
-  if (otros.length) h += `<div class="card exL">${otros.map(([e, i]) => { const n = e.series.filter(x => x.hecha).length, ok = n === e.series.length, falta = faltaEquipo(e.ej, gymDe(draft.lugar));
-    return `<button data-a="abrirEj" data-i="${i}"><span class="n"><b>${esc(e.ej)}</b>${e.plan ? `<span class="mut small">${esc(e.plan)}</span>` : ''}${falta ? `<span class="small falta">⚠ Falta ${esc(falta)}</span>` : ''}</span><span class="small${ok ? ' ok' : ' mut'}">${ok ? '✓ ' : ''}${n}/${e.series.length}</span><span class="mut" aria-hidden="true">›</span></button>`; }).join('')}</div>`;
+  if (otros.length) h += `<div class="card exL">${otros.map(([e, i]) => { const ef = e.series.filter(x => !esCal(x)), n = ef.filter(x => x.hecha).length, ok = pendienteEj(e) < 0, falta = faltaEquipo(e.ej, gymDe(draft.lugar));
+    return `<button data-a="abrirEj" data-i="${i}"><span class="n"><b>${esc(e.ej)}</b>${e.plan ? `<span class="mut small">${esc(e.plan)}</span>` : ''}${falta ? `<span class="small falta">⚠ Falta ${esc(falta)}</span>` : ''}</span><span class="small${ok ? ' ok' : ' mut'}">${ok ? '✓ ' : ''}${n}/${ef.length}</span><span class="mut" aria-hidden="true">›</span></button>`; }).join('')}</div>`;
   h += `<div class="card"><label class="f" for="nuevoEj" style="margin-top:0">Agregar ejercicio</label><div class="row"><input class="t" id="nuevoEj" list="lstEj" placeholder="Escribe para buscar" style="flex:1" autocomplete="off"><button class="btn" data-a="agregarEj">Agregar</button></div><datalist id="lstEj">${(conf?.ejercicios || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>`;
   h += `<button class="link" data-a="cancelar">Descartar esta sesión</button>`;
   return h;
 }
 function ejAbierto(e, i, j){
-  const vu = videoDe(e.ej), falta = faltaEquipo(e.ej, gymDe(draft.lugar)), u = ultimaVez(e.ej, j + 1);
+  const vu = videoDe(e.ej), falta = faltaEquipo(e.ej, gymDe(draft.lugar)), cal = esCal(e.series[j]), num1 = k => e.series.slice(0, k + 1).filter(x => esCal(x) === esCal(e.series[k])).length, u = ultimaVez(e.ej, num1(j), cal);
   let h = `<section class="card ex"><div class="exC"><h3>${esc(e.ej)}</h3><button class="link" data-a="exMenu" aria-expanded="${exMenu}" aria-label="Opciones del ejercicio">⋯</button></div>`;
-  if (exMenu) h += `<div class="row exM"><button class="chip" data-a="masSerie" data-i="${i}">+ Serie</button>${e.series.length > 1 ? `<button class="chip" data-a="menosSerie" data-i="${i}">− Última serie</button>` : ''}<button class="chip" data-a="modo" data-i="${i}">${e.modo === 'seg' ? 'Usar reps' : 'Usar segundos'}</button><button class="chip" data-a="quitarEj" data-i="${i}">Quitar ejercicio</button></div>`;
+  if (exMenu) h += `<div class="row exM"><button class="chip" data-a="masSerie" data-i="${i}">+ Serie</button><button class="chip" data-a="masCal" data-i="${i}">+ Calentamiento</button>${e.series.length > 1 ? `<button class="chip" data-a="menosSerie" data-i="${i}">− Última serie</button>` : ''}<button class="chip" data-a="modo" data-i="${i}">${e.modo === 'seg' ? 'Usar reps' : 'Usar segundos'}</button><button class="chip" data-a="quitarEj" data-i="${i}">Quitar ejercicio</button></div>`;
   if (falta) h += `<div class="plan falta">⚠ En ${esc(draft.lugar)} no marcaste ${esc(falta)}. Si no lo tienes, cámbialo por otro ejercicio.</div>`;
   if (e.plan || vu) h += `<div class="plan exP">${e.plan ? `<span>Plan: ${esc(e.plan)}${e.desc ? ' · descanso ' + esc(e.desc) + ' s' : ''}</span>` : ''}${vu ? `<a href="${esc(vu)}" target="_blank" rel="noopener" class="vidT" aria-label="Ver video de la técnica">▶ Video</a>` : ''}</div>`;
   h += `<div class="serT" style="grid-template-columns:repeat(${Math.min(5, Math.max(3, e.series.length))},minmax(0,1fr))">${e.series.map((s, k) => { const x = [TIPO_CORTO[s.tipo], s.hecha && s.rir != null ? 'RIR ' + s.rir : ''].filter(Boolean).join(' · ');
-    return `<button class="ser${k === j ? ' sel' : ''}" data-a="sel" data-i="${i}" data-j="${k}" aria-pressed="${k === j}" aria-label="Serie ${k + 1}, ${esc(txtSerie(s, e.modo))}, ${s.hecha ? 'hecha' : 'pendiente'}"><b${s.hecha ? ' class="ck"' : ''}>${s.hecha ? '✓' : 'S'}${k + 1}</b><span class="v">${esc(corto(s, e.modo))}</span>${x ? `<small>${esc(x)}</small>` : ''}</button>`; }).join('')}</div>`;
-  h += `<div class="plan">Serie ${j + 1} · ${u ? `la vez pasada (${ddmm(u.fecha)}): <b style="color:var(--ink)">${esc(txtSerie(u, e.modo))}</b>` : 'sin registro anterior'}</div>`;
+    return `<button class="ser${k === j ? ' sel' : ''}" data-a="sel" data-i="${i}" data-j="${k}" aria-pressed="${k === j}" aria-label="${esCal(s) ? 'Calentamiento' : 'Serie'} ${num1(k)}, ${esc(txtSerie(s, e.modo))}, ${s.hecha ? 'hecha' : 'pendiente'}"><b${s.hecha ? ' class="ck"' : ''}>${s.hecha ? '✓' : ''}${esCal(s) ? 'C' : s.hecha ? '' : 'S'}${num1(k)}</b><span class="v">${esc(corto(s, e.modo))}</span>${x ? `<small>${esc(x)}</small>` : ''}</button>`; }).join('')}</div>`;
+  h += `<div class="plan">${cal ? 'Calentamiento' : 'Serie'} ${num1(j)} · ${u ? `la vez pasada (${ddmm(u.fecha)}): <b style="color:var(--ink)">${esc(txtSerie(u, e.modo))}</b>` : 'sin registro anterior'}</div>`;
   return h + editor(e, e.series[j]) + '</section>';
 }
 function editor(e, s){
   const seg = e.modo === 'seg', tipos = conf?.tipos || ['Efectiva','Calentamiento','Dropset','Al fallo'];
   return `<div id="ed">
   <div class="lab"><span>Peso (kg)</span><span>de a 2,5</span></div>
-  <div class="st"><button data-a="paso" data-k="peso" data-d="-2.5" aria-label="Menos peso">−</button><input id="inPeso" inputmode="decimal" value="${esc(fmt(s.peso))}" aria-label="Peso en kg"><button data-a="paso" data-k="peso" data-d="2.5" aria-label="Más peso">+</button></div>
+  <div class="st"><button data-a="paso" data-k="peso" data-d="-2.5" aria-label="Menos peso">−</button><input id="inPeso" inputmode="decimal" value="${esc(coma(s.peso))}" aria-label="Peso en kg"><button data-a="paso" data-k="peso" data-d="2.5" aria-label="Más peso">+</button></div>
   <div class="lab"><span>${seg ? 'Segundos' : 'Repeticiones'}</span></div>
   <div class="st"><button data-a="paso" data-k="${seg ? 'seg' : 'reps'}" data-d="${seg ? -5 : -1}" aria-label="Menos">−</button><input id="inReps" inputmode="numeric" value="${esc(fmt(seg ? s.seg : s.reps))}" aria-label="${seg ? 'Segundos' : 'Repeticiones'}"><button data-a="paso" data-k="${seg ? 'seg' : 'reps'}" data-d="${seg ? 5 : 1}" aria-label="Más">+</button></div>
   <div class="lab" style="align-items:center"><span>RIR: reps en reserva</span><button class="link" data-a="verTipo" aria-expanded="${verTipo}" style="padding-right:0">${esc(s.tipo || 'Efectiva')} ${verTipo ? '▴' : '▾'}</button></div>
@@ -931,8 +944,8 @@ function vFin(){
   h += `<div class="hSec">¿Cómo estuvo? (opcional)</div><div class="card exL">`
     + ESCALAS.map(([k, t]) => fila(k, t, draft[k] != null ? `<b class="finV">${draft[k]}</b>` : '<span class="mut small">Sin anotar</span>', `<div class="chips" role="group" aria-label="${t}, de 1 a 10">${[1,2,3,4,5,6,7,8,9,10].map(n => `<button class="chip" data-a="escala" data-k="${k}" data-v="${n}" aria-pressed="${draft[k] === n}">${n}</button>`).join('')}</div><div class="mut small" style="display:flex;justify-content:space-between;margin-top:4px"><span>1: mínimo</span><span>10: máximo</span></div>`)).join('')
     + fila('nota', 'Nota', `<span class="mut small finN">${finAb === 'nota' ? '' : esc(draft.nota || 'Agregar')}</span>`, `<textarea class="t" id="fNota" aria-label="Nota de la sesión">${esc(draft.nota)}</textarea>`) + '</div>';
-  return h + `<button class="btn big" data-a="enviar" ${r.n ? '' : 'disabled'}>Guardar sesión</button>
-  <button class="link" data-a="volver" style="padding-left:0">${ico('volver', 18)}Volver a las series</button>`;
+  return h + `<button class="btn big" data-a="enviar" ${r.n + r.cal ? '' : 'disabled'}>Guardar sesión</button>
+  <button class="link" data-a="volver" style="padding-left:0">${ico('volver', 18, 'atras')}Volver a las series</button>`;
 }
 
 function listaPesajes(){
@@ -996,7 +1009,7 @@ function vBandeja(){
   if (msg) h += `<div class="card note" role="status">${esc(msg)}</div>`;
   h += `<p class="small mut" style="margin:6px 0 10px">Solo si llevas tus datos también en el libro Registro Fitness.</p><div class="chips" style="margin-bottom:14px"><button class="chip" data-a="ajExcelSi" data-v="1" aria-pressed="${usaExcel()}">Uso el Excel</button><button class="chip" data-a="ajExcelSi" data-v="0" aria-pressed="${!usaExcel()}">No lo uso</button></div>`;
   if (!usaExcel()) return h;
-  const todos = todosReg().sort((a, b) => (b.fecha + (b.inicio || b.hora || '')).localeCompare(a.fecha + (a.inicio || a.hora || ''))), n = nuevasXl().length;
+  const todos = todosReg().sort((a, b) => (b.fecha + (b.inicio || b.hora || '')).localeCompare(a.fecha + (a.inicio || a.hora || ''))), falta = todos.filter(s => s.estado === 'enviada'), n = falta.length;
   h += `<div class="card"><h3 style="font-size:20px">Pasar al Excel</h3><p class="small mut" style="margin:4px 0 10px">Descarga el archivo y déjalo en la carpeta <b>bandeja</b> del libro, o en Descargas del PC. Después aprieta <b>Importar sesiones</b> en la hoja Inicio. El Excel no repite lo que ya importó.</p>`;
   if (dl) h += `<button class="btn" style="width:100%" data-a="descargar" ${n ? '' : 'disabled'}>${n ? `Descargar ${n0(n)} nuevo${n === 1 ? '' : 's'}` : 'No hay registros nuevos'}</button>`;
   h += `<div class="row">${n ? '<button class="link" data-a="copiar">Copiar texto</button>' : ''}${dl && todos.length > n ? '<button class="link" data-a="descargarTodo">Descargar todos otra vez</button>' : ''}</div>`
@@ -1004,10 +1017,10 @@ function vBandeja(){
   const volverXl = ajustes && dashMeta ? '<button class="link" style="padding-left:0" data-a="ajExcel">Volver a las metas y ajustes del Excel</button>' : '';
   h += `<div class="card"><h3 style="font-size:20px">Traer del Excel</h3><p class="small mut" style="margin:4px 0 8px">Puedes elegir varios archivos a la vez:</p><ul class="small mut" style="margin:0 0 10px;padding-left:20px"><li><b>rutinas_app.json</b>: rutinas, ejercicios y alimentos. Lo crea el botón <b>Rutinas para la app</b>. ${conf?.actualizado ? 'Al día el ' + fechaTxt(conf.actualizado) + '.' : 'Sin cargar.'}</li><li><b>Dashboard Fitness.html</b>: tu historial, una sola vez. ${dashMeta ? (dashMeta.generado ? 'Cargado hasta el ' + esc(dashMeta.generado) + '.' : 'Cargado.') : 'Sin cargar.'}</li><li><b>motor_calculo.json</b>: reglas para calcular volumen y 1RM, una sola vez. ${motorCalc ? 'Cargadas.' : 'Sin cargar.'}</li></ul>`
     + `<label class="f" for="fArch" style="margin-top:0">Archivos</label><input class="t" type="file" id="fArch" multiple accept=".json,.html,.htm,application/json,text/html,text/plain"><details style="margin:10px 0"><summary class="small mut" style="min-height:44px;display:flex;align-items:center;cursor:pointer">O pega el texto de las rutinas</summary><textarea class="t" id="fPega" aria-label="Texto de las rutinas" placeholder='{"rutinas": …}'></textarea></details><button class="btn" data-a="cargarRut">Cargar</button>${volverXl ? '<br>' + volverXl : ''}</div>`;
-  h += `<div class="hSec">Lo que has anotado</div>`;
-  if (!todos.length) h += `<p class="mut">Todavía no hay nada anotado.</p>`;
-  h += todos.slice(0, banN).map(x => x.tabla ? tarjetaReg(x, true) : x.tipo === 'pesaje' || pesajes.has(x.id) ? tarjetaPes(x) : tarjetaSes(x)).join('');
-  if (todos.length > banN) h += `<button class="btn alt" data-a="banMas" style="width:100%">Ver más (quedan ${n0(todos.length - banN)})</button>`;
+  h += `<div class="hSec">Falta pasar al Excel${n ? ': ' + n0(n) : ''}</div>`;
+  if (!n) h += `<p class="mut">${todos.length ? 'Todo lo que anotaste ya está pasado.' : 'Todavía no hay nada anotado.'}</p>`;
+  h += falta.slice(0, banN).map(x => x.tabla ? tarjetaReg(x, true) : x.tipo === 'pesaje' || pesajes.has(x.id) ? tarjetaPes(x) : tarjetaSes(x)).join('');
+  if (n > banN) h += `<button class="btn alt" data-a="banMas" style="width:100%">Ver más (quedan ${n0(n - banN)})</button>`;
   return h;
 }
 function tarjetaPes(p){
@@ -1042,8 +1055,7 @@ function vRutinas(){
     fila('gimnasio', 'Equipo en cada gym', lugaresGym().map(esc).join(' y '), 'irAj', 'ajEquipo'),
     fila('turno', 'Turnos', t ? `${esc(t.trabajo)}x${esc(t.descanso)} · hoy: ${esc(turnoDe(hoy(), t).tipo.toLowerCase())}` : 'No usas turnos', 'irAj', 'turnosCard'),
     fila('descanso', 'Aviso de descanso', (av.sonido ? 'Sonido' + (av.vibra && puedeVibrar ? ' y vibración' : '') : av.vibra && puedeVibrar ? 'Vibración' : 'Apagado'), 'datDet', 'aviso'),
-    fila('fuerza', 'Cálculos de fuerza', `Fórmula ${esc(a?.rmFormula || c['Fórmula de 1RM'] || 'Brzycki')} · avanzado`, 'irAj', 'ajFuerza'),
-    fila('mapa_muscular', 'Mapa muscular', mapaApp ? 'Con tus retoques' : 'Retocar el dibujo de los músculos', 'irMapaEd')]);
+    fila('fuerza', 'Cálculos de fuerza', `Fórmula ${esc(a?.rmFormula || c['Fórmula de 1RM'] || 'Brzycki')} · avanzado`, 'irAj', 'ajFuerza')]);
   const nx = usaExcel() ? nuevasXl().length : 0;
   h += grupo('La app', [
     fila('ajustes', 'Apariencia', `${esc(TEMA.paletas[T.p]?.nombre || '')} · ${{auto: 'automático', oscuro: 'oscuro', claro: 'claro'}[T.m]}`, 'datDet', 'tema'),
@@ -1336,39 +1348,50 @@ function planDeBib(p){ // copia de un plan con las rutinas que usa, para guardar
 }
 const resumenDias = pl => ordenDias(pl).map(k => `<span class="badge" style="margin:0 4px 4px 0;font-size:13px;${pl.dias[k] ? '' : 'opacity:.45'}">${DIAS[k].slice(0, 3)} ${pl.dias[k] ? esc(pl.dias[k]) : '·'}</span>`).join('');
 const resumenRut = r => `${r.ejercicios.length} ejercicios · ${r.ejercicios.reduce((a, e) => a + (num(e.series) || 0), 0)} series: ${r.ejercicios.map(e => esc(e.ej)).join(', ')}`;
+const nEj = r => `${r.ejercicios.length} ejercicio${r.ejercicios.length === 1 ? '' : 's'}`;
+// semanas seguidas con el mismo ajuste, juntas: [[desde, hasta, ajuste]]
+const tramosAj = ajs => ajs.reduce((o, a, k) => { const u = o.at(-1); if (u && u[2] === a) u[1] = k; else o.push([k, k, a]); return o; }, []);
+let bibDet = null, bibY = 0;   // lo que está abierto en Listos para usar: {t: plan|rut|ciclo, mio, i}
+// cada cosa de la lista con la misma forma, sea prehecha o guardada
+function itemBib({t, mio, i}){
+  if (t === 'plan') { const p = mio ? biblio.planes[i] : PLAN_PRE[i]; return p && {n: p.nombre, x: p, rut: d => mio ? p.rutinas.find(r => r.nombre === d) : rutPre(d), sub: `${p.dias.filter(Boolean).length} días por semana`, usar: ['Agregar este plan', mio ? 'bCargarMiPlan' : 'bCargarPre']}; }
+  if (t === 'rut') { const r = mio ? biblio.rutinas[i] : Object.keys(RUT_PRE)[i] && rutPre(Object.keys(RUT_PRE)[i]); return r && {n: r.nombre, x: r, sub: `${nEj(r)} · ${seriesRut(r)} series`, usar: ['Agregar esta rutina', mio ? 'bCargarMiRut' : 'bCargarRutPre']}; }
+  const c = mio ? biblio.ciclos[i] : CIC_PRE[i]; if (!c) return null;
+  const aj = c.aj || c.semanas.map(w => w.aj); return {n: c.nombre, x: c, aj, sub: `${aj.length} semanas · ${esc(c.fase)}`, usar: ['Usar este ciclo', mio ? 'bCargarMiCiclo' : 'bCargarCic']};
+}
 function vBiblio(){
   if (!biblio) { cargarBiblio().then(() => { if (view === 'plan' && pTab === 'biblio') render(); }); return '<p class="mut">Cargando…</p>'; }
-  let h = '';
-  if (bibMsg) h += `<div class="card note">${esc(bibMsg)}</div>`;
-  const inicio = h; h = '';
-  h += `<h3 style="font-size:21px;margin:18px 0 4px">Mis planes guardados</h3>`;
-  h += biblio.planes.length ? biblio.planes.map((pl, i) => `<div class="card"><h3 style="font-size:18px">${esc(pl.nombre)}</h3><div class="small mut" style="margin-bottom:6px">${pl.compartido ? 'Te lo compartieron' : 'Guardado'} el ${fechaTxt(pl.guardado)} · ${pl.rutinas.length} rutina${pl.rutinas.length === 1 ? '' : 's'}</div><div>${resumenDias(pl)}</div><div class="row"><button class="btn" data-a="bCargarMiPlan" data-i="${i}">Cargar este plan</button><button class="link" data-a="shBibPlan" data-i="${i}">Compartir</button><button class="link" data-a="bBorrarMiPlan" data-i="${i}">Borrar</button></div></div>`).join('')
-    : `<p class="small mut">Aún no guardas planes. En Plan semanal, toca "Guardar copia" para tener una copia que puedas volver a cargar cuando quieras.</p>`;
-  h += `<h3 style="font-size:21px;margin:18px 0 4px">Mis rutinas guardadas</h3>`;
-  h += biblio.rutinas.length ? biblio.rutinas.map((r, i) => `<div class="card"><h3 style="font-size:18px">${esc(r.nombre)}</h3><div class="small mut">${r.compartido ? 'Te la compartieron' : 'Guardada'} el ${fechaTxt(r.guardado)} · ${resumenRut(r)}</div><div class="row"><button class="btn" data-a="bCargarMiRut" data-i="${i}">Cargar esta rutina</button><button class="link" data-a="shBibRut" data-i="${i}">Compartir</button><button class="link" data-a="bBorrarMiRut" data-i="${i}">Borrar</button></div></div>`).join('')
-    : `<p class="small mut">En Rutinas, toca "Guardar copia" en la rutina que quieras guardar.</p>`;
-  if (biblio.ciclos.length) h += `<h3 style="font-size:21px;margin:18px 0 4px">Mis ciclos guardados</h3>` + biblio.ciclos.map((c, i) => `<div class="card" style="border-left:8px solid ${colFase(c.fase)}"><h3 style="font-size:18px">${esc(c.nombre)}</h3><div class="small mut" style="margin-bottom:6px">${c.compartido ? 'Te lo compartieron' : 'Guardado'} el ${fechaTxt(c.guardado)} · ${esc(c.fase)} · ${c.semanas.length} semanas · ${c.planes.length} plan${c.planes.length === 1 ? '' : 'es'}</div><div>${c.semanas.map((w, k) => `<span class="badge" style="margin:0 4px 4px 0;font-size:12px;${w.aj === 'descarga' ? 'background:' + colFase('Descarga') + ';color:#fff' : ''}">S${k + 1}${AJ_CORTO[w.aj] ? ' ' + AJ_CORTO[w.aj] : ''}</span>`).join('')}</div><div class="row"><button class="btn" data-a="bCargarMiCiclo" data-i="${i}">Usar este ciclo</button><button class="link" data-a="shBibCiclo" data-i="${i}">Compartir</button><button class="link" data-a="bBorrarMiCiclo" data-i="${i}">Borrar</button></div></div>`).join('');
-  const mios = h; h = '';
-  h += `<h3 style="font-size:21px;margin:18px 0 4px">Planes prehechos</h3><p class="small mut" style="margin:0 0 8px">Al cargar uno se agregan sus rutinas y un plan nuevo. Después puedes cambiar lo que quieras.</p>`;
-  h += PLAN_PRE.map((pl, i) => `<div class="card"><h3 style="font-size:18px">${esc(pl.nombre)}</h3><div class="small mut" style="margin-bottom:6px">${esc(pl.nota)}</div><div>${resumenDias(pl)}</div><div class="row"><button class="btn" data-a="bCargarPre" data-i="${i}">Cargar este plan</button></div></div>`).join('');
-  h += `<h3 style="font-size:21px;margin:18px 0 4px">Ciclos prehechos</h3><p class="small mut" style="margin:0 0 8px">Usan tu plan activo en todas las semanas. Antes de guardar puedes cambiar la fecha y el plan de cada semana.</p>`;
-  h += CIC_PRE.map((c, i) => `<div class="card" style="border-left:8px solid ${colFase(c.fase)}"><h3 style="font-size:18px">${esc(c.nombre)}</h3><div class="small mut" style="margin-bottom:6px">${esc(c.nota)}</div><div>${c.aj.map((a, k) => `<span class="badge" style="margin:0 4px 4px 0;font-size:12px;${a === 'descarga' ? 'background:' + colFase('Descarga') + ';color:#fff' : ''}">S${k + 1}${AJ_CORTO[a] ? ' ' + AJ_CORTO[a] : ''}</span>`).join('')}</div><div class="row"><button class="btn" data-a="bCargarCic" data-i="${i}">Usar este ciclo</button></div></div>`).join('');
-  h += `<h3 style="font-size:21px;margin:18px 0 4px">Rutinas prehechas</h3>`;
-  h += Object.keys(RUT_PRE).map(n => `<div class="card"><h3 style="font-size:18px">${esc(n)}</h3><div class="small mut">${resumenRut(rutPre(n))}</div><div class="row"><button class="link" data-a="bCargarRutPre" data-v="${esc(n)}">Cargar esta rutina</button></div></div>`).join('');
-  // lo guardado por la persona va primero; si aún no guarda nada, primero los prehechos
-  return inicio + (biblio.planes.length || biblio.rutinas.length || biblio.ciclos.length ? mios + h : h + mios);
+  const fila = (t, mio, extra = '') => (_, i) => { const o = itemBib({t, mio, i}); return `<button data-a="bibAbrir" data-t="${t}" data-m="${mio ? 1 : ''}" data-i="${i}">${t === 'ciclo' ? `<i class="fase" style="background:${colFase(o.x.fase)}"></i>` : ''}<span class="n"><b>${esc(o.n)}</b><span class="small mut">${extra}${o.sub}</span></span><span class="mut" aria-hidden="true">›</span></button>`; };
+  const grupo = (tit, filas) => filas.length ? `<div class="hSec">${tit}</div><div class="card exL">${filas.join('')}</div>` : '';
+  const mios = [...biblio.planes.map(fila('plan', true, 'Plan · ')), ...biblio.ciclos.map(fila('ciclo', true, 'Ciclo · ')), ...biblio.rutinas.map(fila('rut', true, 'Rutina · '))];
+  return (bibMsg ? `<div class="card note">${esc(bibMsg)}</div>` : '')
+    + grupo('Lo que guardaste', mios) + grupo('Planes semanales', PLAN_PRE.map(fila('plan'))) + grupo('Ciclos', CIC_PRE.map(fila('ciclo'))) + grupo('Rutinas sueltas', Object.keys(RUT_PRE).map(fila('rut')))
+    + (mios.length ? '' : '<p class="small mut">Si guardas una copia de tus rutinas, planes o ciclos, o alguien te comparte uno, aparece aquí primero.</p>');
+}
+function vBibDet(){
+  const o = itemBib(bibDet), {t, mio, i} = bibDet, f = (a, b, der = '') => `<div class="fila"><span class="n"><b>${a}</b>${b ? `<span class="small mut">${b}</span>` : ''}</span>${der}</div>`;
+  let h = cabDet('bibVolver', o.n) + `<p class="small mut" style="margin:4px 0 14px">${mio ? `${t === 'rut' ? o.x.compartido ? 'Te la compartieron' : 'Guardada' : o.x.compartido ? 'Te lo compartieron' : 'Guardado'} el ${fechaTxt(o.x.guardado)}.` : esc(o.x.nota || '')} ${o.sub}.</p>` + (msg ? `<div class="card note">${esc(msg)}</div>` : '');
+  if (t === 'plan') h += `<div class="card exL">${ordenDias(o.x).map(k => { const d = o.x.dias[k], r = d && o.rut(d); return `<div class="fila"><span class="diaN">${DIAS[k].slice(0, 3)}</span><span class="n"><b${d ? '' : ' class="mut" style="font-weight:500"'}>${d ? esc(d) : 'Descanso'}</b>${r ? `<span class="small mut">${r.ejercicios.map(e => esc(e.ej)).join(', ')}</span>` : ''}</span></div>`; }).join('')}</div>`;
+  else if (t === 'rut') h += `<div class="card exL">${o.x.ejercicios.map((e, k) => { const n = num(e.series) || 0, pl = planTxt(e); return f(`${k + 1}. ${esc(e.ej)}`, `${n} serie${n === 1 ? '' : 's'}${pl ? ' · ' + esc(pl) : ''}`); }).join('')}</div>`;
+  else h += `<div class="card exL">${tramosAj(o.aj).map(([a, b, aj]) => f(a === b ? `Semana ${a + 1}` : `Semanas ${a + 1} a ${b + 1}`, AJ_AYUDA[aj] || '', ajBadge(aj))).join('')}</div>`;
+  const nota = {plan: 'Se agrega a tus planes con sus rutinas. Lo que ya tienes no cambia.', rut: 'Se agrega a tus rutinas. Lo que ya tienes no cambia.', ciclo: mio ? 'Antes de guardarlo eliges cuándo parte.' : 'Usa el plan que tienes en uso. Antes de guardarlo eliges cuándo parte y el plan de cada semana.'}[t];
+  h += `<button class="btn big" data-a="${o.usar[1]}" data-i="${i}" data-v="${esc(o.n)}">${o.usar[0]}</button><p class="small mut" style="margin:8px 0 4px">${nota}</p>`;
+  if (mio) { const K = {plan: 'Plan', rut: 'Rut', ciclo: 'Ciclo'}[t]; h += `<div class="row"><button class="link" data-a="shBib${K}" data-i="${i}" style="padding-left:0">Compartir</button><button class="link" data-a="bBorrarMi${K}" data-i="${i}">Borrar</button></div>`; }
+  return h;
 }
 function accionBiblio(a, d, i){
   const p = planes?.planes?.find(x => x.id === pSel);
   switch (a) {
+    case 'bibAbrir': msg = ''; bibY = scrollY; bibDet = {t: d.t, mio: !!d.m, i}; render(); scrollTo(0, 0); return true;
+    case 'bibVolver': msg = ''; bibDet = null; render(); scrollTo(0, bibY); return true;
     case 'bGuardarPlan': (async () => { if (!p) return; await cargarBiblio(); const c = planDeBib(p), j = biblio.planes.findIndex(x => x.nombre === c.nombre); if (j >= 0) biblio.planes[j] = c; else biblio.planes.unshift(c); await guardarBiblio(); msg = 'Guardé ' + p.nombre + ' en Listos para usar' + (j >= 0 ? ' (reemplacé la copia anterior).' : '.'); render(); scrollTo(0, 0); })(); return true;
     case 'bGuardarRut': (async () => { const r = rutinas()[i]; if (!r) return; await cargarBiblio(); const c = {...limpio(r), id: uid(), guardado: hoy()}, j = biblio.rutinas.findIndex(x => x.nombre === r.nombre); if (j >= 0) biblio.rutinas[j] = c; else biblio.rutinas.unshift(c); await guardarBiblio(); msg = 'Guardé ' + r.nombre + ' en Listos para usar' + (j >= 0 ? ' (reemplacé la copia anterior).' : '.'); render(); scrollTo(0, 0); })(); return true;
     case 'bCargarPre': { const pl = PLAN_PRE[i]; cargarPlanBib({nombre: pl.nombre, dias: pl.dias, rutinas: [...new Set(pl.dias.filter(Boolean))].map(rutPre)}); return true; }
     case 'bCargarRutPre': cargarRutBib(rutPre(d.v)); return true;
     case 'bCargarMiPlan': cargarPlanBib(biblio.planes[i]); return true;
     case 'bCargarMiRut': { const {id, guardado, ...r} = biblio.rutinas[i]; cargarRutBib(r); return true; }
-    case 'bBorrarMiPlan': preguntar('¿Borrar ' + biblio.planes[i].nombre + ' de Listos para usar? Tus planes y rutinas actuales no cambian.', 'Borrar', async () => { biblio.planes.splice(i, 1); await guardarBiblio(); render(); }); return true;
-    case 'bBorrarMiRut': preguntar('¿Borrar ' + biblio.rutinas[i].nombre + ' de Listos para usar? Tus rutinas actuales no cambian.', 'Borrar', async () => { biblio.rutinas.splice(i, 1); await guardarBiblio(); render(); }); return true;
+    case 'bBorrarMiPlan': preguntar('¿Borrar ' + biblio.planes[i].nombre + ' de Listos para usar? Tus planes y rutinas actuales no cambian.', 'Borrar', async () => { bibDet = null; biblio.planes.splice(i, 1); await guardarBiblio(); render(); }); return true;
+    case 'bBorrarMiRut': preguntar('¿Borrar ' + biblio.rutinas[i].nombre + ' de Listos para usar? Tus rutinas actuales no cambian.', 'Borrar', async () => { bibDet = null; biblio.rutinas.splice(i, 1); await guardarBiblio(); render(); }); return true;
   }
   return false;
 }
@@ -1379,7 +1402,7 @@ let ciclos = null, ciclosOk = false, edC = null, mesVer = 0; // mesVer: corrimie
 const FASES = [['Hipertrofia', '#7c3aed'], ['Fuerza', '#ea580c'], ['Definición', '#0891b2'], ['Mantención', '#15803d'], ['Descarga', '#64748b']];
 const colFase = f => (FASES.find(x => x[0] === f) || [0, '#94a3b8'])[1];
 const AJUSTES_SEM = [['normal', 'Normal'], ['serie', '+1 serie por ejercicio'], ['rir', 'Más intenso (RIR −1)'], ['descarga', 'Descarga (−40% series)']];
-const AJ_CORTO = {normal: '', serie: '+1 serie', rir: 'RIR −1', descarga: 'Descarga'};
+const AJ_CORTO = {normal: '', serie: '+1 serie', rir: 'Más intenso', descarga: 'Descarga'};
 const fD = s => new Date(s + 'T12:00');
 const ymdD = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const masDias = (s, n) => { const d = fD(s); d.setDate(d.getDate() + n); return ymdD(d); };
@@ -1688,7 +1711,7 @@ const AJ_LARGO = {normal: 'Normal', serie: '+1 serie', rir: 'Más intenso', desc
 const rutinasArm = () => { const viejos = new Set(Object.values(arm.ren || {})); return [...new Set([...rutinas().map(r => r.nombre).filter(n => !viejos.has(n) || arm.R[n]), ...Object.keys(arm.R)])]; };
 const planesArm = () => [...(planes?.planes || []).filter(p => !arm.P[p.id]), ...Object.values(arm.P)];
 const AJ_AYUDA = {normal: 'Tal como está en el plan.', serie: 'Una serie más en cada ejercicio.', rir: 'Las mismas series, más cerca del límite: te guardas 1 repetición menos.', descarga: 'Cerca de 40% menos series, para recuperarte.'};
-const cabArm = (a, v, tit, sub, menu) => `<button class="link" data-a="${a}" data-v="${v}" style="padding-left:0;margin-top:-10px">${ico('volver', 18)}Volver</button><div class="sesC"><h2 style="font-size:25px;min-width:0;overflow-wrap:anywhere">${tit}</h2>${menu ? `<button class="link masO" data-a="armMenu" aria-expanded="${arm.menu}" aria-label="Opciones">⋯</button>` : ''}</div><p class="small mut" style="margin:4px 0 14px">${sub}</p>`;
+const cabArm = (a, v, tit, sub, menu) => `<button class="link" data-a="${a}" data-v="${v}" style="padding-left:0;margin-top:-10px">${ico('volver', 18, 'atras')}Volver</button><div class="sesC"><h2 style="font-size:25px;min-width:0;overflow-wrap:anywhere">${tit}</h2>${menu ? `<button class="link masO" data-a="armMenu" aria-expanded="${arm.menu}" aria-label="Opciones">⋯</button>` : ''}</div><p class="small mut" style="margin:4px 0 14px">${sub}</p>`;
 const seriesSemArm = k => { let n = 0; for (const d of armPlanSemana(k)?.dias || []) { const x = aRut(d); if (x) n += seriesRut(ajustarRut(x, armSemana(k).aj)); } return n; };
 const ajTxt = aj => AJ_CORTO[aj] ? AJ_LARGO[aj] : '';
 const ajBadge = aj => AJ_CORTO[aj] ? `<span class="badge"${aj === 'descarga' ? ` style="background:${colFase('Descarga')};color:#fff"` : ''}>${ajTxt(aj)}</span>` : '';
@@ -1890,7 +1913,7 @@ let ciSel = null, ciTodos = false;   // ciclo abierto y si se ven todos los term
 // detalle de un ciclo: cómo va, sus semanas y el volumen
 function vCicloDet(c){
   const i = ciclos.ciclos.indexOf(c), sh = semanaCiclo(), act = sh?.c === c, pas = finCiclo(c) < hoy(), aviso = msg ? `<div class="card note">${esc(msg)}</div>` : '';
-  let h = `<button class="link" data-a="ciAbrir" data-v="" style="padding-left:0;margin-top:-10px">${ico('volver', 18)}Volver</button><div class="sesC"><h2 style="font-size:25px;min-width:0;overflow-wrap:anywhere">${esc(c.nombre)}</h2><button class="link masO" data-a="pMenu" aria-expanded="${pMenu}" aria-label="Opciones del ciclo">⋯</button></div>`
+  let h = `<button class="link" data-a="ciAbrir" data-v="" style="padding-left:0;margin-top:-10px">${ico('volver', 18, 'atras')}Volver</button><div class="sesC"><h2 style="font-size:25px;min-width:0;overflow-wrap:anywhere">${esc(c.nombre)}</h2><button class="link masO" data-a="pMenu" aria-expanded="${pMenu}" aria-label="Opciones del ciclo">⋯</button></div>`
     + `<p class="small mut" style="margin:4px 0 14px"><span class="badge${act ? ' des' : ''}">${act ? 'En curso' : pas ? 'Terminado' : 'Por venir'}</span> ${c.fase ? esc(c.fase) + ' · ' : ''}${fechaTxt(c.inicio)} al ${fechaTxt(finCiclo(c))}</p>` + aviso;
   if (pMenu) h += `<div class="card"><div class="row exM" style="margin:0"><button class="chip" data-a="ciDup" data-i="${i}">Duplicar</button><button class="chip" data-a="shCiclo" data-i="${i}">Compartir</button><button class="chip" data-a="bGuardarCiclo" data-i="${i}">Guardar copia</button><button class="chip" data-a="ciBorrar" data-i="${i}">Borrar</button></div></div>`;
   if (c.inicio <= hoy()) { const d = datosCiclo(c); h += `<div class="hDos entG"><div class="card entT"><span class="mut small">Sesiones</span><b>${d.plan ? `${d.ses} de ${d.plan}` : d.ses}</b><span class="mut small">${d.plan ? 'planeadas' + (act ? ' hasta hoy' : '') : 'hechas'}</span></div><div class="card entT"><span class="mut small">Series por semana</span><b>${f1(d.serSem)}</b><span class="mut small">hechas, sin calentamiento</span></div></div>`; }
@@ -1909,15 +1932,15 @@ function vCiclos(){
   const vienen = lista.filter(c => c.inicio > hoy()), pasados = lista.filter(c => finCiclo(c) < hoy()).reverse(), ver = ciTodos ? pasados : pasados.slice(0, 4);
   if (vienen.length) h += `<div class="hSec">Por venir</div><div class="card exL">${vienen.map(fila).join('')}</div>`;
   if (pasados.length) h += `<div class="hSec">Terminados</div><div class="card exL">${ver.map(fila).join('')}</div>${pasados.length > ver.length ? `<button class="link" data-a="ciTodos" style="padding-left:0;margin:-6px 0 8px">Ver los ${pasados.length} terminados</button>` : ''}`;
-  const comp = lista.filter(c => c.inicio <= hoy()).slice(-4);
+  const comp = lista.filter(c => c.inicio <= hoy()).slice(innerWidth < 560 ? -3 : -4);   // en el celular caben 3 sin cortar los nombres
   if (comp.length) {
-    h += `<div class="card"><h3 style="font-size:20px">Comparar ciclos</h3><p class="small mut" style="margin:2px 0 8px">Con lo que anotaste en la app. Series efectivas: sin calentamiento.</p><div style="overflow-x:auto"><table class="small" style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:4px"></th>${comp.map(c => `<th style="text-align:right;padding:4px;border-bottom:3px solid ${colFase(c.fase)}">${esc(c.nombre)}</th>`).join('')}</tr></thead><tbody>`;
+    h += `<div class="card"><h3 style="font-size:20px">Comparar ciclos</h3><p class="small mut" style="margin:2px 0 8px">Con lo que anotaste en la app. Series efectivas: sin calentamiento.</p><div style="overflow-x:auto"><table class="small" style="width:100%;table-layout:fixed;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:4px;width:30%"></th>${comp.map(c => `<th style="text-align:right;vertical-align:bottom;overflow-wrap:break-word;font-size:12px;padding:4px 2px;border-bottom:3px solid ${colFase(c.fase)}">${esc(c.nombre)}</th>`).join('')}</tr></thead><tbody>`;
     const ds = comp.map(datosCiclo), fila = (t, f) => `<tr><td style="padding:6px 4px;border-top:1px solid var(--line)">${t}</td>${ds.map(d => `<td style="text-align:right;padding:6px 4px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums">${f(d)}</td>`).join('')}</tr>`;
     h += fila('Semanas', d => d.sem + (d.terminado ? '' : ' (va)'))
       + fila('Sesiones hechas / planeadas', d => d.ses + ' / ' + d.plan)
       + fila('Cumplimiento', d => d.cumple == null ? '—' : d.cumple + '%')
       + fila('Series efectivas por semana', d => f1(d.serSem))
-      + fila('Tonelaje por semana (kg)', d => Math.round(d.tonSem).toLocaleString('es-CL'))
+      + fila('Tonelaje por semana (kg)', d => n0(d.tonSem))
       + fila('Cambio de peso', d => d.peso == null ? '—' : (d.peso > 0 ? '+' : '') + f1(d.peso) + ' kg');
     h += `</tbody></table></div></div>`;
   }
@@ -2062,7 +2085,7 @@ async function leerEnlace(){
 }
 function vImportar(){
   if (!recibido) return '<p class="mut">Nada que importar.</p>';
-  if (!recibido.pk) return `<div class="card note">${esc(recibido.err)}</div><button class="btn" data-a="impCerrar">Volver</button>`;
+  if (!recibido.pk) return `<div class="card note">${esc(recibido.err)}</div><button class="btn atras" data-a="impCerrar">Volver</button>`;
   const pk = recibido.pk, nuevo = esNuevo();
   let h = `<div class="mut small">Te compartieron ${TIPO_TXT[pk.t]}</div><h2 style="font-size:26px;margin:2px 0 8px">${esc(pk.nombre)}</h2>`;
   if (pk.t === 'plan') h += `<div style="margin-bottom:8px">${resumenDias({dias: pk.dias, inicio: pk.inicio})}</div>`;
@@ -2101,7 +2124,7 @@ function accionCompartir(a, d, i){
     case 'shBibCiclo': { const c = biblio.ciclos[i]; compartir({v: 1, t: 'ciclo', n: c.nombre, f: c.fase, s: c.semanas.map(w => [w.plan ?? -1, w.aj]), p: c.planes.map(p => ({n: p.nombre, d: p.dias, i: p.inicio || 0})), r: c.rutinas.map(rutCompacta)}); return true; }
     case 'bGuardarCiclo': (async () => { const pk = limpiarPaquete(paqueteCiclo(ciclos.ciclos[i])); await cargarBiblio(); biblio.ciclos = biblio.ciclos || []; const [, it] = bibDePaquete(pk); delete it.compartido; const j = biblio.ciclos.findIndex(x => x.nombre === it.nombre); if (j >= 0) biblio.ciclos[j] = it; else biblio.ciclos.unshift(it); await guardarBiblio(); msg = 'Guardé ' + it.nombre + ' en Listos para usar.'; render(); scrollTo(0, 0); })(); return true;
     case 'bCargarMiCiclo': cargarCicloBib(biblio.ciclos[i]); return true;
-    case 'bBorrarMiCiclo': preguntar('¿Borrar ' + biblio.ciclos[i].nombre + ' de Listos para usar? Tus ciclos actuales no cambian.', 'Borrar', async () => { biblio.ciclos.splice(i, 1); await guardarBiblio(); render(); }); return true;
+    case 'bBorrarMiCiclo': preguntar('¿Borrar ' + biblio.ciclos[i].nombre + ' de Listos para usar? Tus ciclos actuales no cambian.', 'Borrar', async () => { bibDet = null; biblio.ciclos.splice(i, 1); await guardarBiblio(); render(); }); return true;
     case 'impCerrar': recibido = null; view = esNuevo() ? 'bienvenida' : 'entrenar'; render(); scrollTo(0, 0); return true;
     case 'impBiblio': (async () => {
       const pk = recibido.pk; await cargarBiblio(); biblio.ciclos = biblio.ciclos || [];
@@ -2217,7 +2240,7 @@ function vVolCiclo(){
   if (!c) { volC = null; return vCiclos(); }
   cargarLims(); cargarMapa();
   const sh = semanaCiclo(), act = sh?.c === c ? sh.i : -1;
-  let h = `<button class="link" data-a="ciVolSalir" style="padding-left:0">${ico('volver', 18)}Volver</button><h3 style="font-size:23px;margin:2px 0">Volumen de ${esc(c.nombre)}</h3><p class="small mut" style="margin:0 0 10px">${esc(c.fase || '')} · ${c.semanas.length} semanas · ${fechaTxt(c.inicio)} al ${fechaTxt(finCiclo(c))}. Series ponderadas por músculo, ya con el ajuste de cada semana (+1 serie, RIR −1 o descarga).</p>`;
+  let h = `<button class="link" data-a="ciVolSalir" style="padding-left:0">${ico('volver', 18, 'atras')}Volver</button><h3 style="font-size:23px;margin:2px 0">Volumen de ${esc(c.nombre)}</h3><p class="small mut" style="margin:0 0 10px">${esc(c.fase || '')} · ${c.semanas.length} semanas · ${fechaTxt(c.inicio)} al ${fechaTxt(finCiclo(c))}. Series ponderadas por músculo, ya con el ajuste de cada semana (+1 serie, RIR −1 o descarga).</p>`;
   h += `<div class="chips" style="margin-bottom:10px">${c.semanas.map((w, k) => `<button class="chip small" data-a="ciVolSem" data-i="${k}" aria-pressed="${k === volC.k}" style="${w.aj === 'descarga' ? 'border-color:' + colFase('Descarga') : ''}">S${k + 1}${k === act ? ' · hoy' : ''}</button>`).join('')}</div>`;
   return h + `<div id="volCic"><p class="mut">Cargando…</p></div>`;
 }
@@ -2263,11 +2286,12 @@ function vPlan(){
   if (edC && pTab === 'ciclos') return (msg ? `<div class="card note">${esc(msg)}</div>` : '') + vArmador();
   cargarLims(); cargarMapa();
   const aviso = msg ? `<div class="card note">${esc(msg)}</div>` : '';
-  if (pTab === 'inicio') return `<button class="link" data-a="irEntrenar" style="padding-left:0;margin-top:-10px">${ico('volver', 18)}Entrenar</button>` + aviso + (sinPlanes() ? vArmarSemana() : vPlanInicio());
+  if (pTab === 'inicio') return `<button class="link" data-a="irEntrenar" style="padding-left:0;margin-top:-10px">${ico('volver', 18, 'atras')}Entrenar</button>` + aviso + (sinPlanes() ? vArmarSemana() : vPlanInicio());
   if (pTab === 'semana') return vSemana();
   if (pTab === 'ciclos') { const c = ciSel && ciclos?.ciclos?.find(x => x.id === ciSel); if (c) return vCicloDet(c); }
+  if (pTab === 'biblio' && bibDet && biblio) { if (itemBib(bibDet)) return vBibDet(); bibDet = null; }
   const [tit, def, ver] = PARTES[pTab];
-  return `<button class="link" data-a="pTab" data-v="inicio" style="padding-left:0;margin-top:-10px">${ico('volver', 18)}Volver</button><h2 style="font-size:26px;margin:0">${tit}</h2><p class="small mut" style="margin:4px 0 14px">${def}</p>` + aviso + ver();
+  return `<button class="link" data-a="pTab" data-v="inicio" style="padding-left:0;margin-top:-10px">${ico('volver', 18, 'atras')}Volver</button><h2 style="font-size:26px;margin:0">${tit}</h2><p class="small mut" style="margin:4px 0 14px">${def}</p>` + aviso + ver();
 }
 // Entrada de Rutinas y plan: qué es cada parte y cómo se arma una con otra. Cada tarjeta abre su detalle en el mismo lugar.
 const PARTES = {
@@ -2319,7 +2343,7 @@ function vSemana(){
   if (!planesOk) return '<p class="mut">Cargando…</p>';
   const p = planVisto(), ps = planes?.planes || [], aviso = msg ? `<div class="card note">${esc(msg)}</div>` : '';
   pSel = p?.id || null;
-  const cab = (a, v, t) => `<button class="link" data-a="${a}" data-v="${v}" style="padding-left:0;margin-top:-10px">${ico('volver', 18)}Volver</button>${t}`;
+  const cab = (a, v, t) => `<button class="link" data-a="${a}" data-v="${v}" style="padding-left:0;margin-top:-10px">${ico('volver', 18, 'atras')}Volver</button>${t}`;
   if (!p) return cab('pTab', 'inicio', '<h2 style="font-size:26px;margin:0 0 12px">Plan semanal</h2>') + aviso + '<p class="mut">Todavía no tienes planes.</p><button class="btn big" data-a="pNuevo">+ Nuevo plan</button>';
   const sc = semanaCiclo(), usoId = planHoy()?.id, enUso = usoId === p.id, act = planes.activo === p.id;
   if (pDet === 'vol') { setTimeout(pintarVolPlan, 0);
@@ -2353,7 +2377,7 @@ function resumenVol(p){
   return t.length ? t.join('; ') + (lo.length + hi.length < gs.length ? '; el resto, bien' : '') : 'Todos los músculos están en tu rango';
 }
 // cabecera de un detalle: Volver, título y menú ⋯
-const cabDet = (a, tit, menu) => `<button class="link" data-a="${a}" style="padding-left:0;margin-top:-10px">${ico('volver', 18)}Volver</button><div class="sesC"><h2 style="font-size:25px;min-width:0;overflow-wrap:anywhere">${esc(tit)}</h2>${menu == null ? '' : `<button class="link masO" data-a="pMenu" aria-expanded="${menu}" aria-label="Opciones">⋯</button>`}</div>`;
+const cabDet = (a, tit, menu) => `<button class="link" data-a="${a}" style="padding-left:0;margin-top:-10px">${ico('volver', 18, 'atras')}Volver</button><div class="sesC"><h2 style="font-size:25px;min-width:0;overflow-wrap:anywhere">${esc(tit)}</h2>${menu == null ? '' : `<button class="link masO" data-a="pMenu" aria-expanded="${menu}" aria-label="Opciones">⋯</button>`}</div>`;
 // lista corta: cada rutina abre su detalle; primero las del plan en uso
 function vListaRut(){
   const hp = planHoy(), dias = r => hp ? ordenDias(hp).filter(k => hp.dias[k] === r.nombre).map(k => DIAS[k].slice(0, 3)) : [];
@@ -2433,7 +2457,7 @@ function accionPlan(a, d, i){
   switch (a) {
     case 'irPlan': msg = ''; soltarRut(); view = 'plan'; pTab = edR ? 'rutinas' : 'inicio'; render(); scrollTo(0, 0); return true;
     case 'irEntrenar': msg = ''; entDet = null; view = 'entrenar'; render(); scrollTo(0, 0); return true;
-    case 'pTab': msg = ''; soltarRut(); volC = null; ciSel = null; pDet = null; pMenu = false; pAvisado = null; if (d.v === 'semana' && pTab === 'inicio') pSel = planHoy()?.id || planes?.activo || pSel; pTab = d.v; render(); scrollTo(0, 0); return true;
+    case 'pTab': msg = ''; bibDet = null; soltarRut(); volC = null; ciSel = null; pDet = null; pMenu = false; pAvisado = null; if (d.v === 'semana' && pTab === 'inicio') pSel = planHoy()?.id || planes?.activo || pSel; pTab = d.v; render(); scrollTo(0, 0); return true;
     case 'pPropio': (async () => { const n = rutinas().length; await armarPropio(); msg = n ? 'Repartí tus rutinas en la semana. Cambia los días que quieras.' : 'Creé tu plan vacío. Primero crea tus rutinas; después las repartes en los días.'; pTab = n ? 'semana' : 'rutinas'; render(); scrollTo(0, 0); })(); return true;
     case 'pElegir': msg = ''; pDet = null; pMenu = false; pSel = d.v; LS.set('gymreg.pSel', pSel); render(); scrollTo(0, 0); return true;
     case 'pDet': msg = ''; pMenu = false; pDet = d.v || null; render(); scrollTo(0, 0); return true;
@@ -2757,6 +2781,9 @@ const FORMAS = {
 };
 const ZONAS = ['Bíceps','Tríceps','Antebrazos','Hombros','Pecho','Dorsales','Trapecios','Zona lumbar','Cuello','Abdominales','Oblicuos','Glúteos','Cuádriceps','Isquiotibiales','Aductores','Pantorrillas','Rodilla','Codo','Muñeca','Tobillo','Pies'];
 const ARTIC = ['Rodilla','Codo','Muñeca','Tobillo'];   // la lista de zonas del Excel es de músculos: las articulaciones se suman aquí
+// 25 zonas de corrido cuestan de leer: van por parte del cuerpo
+const PARTES_Z = [['Articulaciones', /rodilla|codo|muñeca|tobillo|cadera/i], ['Brazos y hombros', /b[ií]ceps|tr[ií]ceps|antebraz|hombro|deltoid|manos?\b/i], ['Torso', /pecho|dorsal|trapecio|lumbar|cuello|abdom|oblic|espalda|core|romboid/i], ['Piernas', /gl[uú]teo|cu[aá]dric|isquio|aductor|abductor|pantorr|tibial|pies?\b|s[oó]leo|femoral/i]];
+const zonasPorParte = ops => { const g = new Map([...PARTES_Z.slice(1), PARTES_Z[0]].map(x => [x[0], []]).concat([['Otras', []]])); for (const o of ops) g.get((/b[ií]ceps femoral/i.test(o) ? ['Piernas'] : PARTES_Z.find(x => x[1].test(o)) || ['Otras'])[0]).push(o); return [...g].filter(x => x[1].length); };
 const opciones = c => c[3] || (c[0] === 'Zona' ? [...new Set([...(conf?.zonas || ZONAS), ...ARTIC])] : []);
 // una enfermedad se guarda en la misma columna Zona, como «Enfermedad: Gripe»: así pasa igual al Excel y al servidor
 const ENF = 'Enfermedad: ';
@@ -2896,7 +2923,7 @@ function campoForma(c, ancho, previo){
   if (t === 's') h = `<label class="f">${esc(lab)}</label><div class="chips esc" role="group" aria-label="${esc(lab)}">${[1,2,3,4,5,6,7,8,9,10].map(n => chip(String(n))).join('')}</div>`;
   else if (t === 'c') {
     const ops = opciones(c), elegida = col === 'Zona' && v !== '' && !dAb.has('zona');   // con la zona elegida, la lista larga se guarda
-    h = `<label class="f">${esc(lab)}</label><div class="chips" role="group" aria-label="${esc(lab)}">${elegida ? `<button type="button" class="chip" data-a="dAbre" data-v="zona" aria-pressed="true">${esc(v)}</button><button type="button" class="link" data-a="dAbre" data-v="zona">Cambiar</button>` : ops.map(chip).join('')}</div>`;
+    h = `<label class="f">${esc(lab)}</label><div class="chips" role="group" aria-label="${esc(lab)}">${elegida ? `<button type="button" class="chip" data-a="dAbre" data-v="zona" aria-pressed="true">${esc(v)}</button><button type="button" class="link" data-a="dAbre" data-v="zona">Cambiar</button>` : col === 'Zona' && !c[3] ? zonasPorParte(ops).map(([t, xs]) => `<div class="small mut" style="width:100%;margin-top:4px">${t}</div>${xs.map(chip).join('')}`).join('') : ops.map(chip).join('')}</div>`;
     if (OTRO[col] && !elegida) h += `<input class="t" id="${id}" data-k="${esc(col)}" style="margin-top:6px" aria-label="${OTRO[col]}" placeholder="${OTRO[col]}" ${col === 'Cantidad (ml)' ? 'inputmode="numeric"' : ''} value="${esc(ops.includes(String(v)) ? '' : v)}">`;
   } else if (t === 'x') h = `<label class="f" for="${id}">${esc(lab)}</label><textarea class="t" id="${id}" data-k="${esc(col)}">${esc(v)}</textarea>`;
   else h = `<label class="f" for="${id}">${esc(lab)}</label><input class="t" type="${t === 'd' ? 'date' : t === 'h' ? 'time' : 'text'}" id="${id}" data-k="${esc(col)}" ${t === 'n' ? 'inputmode="decimal"' : col === 'Ejercicio relacionado' ? 'list="lstEj2"' : ''} ${previo != null ? `placeholder="${esc(coma(previo))}"` : ''} value="${esc(v)}">`;
@@ -3770,9 +3797,9 @@ let borrarSel = null, borrando = false, borrarNube = false;   // borrarNube: bor
 function opcionesBorrar(){
   const nd = f => [...diario.values()].filter(r => f === 'cardio' ? (r.forma === 'cardio' || r.forma === 'pasos') : r.forma === f).length;
   return [
-    ['ses', 'Sesiones de entreno', true, sesiones.size + (sesiones.size === 1 ? ' guardada' : ' guardadas')],
-    ['bas', 'Pesajes de la báscula', true, pesajes.size + (pesajes.size === 1 ? ' guardado' : ' guardados')],
-    ...FORMAS_DIARIO.map(([f, t]) => ['d:' + f, t, true, nd(f) + (nd(f) === 1 ? ' guardado' : ' guardados')]),
+    ['ses', 'Sesiones de entreno', false, sesiones.size + (sesiones.size === 1 ? ' guardada' : ' guardadas')],
+    ['bas', 'Pesajes de la báscula', false, pesajes.size + (pesajes.size === 1 ? ' guardado' : ' guardados')],
+    ...FORMAS_DIARIO.map(([f, t]) => ['d:' + f, t, false, nd(f) + (nd(f) === 1 ? ' guardado' : ' guardados')]),
     ['dash', 'Historial que vino del Excel', false, dashMeta ? (dashMeta.generado ? 'hasta el ' + dashMeta.generado + ', y' : 'cargado, con') + ' las últimas marcas que sugiere Entrenar' : 'no cargado'],
     ['rut', 'Rutinas, planes y ciclos', false, rutinas().length + ' rutinas, ' + (planes?.planes?.length || 0) + ' planes, ' + (ciclos?.ciclos?.length || 0) + ' ciclos'],
     ['aj', 'Metas y ajustes', false, dashMeta ? (ajustes ? 'vuelven a los del Excel' : 'usas los del Excel') : ajustes ? 'tendrás que ponerlos de nuevo' : 'sin completar'],
@@ -3784,7 +3811,7 @@ function vBorrar(){
   if (!borrarSel) borrarSel = Object.fromEntries(ops.map(o => [o[0], o[2]]));
   const nube = LOCAL.nube.activa();
   let h = cabDet('irDatos', 'Borrar datos');
-  h += `<p class="small mut" style="margin:6px 0 10px">Marca lo que quieres borrar de este celular. Viene marcado solo lo que anotaste; tus rutinas y metas se quedan.${usaExcel() ? ' Lo que ya está en el Excel no se borra allá.' : ''}</p>`;
+  h += `<p class="small mut" style="margin:6px 0 10px">Marca lo que quieres borrar de este celular. Lo que no marques se queda.${usaExcel() ? ' Lo que ya está en el Excel no se borra allá.' : ''}</p>`;
   if (msg) h += `<div class="card note">${esc(msg)}</div>`;
   h += `<div class="card note" style="margin-top:0">Antes de borrar, guarda un respaldo por si acaso.<div class="row" style="margin-top:6px"><button class="btn alt" data-a="respaldarDesc">Descargar respaldo</button></div></div>`;
   h += `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:18px">Tus registros</h3><span><button class="link" data-a="bTodos" data-v="1">Todos</button><button class="link" data-a="bTodos" data-v="0">Ninguno</button></span></div>`;
@@ -3795,7 +3822,7 @@ function vBorrar(){
   h += `</div>`;
   if (nube) h += `<div class="card"><h3 style="font-size:18px">¿Y en tu servidor?</h3><label class="bor"><input type="radio" name="bNube" value="0" ${borrarNube ? '' : 'checked'}><span><b>Borrar solo en este celular</b><span class="small mut">Se desconecta de tu servidor y allá queda todo. Para volver a conectarlo necesitas la dirección y la clave.</span></span></label><label class="bor"><input type="radio" name="bNube" value="1" ${borrarNube ? 'checked' : ''}><span><b>Borrar también en mi servidor</b><span class="small mut">Lo pierdes en los dos lados, y en otros aparatos conectados.</span></span></label></div>`;
   const n = ops.filter(o => borrarSel[o[0]]).length;
-  h += `<button class="btn big" data-a="bBorrar" ${n && !borrando ? '' : 'disabled'}>${borrando ? 'Borrando…' : 'Borrar ' + n + ' grupo' + (n === 1 ? '' : 's')}</button>`;
+  h += `<button class="btn alt big peli" data-a="bBorrar" ${n && !borrando ? '' : 'disabled'}>${borrando ? 'Borrando…' : !n ? 'Marca qué borrar' : 'Borrar ' + n + ' grupo' + (n === 1 ? '' : 's')}</button>`;
   return h;
 }
 async function borrarDatos(sel){
@@ -3839,108 +3866,11 @@ function accionBorrar(a, d){
 }
 document.addEventListener('change', ev => { if (view === 'borrar' && ev.target.dataset.bor) { borrarSel[ev.target.dataset.bor] = ev.target.checked; render(); } else if (view === 'borrar' && ev.target.name === 'bNube') { borrarNube = ev.target.value === '1'; render(); } });
 
-// ---------- editor del mapa muscular: retocas cada contorno arrastrando sus puntos
-let mapaApp = null, edM = null;   // mapaApp: {musc:[[grupo, nombre, d]]} guardado; edM: estado del editor
-const aPts = d => { const n = String(d).match(/-?\d+(?:\.\d+)?/g) || []; const p = []; for (let i = 0; i + 1 < n.length; i += 2) p.push([+n[i], +n[i + 1]]); return p; };
-const aD = p => 'M' + p.map(([x, y]) => Math.round(x * 10) / 10 + ',' + Math.round(y * 10) / 10).join('L') + 'Z';
-const COLGRUPO = {'Pecho':'#ff3b30','Hombros':'#34c759','Bíceps':'#2f6fde','Tríceps':'#ffcc00','Antebrazos':'#ff2dc8','Abdominales':'#00c7d9','Oblicuos':'#ff8a00','Trapecios':'#8a3ffc','Dorsales':'#3d9bff','Zona lumbar':'#9be22d','Glúteos':'#ff2d7a','Cuádriceps':'#00d68a','Isquiotibiales':'#a0522d','Aductores':'#e5e5e5','Pantorrillas':'#9a9a9a'};
-function abrirEditorMapa(){
-  if (!MAPA?.musc) { cargarMapa().then(() => { if (view === 'mapaEd') { abrirEditorMapa(); render(); } }); return; }
-  edM = {piezas: MAPA.musc.map(([g, n, d]) => ({g, n, p: aPts(d)})), sel: null, pt: null, zoom: 2, hist: [], cambios: false};
-}
-function vMapaEd(){
-  if (!edM) { abrirEditorMapa(); if (!edM) return '<p class="mut">Cargando el mapa…</p>'; }
-  const grupos = [...new Set(edM.piezas.map(x => x.g))];
-  const s = edM.sel != null ? edM.piezas[edM.sel] : null;
-  let h = `<button class="link" data-a="mEdSalir" style="padding-left:0">${ico('volver', 18)}Datos</button><h2 style="font-size:25px;margin:2px 0 4px">Mapa muscular</h2>`;
-  h += `<p class="small mut" style="margin:0 0 8px">Toca un músculo para elegirlo y arrastra sus puntos con el dedo. Los puntos chicos de los bordes agregan un punto nuevo al arrastrarlos. Usa la lupa para acercarte.</p>`;
-  if (msg) h += `<div class="card note">${esc(msg)}</div>`;
-  h += `<div class="chips" style="margin-bottom:8px">${grupos.map(g => `<button class="chip small" data-a="mEdGrupo" data-v="${esc(g)}" aria-pressed="${s?.g === g}"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${COLGRUPO[g] || '#ccc'};margin-right:6px"></i>${esc(g)}</button>`).join('')}</div>`;
-  if (s) { const otras = edM.piezas.map((x, i) => [x, i]).filter(([x]) => x.g === s.g); h += `<div class="chips" style="margin-bottom:8px">${otras.map(([x, i]) => `<button class="chip small" data-a="mEdPieza" data-i="${i}" aria-pressed="${i === edM.sel}">${esc(x.n)}</button>`).join('')}</div>`; }
-  h += `<div class="row" style="margin-bottom:8px"><button class="btn alt" data-a="mEdZoom" data-d="-1" aria-label="Alejar" style="min-width:48px">−</button><span class="small">Lupa ×${edM.zoom}</span><button class="btn alt" data-a="mEdZoom" data-d="1" aria-label="Acercar" style="min-width:48px">+</button><button class="btn alt" data-a="mEdDeshacer" ${edM.hist.length ? '' : 'disabled'}>Deshacer</button>${edM.pt != null ? '<button class="btn alt" data-a="mEdBorrarPt">Borrar punto</button>' : ''}</div>`;
-  h += `<div id="mEdBox" style="overflow:auto;max-height:70vh;border-radius:20px;background:var(--plate);border:1px solid var(--line);-webkit-overflow-scrolling:touch"><div id="mEdIn" style="width:${edM.zoom * 100}%"></div></div>`;
-  h += `<div style="height:12px"></div><button class="btn big" data-a="mEdGuardar" ${edM.cambios ? '' : 'disabled'}>Guardar el mapa</button>`;
-  h += `<div class="row"><button class="link" data-a="mEdOriginal">Volver al mapa original</button></div>`;
-  return h;
-}
-function pintarMapaEd(centrar){
-  const box = $('#mEdIn'); if (!box || !edM) return;
-  const z = edM.zoom, r = 7 / z + 1.5, sw = 2.5 / z + .5;
-  let svg = `<svg id="mEdSvg" viewBox="0 0 1152 864" style="display:block;width:100%;height:auto;touch-action:${edM.sel != null ? 'none' : 'auto'}"><image href="${MAPA.lam}" width="1152" height="864" style="filter:grayscale(.6) brightness(.7)"/>`;
-  edM.piezas.forEach((x, i) => { const on = i === edM.sel; svg += `<path d="${aD(x.p)}" data-pz="${i}" fill="${COLGRUPO[x.g] || '#ccc'}" fill-opacity="${on ? .55 : edM.sel != null && edM.piezas[edM.sel].g === x.g ? .4 : .28}" stroke="${on ? '#fff' : 'rgba(255,255,255,.5)'}" stroke-width="${on ? sw * 1.5 : sw * .6}"/>`; });
-  const s = edM.sel != null ? edM.piezas[edM.sel] : null;
-  if (s) {
-    s.p.forEach(([x1, y1], k) => { const [x2, y2] = s.p[(k + 1) % s.p.length]; svg += `<circle cx="${(x1 + x2) / 2}" cy="${(y1 + y2) / 2}" r="${r * .55}" data-mid="${k}" fill="rgba(255,255,255,.25)" stroke="#fff" stroke-width="${sw * .6}" style="touch-action:none"/>`; });
-    s.p.forEach(([x, y], k) => { svg += `<circle cx="${x}" cy="${y}" r="${r}" data-pt="${k}" fill="${k === edM.pt ? '#ff3b30' : '#fff'}" stroke="#0f172a" stroke-width="${sw}" style="touch-action:none"/>`; });
-  }
-  box.innerHTML = svg + '</svg>';
-  if (centrar && s) { const xs = s.p.map(p => p[0]), ys = s.p.map(p => p[1]), b = $('#mEdBox'), k = b.scrollWidth / 1152; b.scrollLeft = ((Math.min(...xs) + Math.max(...xs)) / 2) * k - b.clientWidth / 2; b.scrollTop = ((Math.min(...ys) + Math.max(...ys)) / 2) * k - b.clientHeight / 2; }
-}
-let arrastre = null;
-function aSvg(ev){ const svg = $('#mEdSvg'), pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const q = pt.matrixTransform(svg.getScreenCTM().inverse()); return [Math.max(0, Math.min(1152, q.x)), Math.max(0, Math.min(864, q.y))]; }
-document.addEventListener('pointerdown', ev => {
-  if (view !== 'mapaEd' || !edM) return;
-  const t = ev.target;
-  if (!t.closest?.('#mEdSvg')) return;
-  // el punto más cercano al dedo (hasta ~24 px), así no hay que atinarle a un círculo chico
-  let hit = null;
-  if (edM.sel != null) {
-    const s = edM.piezas[edM.sel], q = aSvg(ev), px = $('#mEdSvg').getBoundingClientRect().width / 1152, lim = 24 / px;
-    let best = lim;
-    s.p.forEach(([x, y], k) => { const dd = Math.hypot(x - q[0], y - q[1]); if (dd < best) { best = dd; hit = {pt: k}; } });
-    { s.p.forEach(([x1, y1], k) => { const [x2, y2] = s.p[(k + 1) % s.p.length], dd = Math.hypot((x1 + x2) / 2 - q[0], (y1 + y2) / 2 - q[1]); if (dd < best) { best = dd; hit = {mid: k}; } }); }
-  }
-  if (hit) {
-    ev.preventDefault();
-    const s = edM.piezas[edM.sel];
-    edM.hist.push({i: edM.sel, p: s.p.map(q => [...q])}); if (edM.hist.length > 60) edM.hist.shift();
-    let k = hit.pt ?? -1;
-    if (hit.mid != null) { k = hit.mid + 1; s.p.splice(k, 0, aSvg(ev)); }
-    edM.pt = k; edM.cambios = true; arrastre = {k, id: ev.pointerId};
-    pintarMapaEd();
-    return;
-  }
-  const bx = $('#mEdBox');
-  // sin punto cerca: el dedo mueve la lámina (con un músculo elegido el navegador no desplaza solo) o elige otro músculo con un toque
-  arrastre = {tap: t.dataset?.pz != null ? +t.dataset.pz : -1, x: ev.clientX, y: ev.clientY, sl: bx.scrollLeft, st: bx.scrollTop, pan: edM.sel != null};
-}, {passive: false});
-document.addEventListener('pointermove', ev => {
-  if (!arrastre || view !== 'mapaEd') return;
-  if (arrastre.tap != null) { if (arrastre.pan) { const bx = $('#mEdBox'); bx.scrollLeft = arrastre.sl - (ev.clientX - arrastre.x); bx.scrollTop = arrastre.st - (ev.clientY - arrastre.y); } return; }
-  ev.preventDefault();
-  const s = edM.piezas[edM.sel]; s.p[arrastre.k] = aSvg(ev);
-  const path = document.querySelector(`#mEdSvg path[data-pz="${edM.sel}"]`); if (path) path.setAttribute('d', aD(s.p));
-  const c = document.querySelector(`#mEdSvg circle[data-pt="${arrastre.k}"]`); if (c) { c.setAttribute('cx', s.p[arrastre.k][0]); c.setAttribute('cy', s.p[arrastre.k][1]); }
-}, {passive: false});
-document.addEventListener('pointercancel', () => { if (arrastre?.tap != null) arrastre = null; });
-document.addEventListener('pointerup', ev => {
-  if (!arrastre || view !== 'mapaEd') return;
-  const a = arrastre; arrastre = null;
-  if (a.tap != null) { if (a.tap >= 0 && Math.hypot(ev.clientX - a.x, ev.clientY - a.y) < 8) { const b = $('#mEdBox'), sl = b.scrollLeft, st = b.scrollTop; edM.sel = a.tap; edM.pt = null; render(); const n = $('#mEdBox'); if (n) { n.scrollLeft = sl; n.scrollTop = st; } } return; }
-  render();
-});
-async function accionMapaEd(a, d, i){
-  switch (a) {
-    case 'irMapaEd': msg = ''; edM = null; view = 'mapaEd'; render(); scrollTo(0, 0); return true;
-    case 'mEdSalir': datDet = null; if (edM?.cambios) { preguntar('¿Salir sin guardar los cambios del mapa?', 'Salir', () => { edM = null; view = 'rutinas'; render(); }); } else { edM = null; view = 'rutinas'; render(); } return true;
-    case 'mEdGrupo': { const k = edM.piezas.findIndex(x => x.g === d.v); edM.sel = k; edM.pt = null; render(); pintarMapaEd(true); return true; }
-    case 'mEdPieza': edM.sel = i; edM.pt = null; render(); pintarMapaEd(true); return true;
-    case 'mEdZoom': { const b = $('#mEdBox'), cx = b ? (b.scrollLeft + b.clientWidth / 2) / b.scrollWidth : .5, cy = b ? (b.scrollTop + b.clientHeight / 2) / b.scrollHeight : .5; edM.zoom = Math.max(1, Math.min(6, edM.zoom + +d.d)); render(); const n = $('#mEdBox'); if (n) { n.scrollLeft = cx * n.scrollWidth - n.clientWidth / 2; n.scrollTop = cy * n.scrollHeight - n.clientHeight / 2; } return true; }
-    case 'mEdDeshacer': { const u = edM.hist.pop(); if (u) { edM.piezas[u.i].p = u.p; edM.sel = u.i; edM.pt = null; } render(); return true; }
-    case 'mEdBorrarPt': { const s = edM.piezas[edM.sel]; if (s.p.length > 3) { edM.hist.push({i: edM.sel, p: s.p.map(q => [...q])}); s.p.splice(edM.pt, 1); edM.cambios = true; } edM.pt = null; render(); return true; }
-    case 'mEdGuardar': {
-      const musc = edM.piezas.map(x => [x.g, x.n, aD(x.p)]);
-      try { await db.doc('conf/mapa').set({v: 1, musc, actualizado: Date.now()}); mapaApp = {musc}; if (MAPA) MAPA.musc = musc; datosVer++; edM.cambios = false; msg = 'Mapa guardado. Ya se usa en Progreso y en el plan semanal.'; }
-      catch (e) { msg = 'No se pudo guardar: ' + (e?.message || e); }
-      render(); scrollTo(0, 0); return true;
-    }
-    case 'mEdOriginal': preguntar('¿Volver al mapa original? Se pierden tus retoques.', 'Volver', async () => { await db.doc('conf/mapa').delete(); mapaApp = null; if (MAPA) MAPA.musc = MAPA.base; datosVer++; edM = null; msg = 'Volviste al mapa original.'; render(); }); return true;
-  }
-  return false;
-}
+// el mapa muscular con los retoques que se guardaron, si hay
+let mapaApp = null;   // {musc: [[grupo, nombre, d]]}
 
 // ---------- usuario nuevo, Excel opcional y comentarios
-const VERSION = '2026.12.23';
+const VERSION = '2026.12.24';
 const COMENTARIOS = {whatsapp: '', correo: ''};   // número (solo dígitos, con código de país) o correo de destino; vacío = la persona elige a quién
 const usaExcel = () => LS.get('gymreg.excel') ?? true;
 let bienv = {cargando: false, error: ''};
@@ -3969,7 +3899,7 @@ async function empezarNuevo(){
 }
 function pantallaActual(){
   const n = {entrenar: draft ? 'Entrenar (sesión abierta)' : 'Entrenar', bandeja: 'Datos · Excel', progreso: 'Progreso · ' + (SECCIONES.find(s => s[0] === seccion)?.[1] || ''), diario: 'Registros' + (forma ? ' · ' + (FORMAS[forma]?.nom || forma) : ''),
-    importar: 'Recibir algo compartido', bascula: 'Registros · Báscula', rutinas: 'Datos' + (datDet ? ' · ' + {respaldo: 'Respaldo', traer: 'Traer un respaldo', tema: 'Apariencia', aviso: 'Aviso de descanso'}[datDet] : ''), plan: 'Rutinas y plan' + (edR ? ' · editando rutina' : ''), ajustes: 'Datos · ' + AJ_SEC[ajSec], borrar: 'Borrar datos', mapaEd: 'Mapa muscular', entrenador: 'Entrenador', bienvenida: 'Bienvenida'};
+    importar: 'Recibir algo compartido', bascula: 'Registros · Báscula', rutinas: 'Datos' + (datDet ? ' · ' + {respaldo: 'Respaldo', traer: 'Traer un respaldo', tema: 'Apariencia', aviso: 'Aviso de descanso'}[datDet] : ''), plan: 'Rutinas y plan' + (edR ? ' · editando rutina' : ''), ajustes: 'Datos · ' + AJ_SEC[ajSec], borrar: 'Borrar datos', entrenador: 'Entrenador', bienvenida: 'Bienvenida'};
   return n[view] || view;
 }
 function abrirComentario(){
@@ -3984,26 +3914,30 @@ function abrirComentario(){
 }
 
 // ---------- báscula: foto de Salud de Huawei -> Claude lee -> confirmas -> bandeja
-let basAb = false, smp = null, imgLim = null, bas = null, basMsg = '', basOcupado = false;
+let basAb = false, basMas = null, smp = null, imgLim = null, bas = null, basMsg = '', basOcupado = false;
 const CAMPOS_B = [['peso','Peso (kg)'],['grasa','Grasa (%)'],['agua','Agua (%)'],['musculo','Músculo (kg)'],['mme','Masa musculoesquelética (kg)'],['hueso','Hueso (kg)'],['proteina','Proteína (%)'],['visceral','Grasa visceral'],['basal','Basal (kcal)'],['pulso','Pulso']];
 function vBascula(){
-  if (!bas) basAb = false;
+  if (!bas) { basAb = false; basMas = null; }
   if (!bas && smp === null && db) bas = {fecha: hoy(), hora: hora(), nota: ''};   // sin Claude: directo a anotar a mano
   let h = `${cabDet('irDiario', bas?.id ? 'Cambiar pesaje' : 'Pesaje de la báscula')}`;
   if (basMsg) { h += `<div class="card note">${esc(basMsg)}</div>`; }
   if (!bas) {
-    h += `<p class="mut small">En Salud de Huawei abre tu última medición y saca captura de la pantalla (si los datos ocupan dos pantallas, saca dos). Súbelas aquí: Claude lee los valores y tú los revisas antes de guardar.</p>`;
+    h += `<p class="mut small">En la app de tu báscula abre tu última medición y saca captura de la pantalla (si los datos ocupan dos pantallas, saca dos). Súbelas aquí: Claude lee los valores y tú los revisas antes de guardar.</p>`;
     if (!smp || !imgLim) return h + `<p class="mut">${smp === null && db ? 'En esta versión los valores se escriben a mano (leer la captura necesita Claude).' : 'Preparando…'}</p><button class="btn alt" data-a="nuevoManual">Escribir a mano</button>`;
     h += `<div class="card"><label class="f" for="fFoto" style="margin-top:0">Capturas (hasta ${imgLim.maxCount})</label><input class="t" type="file" id="fFoto" multiple accept="${esc(imgLim.mediaTypes.join(','))}"><div style="height:10px"></div><button class="btn big" data-a="leerFoto" ${basOcupado ? 'disabled' : ''}>${basOcupado ? 'Leyendo la foto…' : 'Leer valores'}</button></div><button class="link" data-a="nuevoManual">Escribir a mano</button>`;
     return h;
   }
   const up = listaPesajes()[0];
   if (bas.id) { if (bas.descargada && usaExcel()) h += `<p class="mut small">Este pesaje ya pasó al Excel. Si lo cambias aquí, corrígelo también allá.</p>`; }
-  else h += `<p class="mut small">${smp === null ? 'Copia los números de Huawei Salud, en el mismo orden. En gris ves tu pesaje anterior. Con el peso basta.' : 'Revisa que cada número calce con la pantalla de Huawei. Deja vacío lo que no aparezca.'}</p>`;
+  else h += `<p class="mut small">${smp === null ? 'Con el peso basta. En gris ves tu pesaje anterior.' : 'Revisa que cada número calce con la pantalla de tu báscula. Deja vacío lo que no aparezca.'}</p>`;
   h += `<p class="mut small" style="margin:0">${bas.fecha ? diaReg(bas.fecha) : ''}${bas.hora ? ', ' + esc(bas.hora) : ''}<button class="link" data-a="bCuando" aria-expanded="${basAb}">${basAb ? 'Cerrar' : 'Cambiar'}</button></p>`;
   if (basAb) h += `<div class="row"><div style="flex:1"><label class="f" for="bFecha">Fecha</label><input class="t" type="date" id="bFecha" value="${esc(bas.fecha)}"></div><div style="flex:1"><label class="f" for="bHora">Hora</label><input class="t" type="time" id="bHora" value="${esc(bas.hora)}"></div></div>`;
-  h += `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px">${CAMPOS_B.map(([k, t]) => `<div><label class="f" for="b_${k}">${esc(t)}</label><input class="t" id="b_${k}" inputmode="decimal" value="${esc(fmt(bas[k]))}" placeholder="${esc(up && up[k] != null ? fmt(up[k]) : '')}"></div>`).join('')}</div>`;
-  h += `<label class="f" for="bNota">Nota</label><input class="t" id="bNota" value="${esc(bas.nota || '')}">`;
+  const cB = ([k, t]) => `<div><label class="f" for="b_${k}">${esc(t)}</label><input class="t" id="b_${k}" inputmode="decimal" value="${esc(coma(bas[k]))}" placeholder="${esc(up && up[k] != null ? coma(up[k]) : '')}"></div>`;
+  h += cB(CAMPOS_B[0]);
+  // lo que trae una báscula inteligente va guardado; si la persona lo usa, queda abierto para la próxima
+  const mas = basMas ?? (LS.get('gymreg.basMas') || (!!bas.id || smp !== null) && CAMPOS_B.slice(1).some(([k]) => bas[k] != null));
+  h += `<button class="link" data-a="bMas" aria-expanded="${!!mas}" style="padding-left:0">${mas ? 'Menos datos ▴' : 'Más datos: grasa, músculo, agua… ▾'}</button>`;
+  if (mas) h += `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px">${CAMPOS_B.slice(1).map(cB).join('')}</div><label class="f" for="bNota">Nota</label><input class="t" id="bNota" value="${esc(bas.nota || '')}">`;
   h += `<div style="height:14px"></div><button class="btn big" data-a="guardarP">${bas.id ? 'Guardar cambios' : 'Guardar'}</button><button class="link" data-a="nuevoP">Cancelar</button>${bas.id ? `<button class="link" data-a="borrarP" data-id="${esc(bas.id)}">Borrar este pesaje</button>` : ''}${bas.id ? '' : '<div style="height:16px"></div><div id="indic"></div>'}`;
   return h;
 }
@@ -4011,7 +3945,7 @@ function leerFormP(){
   if (!bas) return;
   bas.fecha = $('#bFecha')?.value || bas.fecha; if ($('#bHora')) bas.hora = $('#bHora').value || '';
   for (const [k] of CAMPOS_B) { const e = $('#b_' + k); if (e) bas[k] = num(e.value.replace(',', '.')); }
-  bas.nota = $('#bNota')?.value || '';
+  if ($('#bNota')) bas.nota = $('#bNota').value || '';
 }
 async function leerFoto(){
   const fs = [...($('#fFoto')?.files || [])].slice(0, imgLim?.maxCount || 2);
@@ -4116,7 +4050,7 @@ async function datosProgreso(){
 }
 function textoOrigen(d){
   const n = d.nuevos || {};
-  const app = [n.sesiones ? n.sesiones + ' sesión' + (n.sesiones === 1 ? '' : 'es') : '', n.pesajes ? n.pesajes + ' pesaje' + (n.pesajes === 1 ? '' : 's') : '', n.registros ? n.registros + ' registro' + (n.registros === 1 ? '' : 's') : ''].filter(Boolean).join(', ');
+  const app = [n.sesiones ? n0(n.sesiones) + (n.sesiones === 1 ? ' sesión' : ' sesiones') : '', n.pesajes ? n0(n.pesajes) + ' pesaje' + (n.pesajes === 1 ? '' : 's') : '', n.registros ? n0(n.registros) + ' registro' + (n.registros === 1 ? '' : 's') : ''].filter(Boolean).join(', ');
   if (!d.base) return app ? 'Lo anotado en la app: ' + app + '.' : 'Aún no hay registros.';
   return 'Historial del Excel hasta el ' + fechaTxt(String(d.base).slice(0, 10)) + (app ? ' + ' + app + ' de la app.' : '. Aún no hay registros nuevos en la app.') + (motorCalc ? '' : ' Falta cargar motor_calculo.json en Datos → Excel para calcular volumen y 1RM.');
 }
@@ -4128,6 +4062,7 @@ function barraSecciones(){
 // lo que mueve toda la pestaña (Semana y Volumen) va fijo aquí, no dentro del iframe: ahí adentro no se puede fijar al bajar
 let dashFiltros = null, pgVolver = 0;
 function pintarFiltros(){
+  const ci = $('#pgCiclo'); if (ci) ci.hidden = seccion !== 's-sem' || !!dashFiltros?.detalle;
   const el = $('#subfil'); if (!el) return;
   const f = dashFiltros;
   el.hidden = !['s-sem', 's-vol'].includes(seccion) || !f || f.detalle;
@@ -4164,11 +4099,18 @@ addEventListener('message', ev => {
     dashFiltros = ev.data.dashFiltros; pintarFiltros();
   }
 });
+// sin nada anotado: qué va a haber aquí, con un ejemplo marcado como tal, y por dónde partir
+function vProgresoVacio(){
+  const ej = [12, 16, 15, 20, 24, 26].map((v, i) => `<i style="height:${Math.round(v / 26 * 100)}%${i === 5 ? ';background:var(--acc)' : ''}"></i>`).join('');
+  return `<div class="card hoyToca" style="margin-top:0"><h2 style="font-size:25px;margin:0 0 6px">Aquí verás tu progreso</h2><p class="small mut" style="margin:0 0 12px">Tus kilos, las series por músculo, tu peso y tu sueño, semana a semana. Aparece solo, apenas guardes tu primera sesión.</p><button class="btn big" data-a="irEntrenar">Registrar mi primera sesión</button></div>`
+    + `<div class="hSec">Ejemplo de cómo se ve</div><div class="card pgEj"><span class="small mut">Series efectivas</span><b>26</b><span class="small mut"><span style="color:var(--ok);font-weight:600">▲ +8 %</span> frente a la semana anterior</span><div class="barras" aria-hidden="true">${ej}</div></div>`
+    + (usaExcel() ? '<p class="small mut">También puedes cargar tu historial en Datos → Excel.</p>' : '');
+}
 function vProgreso(m){
   if (dashFrame && dashVer !== datosVer) dashFrame = null;
   if (dashFrame && m.contains(dashFrame)) return;
   const sc = semanaCiclo();
-  m.innerHTML = barraSecciones() + (sc ? `<button class="card" data-a="irCiclos" style="display:block;width:100%;text-align:left;border-left:8px solid ${colFase(sc.c.fase)};margin:10px 0 0;padding:10px 14px"><span class="small mut">Ciclo en curso</span><br><b>${txtSemCiclo(sc)}</b><br><span class="small" style="color:var(--red2);font-weight:600">Ver mi año y comparar ciclos →</span></button>` : '') + `<div class="subfil" id="subfil" role="group" aria-label="Filtros de la pestaña" hidden></div><div id="dashBox"></div><div id="dashTop" class="row small mut" style="justify-content:space-between;margin:12px 0 0"><span id="dashInfo">Cargando tu progreso…</span><button class="link" data-a="irExcel">Actualizar datos</button></div>`;
+  m.innerHTML = barraSecciones() + (sc ? `<button class="card" id="pgCiclo" data-a="irCiclos" hidden style="width:100%;text-align:left;border-left:8px solid ${colFase(sc.c.fase)};margin:10px 0 0;padding:10px 14px"><span class="small mut">Ciclo en curso</span><br><b>${txtSemCiclo(sc)}</b><br><span class="small" style="color:var(--red2);font-weight:600">Ver mi año y comparar ciclos →</span></button>` : '') + `<div class="subfil" id="subfil" role="group" aria-label="Filtros de la pestaña" hidden></div><div id="dashBox"></div><div id="dashTop" class="row small mut" style="justify-content:space-between;margin:12px 0 0"><span id="dashInfo">Cargando tu progreso…</span><button class="link" data-a="irExcel">Actualizar datos</button></div>`;
   pintarFiltros();
   if (dashFrame) { $('#dashBox').append(dashFrame); $('#dashInfo').textContent = dashFrame.dataset.info; return; }
   if (dashCargando) return;
@@ -4178,7 +4120,7 @@ function vProgreso(m){
     try {
       const [d, p] = await Promise.all([datosProgreso(), plantilla || fetch('dashboard.html', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error('falta la plantilla'); return r.text(); })]);
       plantilla = p;
-      if (!d) { $('#dashInfo').textContent = (usaExcel() ? 'Todavía no hay datos. Anota tu primera sesión, o carga tu historial en Datos → Excel.' : 'Todavía no hay datos. Anota tu primera sesión y aquí verás tu progreso.'); return; }
+      if (!d) { $('#dashInfo').parentElement.remove(); $('#dashBox').innerHTML = vProgresoVacio(); $('#subnav').remove(); return; }
       const f = document.createElement('iframe');
       f.title = 'Progreso';
       f.setAttribute('scrolling', 'no');
@@ -4204,11 +4146,11 @@ function leerEditor(){
 }
 function siguiente(){
   for (let i = sel ? sel[0] : 0; i < draft.ejercicios.length; i++) {
-    const j = draft.ejercicios[i].series.findIndex(x => !x.hecha);
+    const j = pendienteEj(draft.ejercicios[i]);
     if (j >= 0) return [i, j];
   }
   for (let i = 0; i < draft.ejercicios.length; i++) {
-    const j = draft.ejercicios[i].series.findIndex(x => !x.hecha);
+    const j = pendienteEj(draft.ejercicios[i]);
     if (j >= 0) return [i, j];
   }
   return null;
@@ -4223,6 +4165,38 @@ function refrescarSerie(){
   if (t) t.textContent = Math.round(resumen().ton);
 }
 
+// El botón Atrás del celular hace lo mismo que el «Volver» de la pantalla. Cada vez que un toque abre algo más
+// adentro se agrega un paso al historial; en Hoy ya no queda ninguno y Atrás sale de la app, como siempre.
+{
+  const TOPE = 12;   // más pasos que niveles tiene la app: los que sobran se botan al llegar a Hoy
+  let pasos = history.state?.g || 0, volviendo = false, clave = '';
+  const dlg = () => $('#dlg').childElementCount > 0;
+  const enRaiz = () => !dlg() && (view === 'bienvenida' || (view === 'hoy' && !hoyDet));
+  const pantalla = () => [view, dlg(), view === 'progreso' && !!dashFiltros?.detalle, $('#main h2')?.textContent].join('|');
+  const revisar = () => {
+    const k = pantalla(); if (k === clave) return;
+    clave = k;
+    if (enRaiz()) { if (pasos) { history.go(-pasos); pasos = 0; } return; }
+    // sin un toque de la persona, el navegador se salta el paso: no sirve agregarlo
+    if (!volviendo && pasos < TOPE && navigator.userActivation?.isActive !== false) history.pushState({g: ++pasos}, '');
+  };
+  const cerrarDlg = () => { const no = $('#dNo') || $('#fbNo'); if (no) no.click(); else $('#dlg').innerHTML = ''; };
+  const atras = () => {
+    if (dlg()) return cerrarDlg();
+    if (view === 'progreso' && dashFiltros?.detalle) return dashFrame?.contentWindow?.postMessage({dashCerrar: true}, '*');
+    const b = $('#main .atras')?.closest('button');
+    if (b) b.click(); else if (!enRaiz()) $('#nav [data-v=hoy]').click();
+  };
+  addEventListener('popstate', ev => {
+    const g = ev.state?.g || 0, va = g < pasos; pasos = g;
+    if (!va) return;
+    volviendo = true; setTimeout(() => { volviendo = false; }, 400);
+    atras();
+  });
+  const mira = new MutationObserver(revisar);
+  mira.observe($('#main'), {childList: true}); mira.observe($('#dlg'), {childList: true});
+  addEventListener('message', () => setTimeout(revisar, 0));   // el detalle de Progreso se abre dentro de su marco
+}
 document.addEventListener('click', async ev => {
   if (ev.target.closest('#btnFb')) { abrirComentario(); return; }
   const b = ev.target.closest('[data-a],[data-v]');
@@ -4240,7 +4214,6 @@ document.addEventListener('click', async ev => {
   if (accionPlan(a, d, i)) return;
   if (await accionAjustes(a, d)) return;
   if (accionBorrar(a, d)) return;
-  if (await accionMapaEd(a, d, i)) return;
   switch (a) {
     case 'entDet': entY = scrollY; entDet = d.v; if (d.v === 'ciclo') mesVer = 0; render(); scrollTo(0, 0); break;
     case 'entVolver': entDet = null; render(); scrollTo(0, entY); break;
@@ -4259,7 +4232,7 @@ document.addEventListener('click', async ev => {
     case 'paso': {
       const inp = d.k === 'peso' ? $('#inPeso') : $('#inReps');
       const v = Math.max(0, (num(inp.value.replace(',', '.')) || 0) + +d.d);
-      inp.value = fmt(v); leerEditor(); guardar(); refrescarSerie(); break;
+      inp.value = coma(v); leerEditor(); guardar(); refrescarSerie(); break;
     }
     case 'rir': leerEditor(); { const s = S(); s.rir = s.rir === +d.v ? null : +d.v; } guardar(); render(); break;
     case 'tipo': leerEditor(); S().tipo = d.v; verTipo = false; guardar(); render(); break;
@@ -4278,6 +4251,7 @@ document.addEventListener('click', async ev => {
     }
     case 'deshacer': S().hecha = false; guardar(); render(); break;
     case 'masSerie': { leerEditor(); const e = draft.ejercicios[i], u = e.series[e.series.length - 1]; e.series.push({...u, tipo:'Efectiva', rir:null, hecha:false}); sel = [i, e.series.length - 1]; exMenu = false; guardar(); render(); verEditor(); break; }
+    case 'masCal': { leerEditor(); const e = draft.ejercicios[i]; let k = e.series.findIndex(x => !esCal(x)); if (k < 0) k = e.series.length; const u = e.series[k - 1]; e.series.splice(k, 0, {tipo:'Calentamiento', peso:u?.peso ?? null, reps:u?.reps ?? null, seg:u?.seg ?? null, rir:null, hecha:false}); sel = [i, k]; exMenu = false; guardar(); render(); verEditor(); break; }
     case 'menosSerie': leerEditor(); draft.ejercicios[i].series.pop(); abrirEj(i); guardar(); render(); break;
     case 'modo': { leerEditor(); const e = draft.ejercicios[i]; e.modo = e.modo === 'seg' ? 'reps' : 'seg'; exMenu = false; guardar(); render(); break; }
     case 'quitarEj': preguntar('¿Quitar ' + draft.ejercicios[i].ej + ' de esta sesión?', 'Quitar', () => { draft.ejercicios.splice(i, 1); sel = siguiente(); exMenu = verTipo = false; guardar(); render(); }); break;
@@ -4340,6 +4314,7 @@ document.addEventListener('click', async ev => {
     case 'guardarD': guardarForma(); break;
     case 'borrarD': preguntar('¿Borrar este registro?' + (usaExcel() ? ' Si ya está en el Excel, allá no se borra.' : ''), 'Borrar', () => { quitarReg('diario', d.id); if (edD === d.id) { forma = null; edD = null; dMsg = 'Registro borrado.'; scrollTo(0,0); } render(); }); break;
     case 'guardarP': guardarPesaje(); break;
+    case 'bMas': leerFormP(); basMas = b.getAttribute('aria-expanded') !== 'true'; LS.set('gymreg.basMas', basMas); render(); break;
     case 'bCuando': leerFormP(); basAb = !basAb; render(); break;
     case 'nuevoP': { const ed = bas?.id; bas = null; if (smp === null || ed) { view = 'diario'; basMsg = ''; } render(); break; }
     case 'borrarP': preguntar('¿Borrar este pesaje?' + (usaExcel() ? ' Si ya está en el Excel, allá no se borra.' : ''), 'Borrar', () => { quitarReg('pesajes', d.id); if (view === 'bascula') { bas = null; view = 'diario'; dMsg = 'Pesaje borrado.'; scrollTo(0,0); } render(); }); break;
