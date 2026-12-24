@@ -312,7 +312,7 @@ pre{background:rgba(0,0,0,.3)}
 /* Hoy */
 .hLab{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
 .hTop{display:flex;align-items:center;gap:16px}.hTop svg{flex:none}.hTop text{font-family:inherit}
-.hVerde{color:#6fd892;font-weight:600}:root[data-modo=claro] .hVerde{color:#1f8a47}.hRojo{color:#ff6b6b;font-weight:600}
+.hVerde{color:#6fd892;font-weight:600}:root[data-modo=claro] .hVerde{color:#1f8a47}
 .hEnt h2{font-size:25px;margin:4px 0 10px}.hOk{font-size:12px;font-weight:700;color:#1a110d;background:#6fd892;border-radius:999px;padding:3px 10px;flex:none}
 .hTri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.hTri div{background:var(--field);border-radius:14px;padding:10px}.hTri b{display:block;font-size:22px;line-height:1.2}.hTri span{font-size:12px;color:var(--mut)}
 .hRec{display:flex;align-items:center;gap:10px;margin-top:10px;background:rgba(111,216,146,.14);border-radius:14px;padding:10px 12px;font-size:14px}.hRec svg{flex:none}
@@ -320,14 +320,16 @@ pre{background:rgba(0,0,0,.3)}
 .hMus{display:flex;align-items:center;gap:8px;font-size:13px;margin:2px 0}.hMus>span:first-child{width:88px;flex:none}.hMus .hBar{flex:1;margin:0}.hMus>span:last-child{width:52px;text-align:right;flex:none}
 .hSec{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:20px 2px 8px}
 .hDos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hDos .card{margin:0}
-.hMini{display:flex;flex-direction:column;gap:4px;text-align:start;color:var(--ink);font:inherit;min-height:132px}.hTit{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.hMini{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0}.hMini .hNum{font-size:22px;overflow-wrap:anywhere}
+/* toda la tarjeta abre su detalle; sus botones quedan encima */
+.hAb{display:flex;align-items:center;gap:6px;width:100%;padding:0;border:0;background:none;color:var(--mut);font:inherit;font-size:13px;text-align:start}.hAb>span:last-child{margin-left:auto}.hAb::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.hMini .btn,.hMini .chips{position:relative;z-index:1}.hMini .btn:not(.big){margin-top:auto;min-height:44px;padding:0 10px;font-size:15px}.hMini .chip{max-width:100%;overflow-wrap:anywhere}
+.hTopL{margin:0 0 10px}.hHr{width:46px;flex:none;font-variant-numeric:tabular-nums}
 .hNum{font-size:25px;font-weight:700;line-height:1.2}.hNum small{font-size:13px;color:var(--mut);font-weight:500}
-.hVacia{border-style:dashed}.hMas{margin-top:auto;color:var(--acc);font-weight:700;font-size:14px}
 .hNut{display:flex;gap:14px;align-items:center}.hNut>div:first-child{flex:1;display:flex;flex-direction:column}.hMac{flex:1.3;display:flex;flex-direction:column;gap:4px;font-size:12px}
-.hFila{display:flex;justify-content:space-between;align-items:center;gap:8px}.hFila svg{vertical-align:-4px}.hLinea{height:1px;background:var(--line);margin:12px 0}
-.hAgua{flex:1;padding:0 8px;font-size:15px}.hTom{background:rgba(111,216,146,.18);border-color:rgba(111,216,146,.5)}
+.hFila{display:flex;justify-content:space-between;align-items:center;gap:8px}.hFila svg{vertical-align:-4px}
+.hAgua{flex:1;padding:0 8px;font-size:15px}
 .hMol{display:flex;align-items:center;gap:10px;margin:10px 0 0;background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.3)}
-.hAtajos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.hAtajos .card{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;min-height:76px;color:var(--ink);font:inherit;font-size:12px;font-weight:600}
 .hIco{width:34px;height:34px;border-radius:11px;background:var(--acc-soft);color:var(--acc);display:flex;align-items:center;justify-content:center}
 .ico{flex:none;vertical-align:-.22em}
 .tIco{color:var(--acc);margin-right:8px;display:inline-flex;vertical-align:-.12em}
@@ -338,7 +340,6 @@ nav#nav button .ico.act,nav#nav button[aria-current=true] .ico.lin{display:none}
 nav#nav button[aria-current=true] .ico.act{display:block}
 #btnFb{display:inline-flex;align-items:center;justify-content:center}
 .regT{display:flex;align-items:center;gap:10px}.regT .hIco{flex:none}.regT h3{min-width:0}.regT h3{margin:0}
-.hTl{padding:4px 16px}.hTl div{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.hTl div:last-child{border:0}.hTl div>span:first-child{width:44px;flex:none;font-variant-numeric:tabular-nums}.hTl i{width:8px;height:8px;border-radius:99px;background:var(--acc);margin-top:7px;flex:none}
 .rCmp{padding:4px 16px 10px}.rCmp>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}.rCmp>div>span:last-child{flex:none;font-weight:700}.rCmp small{display:block;font-size:13px}.rCmp p{margin:10px 0 0}
 /* Entrenador */
 .enB .btn{padding:0 14px;font-size:15px}
@@ -509,7 +510,10 @@ function estado(){
 
 // ---------- vistas
 function render(){
-  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === view || (b.dataset.v === 'hoy' && view === 'entrenador') || (b.dataset.v === 'diario' && view === 'bascula') || (b.dataset.v === 'entrenar' && (view === 'plan' || view === 'resumen')) || (b.dataset.v === 'rutinas' && (view === 'bandeja' || view === 'ajustes' || view === 'borrar' || view === 'mapaEd'))));
+  // lo que se abrió desde Hoy vuelve a Hoy, no a la lista de Registros
+  if (view === 'diario' && desdeHoy && !forma && !regDet) { cerrarReg(); view = 'hoy'; }
+  const enHoy = desdeHoy && (view === 'diario' || view === 'bascula');
+  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', (b.dataset.v === view && !enHoy) || (b.dataset.v === 'hoy' && (view === 'entrenador' || enHoy)) || (b.dataset.v === 'diario' && view === 'bascula' && !enHoy) || (b.dataset.v === 'entrenar' && (view === 'plan' || view === 'resumen')) || (b.dataset.v === 'rutinas' && (view === 'bandeja' || view === 'ajustes' || view === 'borrar' || view === 'mapaEd'))));
   if (view === 'diario' && forma && $('#dForm')) leerForma();
   if (view === 'diario' && forma === 'comida') leerCom();
   document.body.classList.toggle('ancho', view === 'progreso');
@@ -612,10 +616,9 @@ function listaRutHoy(hp){
   return h + fx.lista.map(r => { const t = fx.info.get(r); return `<button class="card rut" data-a="empezar" data-v="${esc(r.nombre)}"><h2>${esc(r.nombre)}</h2>${t.tags.length ? `<div class="tagsG">${[...fx.sel, ...t.tags.filter(g => !fx.sel.includes(g))].slice(0, Math.max(4, fx.sel.length)).map(g => `<span${fx.sel.includes(g) ? ' class="on"' : ''}>${esc(g)}</span>`).join('')}</div>` : ''}${avisoEquipo(r, lugar)}${hs[r.nombre] ? `<div class="small hechaT">✓ Hecha esta semana (${hs[r.nombre].map(nomDia).join(', ')})</div>` : ''}<div class="ejsG">${r.ejercicios.length} ejercicios · ${seriesRut(r)} series<br>${r.ejercicios.map(e => esc(e.ej)).join(' · ')}</div></button>`; }).join('');
 }
 
-// ---------- Hoy: un vistazo de todo lo anotado hoy, con atajos para anotar
-const ATAJOS = [['comida','Comida','comida'],['agua','Agua','agua'],['bascula','Pesaje','pesaje'],['sueno','Sueño','sueno'],['pasos','Pasos','pasos'],['cardio','Cardio','cardio'],['supl','Suplem.','suplemento'],['foto','Foto','camara']];
+// ---------- Hoy: un vistazo del día. Cada tarjeta abre su detalle y al volver se queda en Hoy
+let hoyDet = null, hoyDe = null, hoyY = 0, hoyY0 = 0, desdeHoy = false;   // detalle abierto (entreno o linea), desde qué detalle se abrió, dónde estaba la página y si un registro se abrió desde Hoy
 const icoHoy = (d, c) => ICONOS[d] ? ico(d, 18).replace('<svg ', `<svg style="color:${c || 'currentColor'}" `) : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c || 'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-const ICO = Object.fromEntries(ATAJOS.map(a => [a[0], a[2]]));
 const tIco = n => `<span class="tIco">${ico(n, 22)}</span>`;
 { const NAV_ICO = {hoy: 'hoy', entrenar: 'entrenar', progreso: 'progreso', diario: 'registros', rutinas: 'datos'};
   document.querySelectorAll('#nav button').forEach(b => { const n = NAV_ICO[b.dataset.v]; if (n) b.innerHTML = ico(n, 22, 'lin') + ico(n + '_activo', 22, 'act') + `<span>${b.textContent}</span>`; });
@@ -656,33 +659,59 @@ function recordsHoy(ses, dia = hoy()){
   return out;
 }
 function tarjetaEntrenoHoy(D){
-  const sc = semanaCiclo(), rh = rutinaDeHoy(), et = sc ? txtSemCiclo(sc) : '';
+  const sc = semanaCiclo(), rh = rutinaDeHoy(), et = sc ? `semana ${sc.i + 1} de ${sc.n}` : '';
   const enCurso = draft && draft.fecha === hoy();
   if (!D.ses.length) {
     if (enCurso) { const r = resumen(); return `<section class="card hoyToca hEnt"><div class="hLab">Entreno de hoy${et ? ' · ' + et : ''}</div><h2>${esc(draft.rutina || 'Sesión libre')}</h2><p class="small" style="margin:0 0 10px">En curso desde las ${esc(draft.inicio)} · ${r.n} de ${r.tot} series hechas</p>${barraHoy(r.n, r.tot)}<button class="btn big" data-a="hoyIr" data-v="entrenar" style="margin-top:12px">Seguir entrenando</button></section>`; }
-    if (rh) return `<section class="card hoyToca hEnt"><div class="hLab">Hoy toca${et ? ' · ' + et : ''}</div><h2>${esc(rh)}</h2><p class="small mut" style="margin:0 0 12px">Todavía no entrenas hoy.</p><button class="btn big" data-a="hoyEmpezar" data-v="${esc(rh)}">Empezar ${esc(rh)}</button></section>`;
+    if (rh) { const aj = planHoy().ciclo?.w.aj, x = ajustarRut(rutinas().find(r => r.nombre === rh), aj); return `<section class="card hoyToca hEnt"><div class="hLab">Hoy toca${et ? ' · ' + et : ''}</div><h2 style="margin-bottom:2px">${esc(rh)}</h2><p class="small mut" style="margin:0 0 12px">${x.ejercicios.length} ejercicios · ${seriesRut(x)} series${AJ_CORTO[aj] ? ' · <b>' + AJ_CORTO[aj] + '</b>' : ''}</p><button class="btn big" data-a="hoyEmpezar" data-v="${esc(rh)}">Empezar ${esc(rh)}</button></section>`; }
     return `<section class="card hEnt"><div class="hLab">Entreno de hoy${et ? ' · ' + et : ''}</div><h2>${planHoy() ? 'Descanso' : 'Sin entreno'}</h2><p class="small mut" style="margin:0 0 10px">${planHoy() ? 'Hoy no te toca rutina. Si igual quieres, elige una en Entrenar.' : 'Elige una rutina en Entrenar cuando quieras.'}</p><button class="btn alt" data-a="hoyIr" data-v="entrenar">Ir a Entrenar</button></section>`;
   }
-  const {ser, ton, min} = totalesSes(D.ses), hoyG = {};
-  for (const s of D.ses) for (const e of s.ejercicios || []) { const n = seriesHechas(e).length; if (n) for (const [g, f] of musculosDe(e.ej)) hoyG[g] = (hoyG[g] || 0) + n * f; }
-  const rec = recordsHoy(D.ses);
-  // la semana (lunes a hoy) frente al mínimo de series de tus metas
-  const lun = diaMenos((new Date().getDay() + 6) % 7), semG = {};
-  for (const s of listaBandeja()) if (s.fecha >= lun && s.fecha <= hoy()) for (const e of s.ejercicios || []) { const n = (e.series || []).filter(x => x.hecha && x.tipo !== 'Calentamiento').length; if (n) for (const [g, f] of musculosDe(e.ej)) semG[g] = (semG[g] || 0) + n * f; }
+  const n = recordsHoy(D.ses).length;
+  return `<section class="card hoyToca hEnt"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="hLab">Entreno de hoy${et ? ' · ' + et : ''}</div><span class="hOk">Hecho</span></div><h2>${esc(nomSes(D.ses))}</h2>${triSes(D.ses)}`
+    + `<button class="link" data-a="hoyDet" data-v="entreno" style="padding-left:0;margin:6px 0 -10px">${n ? `Ver ${n} récord${n === 1 ? '' : 's'} y músculos` : 'Ver músculos trabajados'} ›</button></section>`;
+}
+const nomSes = ses => ses.map(s => s.rutina || 'Sesión libre').join(' + ');
+function triSes(ses){ const {ser, ton, min} = totalesSes(ses); return `<div class="hTri"><div><b>${ser}</b><span>series</span></div><div><b>${n0(ton)}</b><span>kg volumen</span></div><div><b>${min || '–'}</b><span>minutos</span></div></div>`; }
+// detalle del entreno de hoy: récords y la semana (lunes a hoy) frente al mínimo de series de tus metas
+function vHoyEntreno(D){
+  const hoyG = {}, semG = {}, rec = recordsHoy(D.ses), lun = diaMenos((new Date().getDay() + 6) % 7);
+  const sumar = (ses, a) => { for (const s of ses) for (const e of s.ejercicios || []) { const n = seriesHechas(e).length; if (n) for (const [g, f] of musculosDe(e.ej)) a[g] = (a[g] || 0) + n * f; } };
+  sumar(D.ses, hoyG); sumar(listaBandeja().filter(s => s.fecha >= lun && s.fecha <= hoy()), semG);
   if (!LIMS) cargarLims().then(() => { if (view === 'hoy') render(); });
-  const gs = Object.keys(hoyG).filter(g => hoyG[g] >= 1).sort((a, b) => hoyG[b] - hoyG[a]).slice(0, 5);
-  const filasG = gs.map(g => { const mn = LIMS?.g?.[g]?.con !== false ? LIMS?.g?.[g]?.min : null, s = semG[g] || 0, tope = Math.max(mn || 0, s, 1);
+  const filas = Object.keys(hoyG).filter(g => hoyG[g] >= 1).sort((a, b) => hoyG[b] - hoyG[a]).map(g => { const mn = LIMS?.g?.[g]?.con !== false ? LIMS?.g?.[g]?.min : null, s = semG[g] || 0, tope = Math.max(mn || 0, s, 1);
     return `<div class="hMus"><span>${esc(g)}</span><div class="hBar"><i class="sem" style="width:${s / tope * 100}%"></i><i style="width:${hoyG[g] / tope * 100}%"></i></div><span class="mut">${f1(s)}${mn ? ' / ' + mn : ''}</span></div>`; }).join('');
-  const nom = D.ses.map(s => s.rutina || 'Sesión libre').join(' + ');
-  return `<section class="card hoyToca hEnt"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="hLab">Entreno de hoy${et ? ' · ' + et : ''}</div><span class="hOk">Hecho</span></div><h2>${esc(nom)}</h2>`
-    + `<div class="hTri"><div><b>${ser}</b><span>series</span></div><div><b>${n0(ton)}</b><span>kg volumen</span></div><div><b>${min || '–'}</b><span>minutos</span></div></div>`
-    + (rec.length ? `<div class="hRec">${icoHoy('record', 'var(--ok, #6fd892)')}<span><b>${rec.length} récord${rec.length === 1 ? '' : 's'}:</b> ${rec.slice(0, 3).map(r => esc(r.ej) + ' ' + fmt(r.peso) + ' × ' + r.reps).join(' · ')}</span></div>` : '')
-    + (filasG ? `<div class="small mut" style="margin:12px 0 6px">Series de la semana por músculo (la parte fuerte es hoy)${LIMS?.orden?.length ? ' · meta mínima' : ''}</div>${filasG}` : '')
-    + `<button class="link" data-a="hoyProg" style="padding-left:0;margin-top:6px">Ver la semana en Progreso →</button></section>`;
+  return cabDet('hoyVolver', nomSes(D.ses)) + `<div style="height:12px"></div>${triSes(D.ses)}`
+    + (rec.length ? `<div class="hRec" style="align-items:flex-start">${icoHoy('record', 'var(--ok, #6fd892)')}<div><b>${rec.length} récord${rec.length === 1 ? '' : 's'}</b>${rec.map(r => `<div>${esc(r.ej)}: ${coma(r.peso)} kg × ${r.reps}</div>`).join('')}</div></div>` : '')
+    + (filas ? `<div class="hSec">Series de la semana por músculo</div><section class="card"><p class="small mut" style="margin:0 0 8px">La parte fuerte de la barra es lo de hoy${LIMS?.orden?.length ? '; el segundo número es tu meta mínima' : ''}.</p>${filas}</section>` : '')
+    + `<button class="link" data-a="hoyProg" style="padding-left:0">Ver la semana en Progreso ›</button>`;
+}
+// lo anotado hoy, por hora; las comidas van juntas por tiempo de comida y el agua en una sola fila
+function lineaDia(D){
+  const ev = [], comidas = {}, ag = D.de('agua');
+  for (const s of D.ses) ev.push([s.inicio || '', s.rutina || 'Sesión libre', totalesSes([s]).ser + ' series', 'entreno']);
+  for (const p of D.pes) ev.push([p.hora || '', 'Pesaje', f1(p.peso) + ' kg' + (p.grasa != null ? ' · grasa ' + f1(p.grasa) + '%' : ''), 'bascula']);
+  for (const r of D.dia) {
+    if (r.forma === 'agua') continue;
+    if (r.forma === 'comida') { const t = campo(r, 'Comida') || 'Comida', x = macrosDe(r), c = comidas[t] || (comidas[t] = {h: r.hora || '', n: 0, k: 0, p: 0}); c.n++; if (r.hora && (!c.h || r.hora < c.h)) c.h = r.hora; if (x) { c.k += x.k; c.p += x.p; } continue; }
+    ev.push([r.forma === 'sueno' ? (campo(r, 'Despertar') || '') : (r.hora || ''), FORMAS[r.forma]?.nom || r.forma, r.forma === 'pasos' ? n0(campo(r, 'Pasos')) + ' pasos' : resumenReg(r), r.forma]);
+  }
+  for (const [t, c] of Object.entries(comidas)) ev.push([c.h, t, c.k ? n0(c.k) + ' kcal · ' + n0(c.p) + ' g de proteína' : c.n + ' alimento' + (c.n === 1 ? '' : 's'), 'comida']);
+  const hs = [...ev.map(e => e[0]), ...ag.map(r => r.hora)].filter(Boolean).sort(), n = ev.length + ag.length;
+  if (ag.length) { const ml = n0(ag.reduce((a, r) => a + (num(campo(r, 'Cantidad (ml)')) || 0), 0)) + ' ml'; ev.push(ag.length === 1 ? [ag[0].hora || '', 'Agua', ml, 'agua'] : ['', 'Agua', `${ml} en ${ag.length} veces`, 'agua']); }
+  ev.sort((a, b) => (a[0] || '99').localeCompare(b[0] || '99'));
+  return {ev, n, ult: hs[hs.length - 1]};
+}
+function vHoyLinea(D){
+  const {ev} = lineaDia(D);
+  return cabDet('hoyVolver', 'Tu día, en orden') + (ev.length ? `<div class="card exL" style="margin-top:12px">${ev.map(([t, n, d, k]) => `<button data-a="${k === 'entreno' ? 'hoyDet' : 'hoyIr'}" data-v="${k}"><span class="mut small hHr">${esc(t || '–')}</span><span class="n"><b>${esc(n)}</b><span class="small mut">${esc(d)}</span></span><span class="mut" aria-hidden="true">›</span></button>`).join('')}</div>` : '<p class="mut">Todavía no anotas nada hoy.</p>');
 }
 function vHoy(){
   asegurarAlim();
-  const f = hoy(), D = datosDeDia(f), m = metas();
+  const f = hoy(), D = datosDeDia(f), m = metas(), av = msg || dMsg;
+  const aviso = av ? `<div class="card note" role="status">${esc(av)}</div>` : '';
+  if (hoyDet === 'entreno' && D.ses.length) return aviso + vHoyEntreno(D);
+  if (hoyDet === 'linea') return aviso + vHoyLinea(D);
+  hoyDet = null;
   const sumC = (rs, k) => rs.reduce((a, r) => a + (num(campo(r, k)) || 0), 0);
   const agua = sumC(D.de('agua'), 'Cantidad (ml)');
   const nut = {k: 0, p: 0, c: 0, g: 0}; for (const r of D.de('comida')) { const x = macrosDe(r); if (x) for (const k in nut) nut[k] += x[k]; }
@@ -697,55 +726,45 @@ function vHoy(){
   if (m.p) ms.push(['proteína', nut.p >= m.p * 0.95]);
   ms.push(['agua', agua >= (m.agua || 2000)]);
   if (m.pasos) ms.push(['pasos', pasos >= m.pasos]);
-  const ok = ms.filter(x => x[1]).length, pct = Math.round(ok / ms.length * 100), falta = ms.filter(x => !x[1]).map(x => x[0]);
+  const ok = ms.filter(x => x[1]).length, pct = ok / ms.length * 100, sobra = m.kcal && nut.k > m.kcal * 1.1 ? n0(nut.k - m.kcal) : '';
+  const falta = ms.filter(x => !x[1] && !(sobra && x[0] === 'calorías')).map(x => x[0]);
   const C = 2 * Math.PI * 46, racha = rachaDias();
   const fechaL = new Date().toLocaleDateString('es-CL', {weekday: 'long', day: 'numeric', month: 'long'});
-  let h = msg ? `<div class="card note">${esc(msg)}</div>` : '';
-  h += `<section class="card hTop"><svg width="112" height="112" viewBox="0 0 112 112" role="img" aria-label="${pct}% de las metas del día"><circle cx="56" cy="56" r="46" fill="none" stroke="var(--line)" stroke-width="12"/><circle cx="56" cy="56" r="46" fill="none" stroke="var(--acc)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C * pct / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 56 56)"/><text x="56" y="58" text-anchor="middle" font-size="26" font-weight="700" fill="var(--ink)">${pct}%</text><text x="56" y="77" text-anchor="middle" font-size="11" fill="var(--mut)">del día</text></svg>`
-    + `<div style="min-width:0"><div class="hLab">${esc(fechaL)}</div><h2 style="font-size:28px;margin:0">Hoy</h2><div class="small">${ok} de ${ms.length} metas cumplidas${falta.length ? '. Te falta: ' + falta.join(', ') + '.' : '. ¡Día completo! ' + ico('racha', 16)}</div>${racha > 1 ? `<div class="small hVerde">Racha: ${racha} días anotando</div>` : ''}</div></section>`;
+  const lista = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0];
+  let h = aviso;
+  h += `<section class="card hTop"><svg width="112" height="112" viewBox="0 0 112 112" role="img" aria-label="${ok} de ${ms.length} metas del día"><circle cx="56" cy="56" r="46" fill="none" stroke="var(--line)" stroke-width="12"/>${ok ? `<circle cx="56" cy="56" r="46" fill="none" stroke="var(--acc)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C * pct / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 56 56)"/>` : ''}<text x="56" y="60" text-anchor="middle" font-size="24" font-weight="700" fill="var(--ink)">${ok} de ${ms.length}</text><text x="56" y="77" text-anchor="middle" font-size="12" fill="var(--mut)">metas</text></svg>`
+    + `<div style="min-width:0"><div class="hLab">${esc(fechaL)}</div><h2 style="font-size:28px;margin:0">Hoy</h2><div class="small">${falta.length ? 'Te falta: ' + lista(falta) + '. ' : ''}${sobra ? `Calorías: ${sobra} sobre la meta.` : ''}${ok === ms.length ? '¡Día completo! ' + ico('racha', 16) : ''}</div>${racha > 1 ? `<div class="small hVerde">Racha: ${racha} días anotando</div>` : ''}</div></section>`;
   h += tarjetaEntrenador();
   h += tarjetaEntrenoHoy(D);
-  // cuerpo: sueño y pesaje
-  const ps = listaPesajes(), pu = ps.find(p => p.peso != null), pAnt = pu && ps.find(p => p !== pu && p.peso != null && p.fecha < pu.fecha);
-  const dias = pu ? diasEntre(pu.fecha, f) : null;
-  h += `<div class="hSec">Cuerpo</div><div class="hDos">`
-    + (sue ? `<button class="card hMini" data-a="hoyIr" data-v="sueno"><div class="hTit">${icoHoy(ICO.sueno)}Sueño</div><b class="hNum">${hs != null ? hmTxt(hs) : '–'}</b><span class="small">${campo(sue, 'Acostarse') ? esc(campo(sue, 'Acostarse')) + ' → ' + esc(campo(sue, 'Despertar')) : ''}${campo(sue, 'Calidad (1-10)') != null ? ' · calidad ' + campo(sue, 'Calidad (1-10)') : ''}</span>${hs != null ? barraHoy(hs, m.sueno, 'var(--info,#f2c48d)') + `<span class="small mut">${Math.round(hs / m.sueno * 100)}% de tu meta de ${m.sueno} h</span>` : ''}</button>`
-      : `<button class="card hMini hVacia" data-a="hoyIr" data-v="sueno"><div class="hTit">${icoHoy(ICO.sueno)}Sueño</div><span class="small mut">Sin anotar</span><span class="hMas">+ Anotar sueño</span></button>`)
-    + (pu ? `<button class="card hMini" data-a="hoyIr" data-v="bascula"><div class="hTit">${icoHoy(ICO.bascula)}Pesaje</div><b class="hNum">${f1(pu.peso)} <small>kg</small></b>${pAnt ? `<span class="small ${pu.peso <= pAnt.peso ? 'hVerde' : 'hRojo'}">${pu.peso <= pAnt.peso ? '▼' : '▲'} ${f1(Math.abs(pu.peso - pAnt.peso))} kg vs. el ${fechaTxt(pAnt.fecha).slice(0, 5)}</span>` : ''}<span class="small mut">${dias === 0 ? 'Hoy' : dias === 1 ? 'Ayer' : 'Hace ' + dias + ' días'}${pu.grasa != null ? ' · grasa ' + f1(pu.grasa) + '%' : ''}</span></button>`
-      : `<button class="card hMini hVacia" data-a="hoyIr" data-v="bascula"><div class="hTit">${icoHoy(ICO.bascula)}Pesaje</div><span class="small mut">Sin pesajes</span><span class="hMas">+ Pesarme</span></button>`)
-    + `</div>`;
-  // comida y agua
-  const mac = (n, v, mt, col) => `<div><div class="hFila"><span>${n}</span><span>${n0(v)}${mt ? ' / ' + n0(mt) : ''} g</span></div>${barraHoy(v, mt || v || 1, col)}</div>`;
   if (ajustesOk && !ajustes && !dashMeta && !LS.get('gymreg.sinMetas')) h += `<div class="card note"><b>Todavía no tienes metas de comida.</b> Son 6 preguntas y las calculamos.<div class="row" style="margin-top:6px"><button class="btn alt" data-a="ajPartir">Calcular mis metas</button></div></div>`;
-  h += `<div class="hSec">Comida y agua</div><section class="card"><div class="hNut"><div><span class="small mut">Calorías</span><b class="hNum">${n0(nut.k)}${m.kcal ? ` <small>/ ${n0(m.kcal)}</small>` : ''}</b><span class="small">${m.kcal ? (m.kcal - nut.k >= 0 ? 'Te quedan ' + n0(m.kcal - nut.k) + ' kcal' : n0(nut.k - m.kcal) + ' kcal sobre la meta') : (D.de('comida').length ? D.de('comida').length + ' alimentos' : 'Sin comidas')}</span></div>`
-    + `<div class="hMac">${mac('Proteína', nut.p, m.p)}${mac('Carbos', nut.c, m.c, 'var(--info,#f2c48d)')}${mac('Grasa', nut.g, m.g, 'var(--mut)')}</div></div>`
-    + `<div class="hLinea"></div><div class="hFila" style="font-size:15px"><span>${icoHoy(ICO.agua, '#5aaeea')} <b>${n0(agua)}</b> <span class="mut">/ ${n0(m.agua || 2000)} ml de agua</span></span></div>${barraHoy(agua, m.agua || 2000, '#5aaeea')}`
-    + `<div class="row" style="margin-top:10px;flex-wrap:nowrap"><button class="btn alt hAgua" data-a="hoyAgua" data-v="250">+ 250 ml</button><button class="btn alt hAgua" data-a="hoyAgua" data-v="500">+ 500 ml</button><button class="btn" data-a="hoyIr" data-v="comida" style="flex:1;padding:0 10px">+ Comida</button></div>`;
-  // suplementos: los de hoy marcados y los que tomas seguido, para marcarlos con un toque
-  const tom = new Set(D.de('supl').map(r => String(campo(r, 'Suplemento') || '').trim()).filter(Boolean)), hab = [];
-  for (const r of listaDiario()) if (r.forma === 'supl' && r.fecha >= diaMenos(14)) { const n = String(campo(r, 'Suplemento') || '').trim(); if (n && !tom.has(n) && !hab.includes(n)) hab.push(n); }
-  if (tom.size || hab.length) h += `<div class="small mut" style="margin:14px 0 6px">Suplementos de hoy${hab.length ? ' · toca para marcar' : ''}</div><div class="chips">${[...tom].map(n => `<span class="chip hTom">✓ ${esc(n)}</span>`).join('')}${hab.slice(0, 6).map(n => `<button class="chip" data-a="hoySupl" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
-  h += `</section>`;
-  // movimiento y molestias
-  h += `<div class="hSec">Movimiento</div><div class="hDos">`
-    + `<button class="card hMini${pasos ? '' : ' hVacia'}" data-a="hoyIr" data-v="pasos"><div class="hTit">${icoHoy(ICO.pasos)}Pasos</div>${pasos ? `<b class="hNum">${n0(pasos)}</b>${m.pasos ? barraHoy(pasos, m.pasos, 'var(--ok,#6fd892)') + `<span class="small mut">${pasos >= m.pasos ? '✓ meta cumplida' : 'Faltan ' + n0(m.pasos - pasos) + ' para ' + n0(m.pasos)}</span>` : ''}` : `<span class="small mut">Sin anotar</span><span class="hMas">+ Anotar pasos</span>`}</button>`
-    + `<button class="card hMini${cardio.length ? '' : ' hVacia'}" data-a="hoyIr" data-v="cardio"><div class="hTit">${icoHoy(ICO.cardio)}Cardio</div>${cardio.length ? `<b class="hNum">${n0(cMin)} <small>min</small></b><span class="small">${esc([...new Set(cardio.map(r => campo(r, 'Actividad')))].join(', '))}</span>` : `<span class="small mut">Sin cardio hoy</span><span class="hMas">+ Anotar cardio</span>`}</button></div>`;
+  // una tarjeta por registro: abre su detalle o, si no hay nada que mostrar, el formulario
+  const ab = (k, t, i, form) => `<button class="hAb" data-a="hoyIr" data-v="${k}"${form ? ' data-f="1"' : ''} aria-label="${t}: ${form ? 'anotar' : 'ver detalle'}">${icoHoy(i)}${t}<span aria-hidden="true">›</span></button>`;
+  const T = (k, t, i, val, sub, extra = '', form = false) => `<div class="card hMini">${ab(k, t, i, form)}<b class="hNum">${val}</b>${sub ? `<span class="small mut">${sub}</span>` : ''}${extra}</div>`;
+  const anotar = (k, t) => `<button class="btn alt" data-a="hoyIr" data-v="${k}" data-f="1" aria-label="Anotar ${t}">Anotar</button>`;
+  const mac = (n, v, mt, col) => `<div><div class="hFila"><span>${n}</span><span>${n0(v)}${mt ? ' / ' + n0(mt) : ''} g</span></div>${barraHoy(v, mt || v || 1, col)}</div>`;
+  const nCom = D.de('comida').length;
+  h += `<div class="hSec">Lo que llevas</div><section class="card hMini hTopL">${ab('comida', 'Comida', 'comida', !nCom)}<div class="hNut"><div><b class="hNum">${n0(nut.k)} <small>${m.kcal ? '/ ' + n0(m.kcal) : 'kcal'}</small></b><span class="small">${m.kcal ? (m.kcal >= nut.k ? 'Te quedan ' + n0(m.kcal - nut.k) + ' kcal' : n0(nut.k - m.kcal) + ' kcal sobre la meta') : nCom ? nCom + ' alimento' + (nCom === 1 ? '' : 's') : 'Sin comidas'}</span></div>`
+    + `<div class="hMac">${mac('Proteína', nut.p, m.p)}${mac('Carbos', nut.c, m.c, 'var(--info,#f2c48d)')}${mac('Grasa', nut.g, m.g, 'var(--mut)')}</div></div><button class="btn big" data-a="hoyIr" data-v="comida" data-f="1" style="margin-top:8px">+ ${comidaPorHora()}</button></section>`;
+  const mAgua = m.agua || 2000, cal = sue ? campo(sue, 'Calidad (1-10)') : null;
+  h += `<div class="hDos">` + T('agua', 'Agua', 'agua', `${n0(agua)} <small>/ ${n0(mAgua)} ml</small>`, agua >= mAgua ? '✓ meta cumplida' : '', barraHoy(agua, mAgua, '#5aaeea') + '<button class="btn alt" data-a="hoyAgua" data-v="500" aria-label="Sumar 500 ml de agua">+ 500 ml</button>');
+  h += pasos ? T('pasos', 'Pasos', 'pasos', n0(pasos), !m.pasos ? '' : pasos >= m.pasos ? '✓ meta cumplida' : `Faltan ${n0(m.pasos - pasos)} para ${n0(m.pasos)}`, m.pasos ? barraHoy(pasos, m.pasos, 'var(--ok,#6fd892)') : '')
+    : T('pasos', 'Pasos', 'pasos', '–', m.pasos ? 'Meta: ' + n0(m.pasos) : 'Sin anotar', anotar('pasos', 'pasos'), true);
+  h += sue ? T('sueno', 'Sueño', 'sueno', hs != null ? hmTxt(hs) : '–', [hs != null ? (hs >= m.sueno * 0.95 ? '✓ meta de ' : 'Meta: ') + coma(m.sueno) + ' h' : 'Faltan las horas', cal != null ? 'calidad ' + cal : ''].filter(Boolean).join(' · '))
+    : T('sueno', 'Sueño', 'sueno', '–', 'Meta: ' + coma(m.sueno) + ' h', anotar('sueno', 'sueño'), true);
+  // el cambio de peso va sin color: bajar es bueno o malo según lo que busques
+  const ps = listaPesajes(), pu = ps.find(p => p.peso != null), pAnt = pu && ps.find(p => p !== pu && p.peso != null && p.fecha < pu.fecha), dif = pAnt ? Math.round((pu.peso - pAnt.peso) * 10) / 10 : null;
+  const cuando = pu && pu.fecha !== f ? haceDias(pu.fecha) : '';
+  h += pu ? T('bascula', 'Pesaje', 'pesaje', `${f1(pu.peso)} <small>kg</small>`, [cuando && cuando[0].toUpperCase() + cuando.slice(1), pAnt ? (dif ? (dif > 0 ? '+' : '−') + f1(Math.abs(dif)) + ' kg' : 'igual') + ' desde el ' + fechaTxt(pAnt.fecha).slice(0, 5) : ''].filter(Boolean).join(' · '))
+    : T('bascula', 'Pesaje', 'pesaje', '–', 'Sin pesajes', anotar('bascula', 'pesaje'), true);
+  // suplementos: los que tomas seguido y faltan se marcan con un toque; si son más de 2, en el detalle
+  const tom = [...new Set(D.de('supl').map(r => String(campo(r, 'Suplemento') || '').trim()).filter(Boolean))], sp = suplPend(f);
+  h += T('supl', 'Suplementos', 'suplemento', tom.length ? '✓ ' + tom.map(esc).join(', ') : '–', sp.length ? 'Toca lo que ya tomaste' : tom.length ? '' : 'Sin anotar',
+    !sp.length ? '' : sp.length > 2 ? `<button class="btn alt" data-a="hoyIr" data-v="supl">Marcar ${sp.length}</button>` : `<div class="chips">${sp.map(n => `<button class="chip" data-a="hoySupl" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>`, !tom.length && !sp.length);
+  h += T('cardio', 'Cardio', 'cardio', cardio.length ? `${n0(cMin)} <small>min</small>` : '–', cardio.length ? esc([...new Set(cardio.map(r => campo(r, 'Actividad')))].join(', ')) : 'Sin anotar', '', !cardio.length) + `</div>`;
   const act = molestiasAct().filter(r => r.fecha >= diaMenos(60));
   if (act.length) h += `<div class="card hMol">${icoHoy('M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z', '#ff8f8f')}<span class="small" style="flex:1">${act.every(esEnf) ? (act.length > 1 ? 'Enfermedades' : 'Enfermedad') : act.length > 1 ? 'Molestias activas' : 'Molestia activa'}: ${act.map(r => `<b>${esc(zonaTxt(r))}</b>${dolorTxt(r) ? ' · ' + dolorTxt(r) : ''}`).join(', ')}</span><button class="link" data-a="hoyIr" data-v="molestia">Actualizar</button></div>`;
-  // atajos
-  h += `<div class="hSec">Anotar rápido</div><div class="hAtajos">${ATAJOS.map(([k, t, d]) => `<button class="card" data-a="hoyIr" data-v="${k}"><span class="hIco">${icoHoy(d)}</span>${t}</button>`).join('')}</div>`;
-  // línea del día
-  const ev = [];
-  for (const s of D.ses) { const n = (s.ejercicios || []).reduce((a, e) => a + (e.series || []).filter(x => x.hecha && x.tipo !== 'Calentamiento').length, 0); ev.push([s.inicio || '', s.rutina || 'Sesión libre', n + ' series']); }
-  for (const p of D.pes) ev.push([p.hora || '', 'Pesaje', f1(p.peso) + ' kg' + (p.grasa != null ? ' · grasa ' + f1(p.grasa) + '%' : '')]);
-  const comidas = {};
-  for (const r of D.dia) {
-    if (r.forma === 'comida') { const t = campo(r, 'Comida') || 'Comida', x = macrosDe(r), c = comidas[t] || (comidas[t] = {h: r.hora || '', n: 0, k: 0, p: 0}); c.n++; if (r.hora && (!c.h || r.hora < c.h)) c.h = r.hora; if (x) { c.k += x.k; c.p += x.p; } continue; }
-    ev.push([r.forma === 'sueno' ? (campo(r, 'Despertar') || '') : (r.hora || ''), FORMAS[r.forma]?.nom || r.forma, resumenReg(r)]);
-  }
-  for (const [t, c] of Object.entries(comidas)) ev.push([c.h, t, (c.k ? n0(c.k) + ' kcal · ' + n0(c.p) + ' g prot.' : c.n + ' alimento' + (c.n === 1 ? '' : 's'))]);
-  ev.sort((a, b) => (a[0] || '99').localeCompare(b[0] || '99'));
-  h += `<div class="hSec">Tu día, en orden</div>` + (ev.length ? `<section class="card hTl">${ev.map(([t, n, d]) => `<div><span class="mut">${esc(t || '–')}</span><i></i><span><b>${esc(n)}</b> <span class="mut">${esc(d)}</span></span></div>`).join('')}</section>` : `<p class="small mut">Todavía no anotas nada hoy. Parte con un atajo de arriba.</p>`);
+  const L = lineaDia(D);
+  if (L.n) h += `<div class="card exL" style="margin:10px 0 0"><button data-a="hoyDet" data-v="linea"><span class="hIco">${ico('registros', 20)}</span><span class="n"><b>Tu día, en orden</b><span class="small mut">${L.n} ${L.n === 1 ? 'anotación' : 'anotaciones'}${L.ult ? ' · última a las ' + esc(L.ult) : ''}</span></span><span class="mut" aria-hidden="true">›</span></button></div>`;
   return h;
 }
 async function guardarRapido(forma, campos, txt){
@@ -757,15 +776,20 @@ async function guardarRapido(forma, campos, txt){
 }
 function accionHoy(a, d){
   switch (a) {
-    case 'hoyIr':
-      msg = ''; dMsg = ''; basMsg = ''; cerrarReg();
+    case 'hoyIr': {
+      const y = scrollY; msg = ''; dMsg = ''; basMsg = ''; cerrarReg();
       if (d.v === 'entrenar') { view = 'entrenar'; render(); scrollTo(0, 0); return true; }
-      if (d.v === 'bascula') { view = 'bascula'; bas = null; render(); scrollTo(0, 0); return true; }
-      if (d.v === 'molestia') { const act = molestiasAct(); view = 'diario'; regDet = 'molestia'; if (act.length === 1) abrirCambio(act[0].id); else { render(); scrollTo(0, 0); } return true; }
-      view = 'diario';
-      if (d.v === 'comida') { forma = 'comida'; com = nuevaCom(); render(); scrollTo(0, 0); }
-      else abrirForma(d.v);
-      return true;
+      hoyY = y; desdeHoy = true; view = 'diario';
+      // con una sola molestia activa se abre esa
+      if (d.v === 'molestia') { const act = molestiasAct(); if (act.length === 1) { abrirCambio(act[0].id); return true; } }
+      if (!d.f) regDet = d.v;
+      else if (d.v === 'bascula') { view = 'bascula'; bas = null; }
+      else if (d.v === 'comida') { forma = 'comida'; com = nuevaCom(); }
+      else { abrirForma(d.v); return true; }
+      render(); scrollTo(0, 0); return true;
+    }
+    case 'hoyDet': if (!hoyDet) hoyY0 = scrollY; hoyDe = hoyDet; hoyDet = d.v; msg = ''; dMsg = ''; render(); scrollTo(0, 0); return true;
+    case 'hoyVolver': hoyDet = hoyDe; hoyDe = null; msg = ''; dMsg = ''; render(); scrollTo(0, hoyDet ? 0 : hoyY0); return true;
     case 'hoyEmpezar': msg = ''; view = 'entrenar'; empezar(d.v); verEditor(); return true;
     case 'hoyProg': msg = ''; view = 'progreso'; seccion = 's-sem'; LS.set('gymreg.seccion', seccion); render(); scrollTo(0, 0); return true;
     case 'hoyAgua': { const ml = +d.v; guardarRapido('agua', [['Fecha','d',hoy()],['Hora','h',hora()],['Cantidad (ml)','n',ml]], '+' + ml + ' ml de agua anotados.'); return true; }
@@ -2745,7 +2769,7 @@ function tarjetaReg(r, enBandeja){
 let regDia = null, regDet = null, edD = null, regTodos = false;   // día elegido (null = hoy), detalle abierto, registro que se está cambiando y lista completa
 const dReg = () => regDia || hoy();
 const UNO_AL_DIA = ['pasos', 'sueno'];   // un solo registro por día: el nuevo reemplaza al anterior
-const cerrarReg = () => { forma = null; regDet = null; regDia = null; edD = null; regTodos = false; };
+const cerrarReg = () => { forma = null; regDet = null; regDia = null; edD = null; regTodos = false; desdeHoy = false; };
 const REG_DIA = [['comida','Comida','comida'],['agua','Agua','agua'],['supl','Suplementos','suplemento'],['sueno','Sueño','sueno'],['pasos','Pasos','pasos'],['cardio','Cardio','cardio']];
 const REG_VEZ = [['bascula','Peso y báscula','pesaje'],['medidas','Medidas del cuerpo','medidas'],['foto','Fotos de progreso','camara'],['molestia','Molestias y enfermedades','molestia']];
 const esDiaria = k => REG_DIA.some(x => x[0] === k);
@@ -4183,7 +4207,7 @@ document.addEventListener('click', async ev => {
   if (b.dataset.a === 'bvEmpezar') { empezarNuevo(); return; }
   if (b.dataset.a === 'bvTengo') { trR = null; trMsg = ''; datDet = 'traer'; view = 'rutinas'; render(); scrollTo(0, 0); return; }
   if (b.dataset.a === 'ajExcelSi') { LS.set('gymreg.excel', b.dataset.v === '1'); LS.set('gymreg.bienvenida', LS.get('gymreg.bienvenida') || Date.now()); render(); return; }
-  if (b.parentElement?.id === 'nav') { salirAj(() => { leerRut(); datDet = null; datY = 0; trR = null; trMsg = ''; msg = ''; basMsg = ''; dMsg = ''; cerrarReg(); entDet = null; entLug = entEjs = false; leerEditor(); view = b.dataset.v; render(); scrollTo(0,0); }); return; }
+  if (b.parentElement?.id === 'nav') { salirAj(() => { leerRut(); datDet = null; datY = 0; trR = null; trMsg = ''; msg = ''; basMsg = ''; dMsg = ''; cerrarReg(); hoyDet = hoyDe = null; entDet = null; entLug = entEjs = false; leerEditor(); view = b.dataset.v; render(); scrollTo(0,0); }); return; }
   const a = b.dataset.a, i = +b.dataset.i, d = b.dataset;
   const S = () => draft.ejercicios[sel[0]].series[sel[1]];
   if (accionHoy(a, d)) return;
@@ -4284,7 +4308,7 @@ document.addEventListener('click', async ev => {
     case 'cGuardar': guardarCom(); break;
     case 'forma': if (d.v === 'comida') { forma = 'comida'; dMsg = ''; edD = null; com = nuevaCom(); render(); scrollTo(0,0); } else if (d.v === 'bascula') { view = 'bascula'; bas = null; render(); scrollTo(0,0); } else abrirForma(d.v); break;
     case 'irDiario': if (forma === 'comida' && !edD && com?.items.length) { preguntar('¿Salir sin guardar lo que agregaste?', 'Salir', () => { com = null; forma = null; dMsg = ''; render(); scrollTo(0,0); }); break; }
-      if (forma || view === 'bascula') { forma = null; edD = null; bas = null; basMsg = ''; } else { regDet = null; regTodos = false; } dMsg = ''; view = 'diario'; render(); scrollTo(0,0); break;
+      if (forma || view === 'bascula') { forma = null; edD = null; bas = null; basMsg = ''; } else { regDet = null; regTodos = false; } dMsg = ''; view = 'diario'; render(); scrollTo(0, view === 'hoy' ? hoyY : 0); break;
     case 'dAbre': leerForma(); dAb.has(d.v) ? dAb.delete(d.v) : dAb.add(d.v); render(); break;
     case 'dTipo': leerForma(); if ((dVals._tipo || '') !== d.v) { dVals._tipo = d.v; dVals['Zona'] = ''; } render(); break;
     case 'dSupl': { leerForma(); const u = suplUsados().get(d.v); dVals['Suplemento'] = d.v; if (u) { dVals['Dosis'] = fmt(campo(u, 'Dosis')); dVals['Unidad'] = campo(u, 'Unidad') || ''; } document.querySelectorAll('#dForm input').forEach(e => { if (e.dataset.k in dVals) e.value = dVals[e.dataset.k]; }); render(); break; }
