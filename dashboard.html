@@ -246,11 +246,11 @@ details.tv .scroll{max-height:260px;margin-top:6px}
 /* charts */
 .chart{position:relative;width:100%}
 .chart svg{display:block;overflow:visible}
-.chart text{fill:var(--ink-2);font-size:11px;font-variant-numeric:tabular-nums}
+.chart text{fill:var(--ink-2);font-size:12px;font-variant-numeric:tabular-nums}
 .chart .gl{stroke:var(--grid);stroke-width:1}
 .chart .base{stroke:var(--axis);stroke-width:1}
 .chart .ref{stroke:var(--ink-2);stroke-width:1.5;stroke-dasharray:6 4}
-.chart .reflab{fill:var(--ink-2);font-size:11px}
+.chart .reflab{fill:var(--ink-2);font-size:12px}
 .chart .xh{stroke:var(--ink-3);stroke-width:1}
 .hit{cursor:default}
 .hit:hover,.hit:focus{opacity:.8;outline:none}
@@ -750,7 +750,7 @@ function renderVol(){
     if(L.con&&L.min!=null&&L.max!=null)sv('rect',{x:X(L.min),y:y+4,width:Math.max(0,X(L.max)-X(L.min)),height:rowH-8,rx:3,fill:'var(--band)'},grp);
     if(v>0)sv('path',{d:hbarPath(X(0),y+rowH/2-6,X(v)-X(0),12,4),fill:'var(--s1)'},grp);
     if(pl)sv('line',{x1:X(pl),x2:X(pl),y1:y+3,y2:y+rowH-3,stroke:'var(--ink-2)','stroke-width':2,'stroke-dasharray':'3 2'},grp);
-    if(v>0)svgText(grp,X(v)+5,y+rowH/2+4,f1(v),{style:'fill:var(--ink);font-size:11px'});
+    if(v>0)svgText(grp,X(v)+5,y+rowH/2+4,f1(v),{style:'fill:var(--ink);font-size:12px'});
     var fo=sv('foreignObject',{x:x1+10,y:y+3,width:stW,height:rowH-4},grp);
     var dv=document.createElement('div');dv.className='st '+st.c;dv.innerHTML='<i aria-hidden="true">'+st.i+'</i>';if(!narrow)dv.appendChild(document.createTextNode(st.t));fo.appendChild(dv);
     bindTip(grp,g,[{c:'var(--s1)',v:f1(v)+' series',n:key==='p'?'ponderadas':'directas'},{v:f1(o[key==='p'?'d':'p']||0)+' series',n:key==='p'?'directas':'ponderadas'},
@@ -789,7 +789,7 @@ function renderHeat(){
     });
   });
   var every=Math.ceil(ws.length/(Math.floor((W-labW)/60)||1));
-  ws.forEach(function(w,c){if(c%every===0||c===ws.length-1)svgText(s,labW+8+c*(cw+gap)+cw/2,H-6,dm(toDate(w)),{'text-anchor':'middle'})});
+  ws.forEach(function(w,c){if(c===ws.length-1||(c%every===0&&ws.length-1-c>=every))svgText(s,labW+8+c*(cw+gap)+cw/2,H-6,dm(toDate(w)),{'text-anchor':'middle'})});
   var lg='<span>0</span>';steps.forEach(function(st){lg+='<i style="display:inline-block;width:16px;height:10px;border-radius:2px;background:var(--'+st+')"></i>'});lg+='<span>'+f0(mx)+' series</span>';
   document.getElementById('heatLeg').innerHTML='<span style="gap:2px">'+lg+'</span>';
 }
@@ -987,7 +987,7 @@ function weekCols(box,pts,unit,ref,refLabel,o){
     var x=m.l+i*bw+(bw-cw)/2,g=sv('g',{},s);
     sv('rect',{x:m.l+i*bw,y:m.t,width:bw,height:H-m.t-m.b,fill:'transparent'},g);
     if(p.y>0){sv('path',{d:barPath(x,Y(p.y),cw,Y(0)-Y(p.y),4),fill:ymd(p.x)===S.sem?'var(--s1)':'var(--q3)'},g);if(bw>=26)svgText(g,x+cw/2,Y(p.y)-4,fm(p.y),{'text-anchor':'middle',style:'fill:var(--ink)'})}
-    if(i%every===0||i===pts.length-1)svgText(s,x+cw/2,H-6,dm(p.x),{'text-anchor':'middle'});
+    if(i===pts.length-1||(i%every===0&&pts.length-1-i>=every))svgText(s,x+cw/2,H-6,dm(p.x),{'text-anchor':'middle'});
     bindTip(g,'Semana del '+dm(p.x),[{c:'var(--s1)',v:p.y==null?'sin registros':fm(p.y)+' '+unit,n:''}].concat(ref!=null?[{v:fm(ref),n:refLabel}]:[]));
   });
   if(ref!=null){sv('line',{x1:m.l,x2:W-m.r,y1:Y(ref),y2:Y(ref),'class':'ref'},s);svgText(s,W-m.r+6,Y(ref)+4,refLabel+' '+fm(ref),{'class':'reflab'})}
@@ -1075,7 +1075,7 @@ function renderBascula(){
   if(cat)svgText(svg,cx,cy+62,cat[0],{'text-anchor':'middle','font-size':14,'font-weight':600,fill:'var(--ink)'});
   bp.appendChild(document.createTextNode('Ver gráfico del peso ›'));
   var ley=document.createElement('div');ley.className='basLeg';ley.style.cssText='display:flex;flex-wrap:wrap;justify-content:center;gap:2px 12px;font-size:12px';
-  ley.innerHTML=h?CAT.map(function(c,i){var a=i?c[1]*h*h:null,b=i<3?c[2]*h*h:null;return '<div><i style="background:'+c[3]+'"></i>'+c[0]+' <span style="color:var(--ink-3)">'+(a==null?'< '+f1(b):b==null?'≥ '+f1(a):f1(a)+'–'+f1(b))+'</span></div>'}).join(''):'<div style="color:var(--ink-2)">Agrega tu altura en Metas y ajustes para ver si tu peso es bajo, saludable o alto.</div>';
+  ley.innerHTML=h?CAT.map(function(c,i){var a=i?c[1]*h*h:null,b=i<3?c[2]*h*h:null;return '<div><i style="background:'+c[3]+'"></i>'+c[0]+' <span style="color:var(--ink-2)">'+(a==null?'< '+f1(b):b==null?'≥ '+f1(a):f1(a)+'–'+f1(b))+'</span></div>'}).join(''):'<div style="color:var(--ink-2)">Agrega tu altura en Metas y ajustes para ver si tu peso es bajo, saludable o alto.</div>';
   g.appendChild(ley);
   // indicadores
   var prev=function(c){for(var i=rs.length-2;i>=0;i--)if(num(rs[i][c])!=null)return rs[i];return null};
@@ -1106,9 +1106,9 @@ function renderBascula(){
   sv('circle',{cx:60,cy:60,r:R2,fill:'none',stroke:'var(--grid)','stroke-width':16},dz);
   hay.forEach(function(x){var l=x[1]/tot*C,seg=sv('circle',{cx:60,cy:60,r:R2,fill:'none',stroke:x[2],'stroke-width':16,'stroke-dasharray':Math.max(0,l-2)+' '+(C-Math.max(0,l-2)),'stroke-dashoffset':-acc,transform:'rotate(-90 60 60)'},dz);bindTip(seg,x[0],[{c:x[2],v:f1(x[1])+' kg',n:f0(x[1]/peso*100)+'% del peso'}]);acc+=l});
   svgText(dz,60,58,f1(tot),{'text-anchor':'middle','font-size':16,'font-weight':600,fill:'var(--ink)'});
-  svgText(dz,60,74,'kg',{'text-anchor':'middle','font-size':11,fill:'var(--ink-2)'});
+  svgText(dz,60,74,'kg',{'text-anchor':'middle','font-size':12,fill:'var(--ink-2)'});
   var lg=document.createElement('div');lg.className='basLeg';cp.appendChild(lg);
-  lg.innerHTML='<div style="font-weight:600">Composición del cuerpo</div>'+P.map(function(x){return '<div><i style="background:'+x[2]+'"></i>'+x[0]+'<b>'+(x[1]==null?'–':f1(x[1])+' kg')+'</b></div>'}).join('')+'<div style="color:var(--ink-3);font-size:12px">kg = agua + proteínas + grasa + masa ósea</div>';
+  lg.innerHTML='<div style="font-weight:600">Composición del cuerpo</div>'+P.map(function(x){return '<div><i style="background:'+x[2]+'"></i>'+x[0]+'<b>'+(x[1]==null?'–':f1(x[1])+' kg')+'</b></div>'}).join('')+'<div style="color:var(--ink-2);font-size:12px">kg = agua + proteínas + grasa + masa ósea</div>';
 }
 
 /* ---------- composición ---------- */
