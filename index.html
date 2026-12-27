@@ -190,7 +190,23 @@ textarea.t{min-height:80px}
 .armSwap{display:grid;gap:6px;margin:8px 0 2px;padding:8px;border:1px dashed var(--line);border-radius:14px}
 .armSwapOp{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:8px 10px;color:var(--ink);min-height:44px}
 .armSwapOp small{font-size:11.5px;color:var(--mut)}
+.armSwapOp.conA{display:grid;grid-template-columns:minmax(0,1fr) 48px;column-gap:10px;align-items:center}.conA .anM{grid-area:1/2/span 2/3}
 .armNom{min-height:44px;padding:4px 10px;font-weight:600}
+/* Animación del ejercicio: miniatura quieta que se abre en grande. Fondo intermedio en oscuro para que se vean los discos */
+.anT,.anM,.anTi i{background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--ink) 34%,var(--bg)),color-mix(in srgb,var(--ink) 17%,var(--bg)))}
+[data-modo=claro] :is(.anT,.anM,.anTi i){background:#fff}
+.anM,.exL .fila .anM{flex:none;width:48px;height:48px;border-radius:10px;object-fit:contain}
+.anim{display:flex;gap:12px;align-items:center;margin:4px 0 10px}.anS{flex:1;min-width:0}
+.anF{flex:none;width:84px;position:relative}.anT{display:block;width:100%;height:84px;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+.anT img{display:block;width:100%;height:100%;object-fit:contain}
+.anT i{position:absolute;right:4px;bottom:4px;width:24px;height:24px;border-radius:50%;background:var(--acc);color:var(--acctxt);font:700 11px/24px system-ui;text-align:center}
+.anC{display:none;justify-content:space-between;align-items:center}
+.anL{display:none;margin:0;font-size:12.5px;color:var(--mut)}.anL b{font-size:15px}
+.anim.ab{display:block}.ab>.anF{width:auto}.ab .anT{height:min(300px,40vh)}.ab .anT i{display:none}.ab .anC{display:flex}.ab .anL{display:block}
+.anTi{display:flex;align-items:flex-start;gap:8px;overflow-x:auto;margin:6px -14px 0;padding:2px 14px 6px}
+.anTi button{flex:none;width:96px;padding:0;border:0;background:none;color:var(--ink);font-size:12px;line-height:1.25;text-align:center}
+.anTi i{display:block;height:88px;margin-bottom:4px;border:1px solid var(--line);border-radius:14px;overflow:hidden}.anTi [aria-pressed=true] i{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.anTi img{width:100%;height:100%;object-fit:contain}
 input.armNom[aria-invalid=true]{border-color:#FF6B6B}
 .armErr{display:block;color:#FF6B6B;font-size:12px;min-height:0}
 .armSt small .armSug{width:auto;height:auto;min-height:44px;padding:0 6px;border:0;background:none;font-size:11px;font-weight:600;font-family:inherit;color:var(--red2)}
@@ -883,9 +899,10 @@ const TIPO_CORTO = {Calentamiento: 'Calent.', Dropset: 'Dropset', 'Al fallo': 'A
 const corto = (s, modo) => { const n = modo === 'seg' ? s.seg : s.reps; return [s.peso != null ? coma(s.peso) : '', n != null ? (modo === 'seg' ? n + '\u00a0s' : '×\u00a0' + n) : ''].filter(Boolean).join(' ') || '—'; };
 // la serie que sigue; un calentamiento que te saltaste no se vuelve a pedir si ya hiciste una serie posterior
 const pendienteEj = e => e.series.findIndex((x, j) => !x.hecha && !(esCal(x) && e.series.slice(j + 1).some(y => y.hecha)));
-const abrirEj = i => { const j = pendienteEj(draft.ejercicios[i]); sel = [i, j < 0 ? draft.ejercicios[i].series.length - 1 : j]; exMenu = verTipo = false; };
+const abrirEj = i => { const j = pendienteEj(draft.ejercicios[i]); sel = [i, j < 0 ? draft.ejercicios[i].series.length - 1 : j]; exMenu = verTipo = false; anAb = null; };
 function vSesion(){
   if (!sel || !draft.ejercicios[sel[0]]?.series[sel[1]]) sel = siguiente();
+  animPrecarga(draft.ejercicios.map(e => e.ej));
   const r = resumen(), ab = sel ? sel[0] : -1;
   let h = `<button class="link" data-a="sesSalir" aria-label="Salir a Hoy; la sesión queda abierta" style="padding-left:0;margin-top:-10px">${ico('volver', 18, 'atras')}Hoy</button>`
     + `<div class="sesC"><h2>${esc(draft.rutina || 'Sesión libre')}</h2><span class="mut small">${r.n} de ${r.tot} series</span></div>${barraHoy(r.n, r.tot)}`
@@ -894,7 +911,7 @@ function vSesion(){
   else if (draft.ejercicios.length) h += `<div class="card"><h3 style="font-size:20px">Series completas</h3><p class="small mut" style="margin:4px 0 0">Toca Terminar para guardar la sesión, o un ejercicio para corregirlo.</p></div>`;
   const otros = draft.ejercicios.map((e, i) => [e, i]).filter(x => x[1] !== ab);
   if (otros.length) h += `<div class="card exL">${otros.map(([e, i]) => { const ef = e.series.filter(x => !esCal(x)), n = ef.filter(x => x.hecha).length, ok = pendienteEj(e) < 0, falta = faltaEquipo(e.ej, gymDe(draft.lugar));
-    return `<button data-a="abrirEj" data-i="${i}"><span class="n"><b>${esc(e.ej)}</b>${e.plan ? `<span class="mut small">${esc(e.plan)}</span>` : ''}${falta ? `<span class="small falta">⚠ Falta ${esc(falta)}</span>` : ''}</span><span class="small${ok ? ' ok' : ' mut'}">${ok ? '✓ ' : ''}${n}/${ef.length}</span><span class="mut" aria-hidden="true">›</span></button>`; }).join('')}</div>`;
+    return `<button data-a="abrirEj" data-i="${i}"><span class="n"><b>${esc(e.ej)}</b>${e.plan ? `<span class="mut small">${esc(e.plan)}</span>` : ''}${falta ? `<span class="small falta">⚠ Falta ${esc(falta)}</span>` : ''}</span><span class="small${ok ? ' ok' : ' mut'}">${ok ? '✓ ' : ''}${n}/${ef.length}</span>${animMini(e.ej)}<span class="mut" aria-hidden="true">›</span></button>`; }).join('')}</div>`;
   h += `<div class="card"><label class="f" for="nuevoEj" style="margin-top:0">Agregar ejercicio</label><div class="row"><input class="t" id="nuevoEj" list="lstEj" placeholder="Escribe para buscar" style="flex:1" autocomplete="off"><button class="btn" data-a="agregarEj">Agregar</button></div><datalist id="lstEj">${(conf?.ejercicios || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>`;
   h += `<button class="link" data-a="cancelar">Descartar esta sesión</button>`;
   return h;
@@ -904,7 +921,8 @@ function ejAbierto(e, i, j){
   let h = `<section class="card ex"><div class="exC"><h3>${esc(e.ej)}</h3><button class="link" data-a="exMenu" aria-expanded="${exMenu}" aria-label="Opciones del ejercicio">⋯</button></div>`;
   if (exMenu) h += `<div class="row exM"><button class="chip" data-a="masSerie" data-i="${i}">+ Serie</button><button class="chip" data-a="masCal" data-i="${i}">+ Calentamiento</button>${e.series.length > 1 ? `<button class="chip" data-a="menosSerie" data-i="${i}">− Última serie</button>` : ''}<button class="chip" data-a="modo" data-i="${i}">${e.modo === 'seg' ? 'Usar reps' : 'Usar segundos'}</button><button class="chip" data-a="quitarEj" data-i="${i}">Quitar ejercicio</button></div>`;
   if (falta) h += `<div class="plan falta">⚠ En ${esc(draft.lugar)} no marcaste ${esc(falta)}. Si no lo tienes, cámbialo por otro ejercicio.</div>`;
-  if (e.plan || vu) h += `<div class="plan exP">${e.plan ? `<span>Plan: ${esc(e.plan)}${e.desc ? ' · descanso ' + esc(e.desc) + ' s' : ''}</span>` : ''}${vu ? `<a href="${esc(vu)}" target="_blank" rel="noopener" class="vidT" aria-label="Ver video de la técnica">▶ Video</a>` : ''}</div>`;
+  const pl = e.plan || vu ? `<div class="plan exP">${e.plan ? `<span>Plan: ${esc(e.plan)}${e.desc ? ' · descanso ' + esc(e.desc) + ' s' : ''}</span>` : ''}${vu ? `<a href="${esc(vu)}" target="_blank" rel="noopener" class="vidT" aria-label="Ver video de la técnica">▶ Video</a>` : ''}</div>` : '';
+  h += animBloque(e.ej, pl) || pl;
   h += `<div class="serT" style="grid-template-columns:repeat(${Math.min(5, Math.max(3, e.series.length))},minmax(0,1fr))">${e.series.map((s, k) => { const x = [TIPO_CORTO[s.tipo], s.hecha && s.rir != null ? 'RIR ' + s.rir : ''].filter(Boolean).join(' · ');
     return `<button class="ser${k === j ? ' sel' : ''}" data-a="sel" data-i="${i}" data-j="${k}" aria-pressed="${k === j}" aria-label="${esCal(s) ? 'Calentamiento' : 'Serie'} ${num1(k)}, ${esc(txtSerie(s, e.modo))}, ${s.hecha ? 'hecha' : 'pendiente'}"><b${s.hecha ? ' class="ck"' : ''}>${s.hecha ? '✓' : ''}${esCal(s) ? 'C' : s.hecha ? '' : 'S'}${num1(k)}</b><span class="v">${esc(corto(s, e.modo))}</span>${x ? `<small>${esc(x)}</small>` : ''}</button>`; }).join('')}</div>`;
   h += `<div class="plan">${cal ? 'Calentamiento' : 'Serie'} ${num1(j)} · ${u ? `la vez pasada (${ddmm(u.fecha)}): <b style="color:var(--ink)">${esc(txtSerie(u, e.modo))}</b>` : 'sin registro anterior'}</div>`;
@@ -1036,7 +1054,7 @@ function tarjetaSes(s){
 // ---------- pestaña Datos: el respaldo arriba y lo demás en listas; cada fila dice cómo está y abre su detalle
 let datDet = null, datY = 0;   // detalle abierto (respaldo, traer, tema o aviso) y dónde estaba la página
 function vRutinas(){
-  if (datDet) return {respaldo: vRespaldo, traer: vTraer, tema: () => cabDet('datVolver', 'Apariencia') + tarjetaTema(), aviso: () => cabDet('datVolver', 'Aviso de descanso') + tarjetaAviso()}[datDet]();
+  if (datDet) return {respaldo: vRespaldo, traer: vTraer, tema: () => cabDet('datVolver', 'Apariencia') + tarjetaTema(), aviso: () => cabDet('datVolver', 'Aviso de descanso') + tarjetaAviso(), creditos: vCreditos}[datDet]();
   const fila = (i, t, d, a, v) => `<button data-a="${a}"${v ? ` data-v="${v}"` : ''}><span class="hIco">${ico(i, 20)}</span><span class="n"><b>${t}</b><span class="small mut">${d}</span></span><span class="mut" aria-hidden="true">›</span></button>`;
   const grupo = (t, l) => `<div class="hSec">${t}</div><div class="card exL">${l.filter(Boolean).join('')}</div>`;
   let h = `<h2 style="font-size:26px">Datos</h2>`;
@@ -1062,7 +1080,8 @@ function vRutinas(){
     usaExcel() && fila('bandeja', 'Excel', nx ? `${n0(nx)} registro${nx === 1 ? '' : 's'} por pasar` : 'Todo pasado', 'irBandeja'),
     (N || LS.get('gymreg.nube.ver')) && fila('compartir', 'Mi servidor', N ? (N.error ? 'Con un error: tócalo para verlo' : 'Conectado' + (N.ultima ? ' · ' + haceTxt(N.ultima) : '')) : 'Sin conectar', 'irAj', 'nubeCard'),
     hayEntrenador() && fila('entrenar', 'Personalizar entrenador', 'Cómo quieres que te aconseje', 'irAj', 'enRegBox'),
-    fila('comentario', 'Enviar comentario', 'Qué te gustó o qué falló', 'fbDatos')]);
+    fila('comentario', 'Enviar comentario', 'Qué te gustó o qué falló', 'fbDatos'),
+    fila('manual', 'Créditos y licencias', 'De las animaciones y los videos', 'datDet', 'creditos')]);
   h += grupo('Tu información', [
     fila('recibir', 'Traer un respaldo', 'Si cambiaste de celular', 'datDet', 'traer'),
     fila('borrar', 'Borrar datos', 'Tú eliges qué', 'irBorrar')]);
@@ -1765,17 +1784,18 @@ function vArmDia(){
   const cortos = rt.ejercicios.filter(descCorto).length;
   if (cortos > 1) h += `<p class="small" style="margin:0 0 10px">${cortos} ejercicios tienen un descanso corto para su tipo. <button class="link toca" data-a="armDescSugTodo" style="min-height:0;padding:0">Usar los sugeridos</button></p>`;
   if (rt.ejercicios.length) h += `<div class="card exL">${rt.ejercicios.map((_, j) => armFila(n, j)).join('')}</div>`;
-  return h + `<div class="card"><label class="f" for="armNuevo" style="margin-top:0">Agregar ejercicio</label><div class="row"><input class="t" id="armNuevo" list="lstEjA" placeholder="Escribe para buscar" style="flex:1" autocomplete="off"><button class="btn" data-a="armAgregar">Agregar</button></div><datalist id="lstEjA">${(conf?.ejercicios || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>`;
+  return h + `<div class="card"><label class="f" for="armNuevo" style="margin-top:0">Agregar ejercicio</label><div class="row"><input class="t" id="armNuevo" list="lstEjA" placeholder="Escribe para buscar" style="flex:1" autocomplete="off"><button class="btn" data-a="armAgregar">Agregar</button></div><datalist id="lstEjA">${(conf?.ejercicios || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist>${animAgregar('armNuevo')}</div>`;
 }
 function armFila(n, j){
   const rt = aRut(n), e = rt.ejercicios[j], a = armAjustada(rt).ejercicios[j], ab = arm.ej === j, ns = num(a.series) || 0, pl = planTxt(a);
-  const cab = `<button class="fila" data-a="armEjAb" data-i="${j}" aria-expanded="${ab}"><span class="n"><b>${j + 1}. ${esc(e.ej)}</b>${ab ? '' : `<span class="small mut">${ns} serie${ns === 1 ? '' : 's'}${pl ? ' · ' + esc(pl) : ''}${a.desc != null ? ' · descanso ' + segTxt(a.desc) : ''}</span>`}</span><span class="mut" aria-hidden="true">${ab ? '▴' : '›'}</span></button>`;
+  const cab = `<button class="fila" data-a="armEjAb" data-i="${j}" aria-expanded="${ab}"><span class="n"><b>${j + 1}. ${esc(e.ej)}</b>${ab ? '' : `<span class="small mut">${ns} serie${ns === 1 ? '' : 's'}${pl ? ' · ' + esc(pl) : ''}${a.desc != null ? ' · descanso ' + segTxt(a.desc) : ''}</span>`}</span>${ab ? '' : animMini(e.ej)}<span class="mut" aria-hidden="true">${ab ? '▴' : '›'}</span></button>`;
   if (!ab) return `<section class="armEj" id="armEj-${j}">${cab}</section>`;
   const ms = musculosDe(e.ej), last = rt.ejercicios.length - 1, seg = usaSeg(e.ej), vu = videoDe(e.ej);
   const st = (campo, t, v, base, extra) => `<div class="armSt"><span>${t}</span><div><button data-a="armPaso" data-i="${j}" data-c="${campo}" data-v="-1" aria-label="${t} menos">−</button><b>${v}</b><button data-a="armPaso" data-i="${j}" data-c="${campo}" data-v="1" aria-label="${t} más">+</button></div><small>${extra || (base != null && String(base) !== String(v) ? 'sin ajuste: ' + base : '&nbsp;')}</small></div>`;
   const reps = x => (x.rmin == null && x.rmax == null ? '—' : x.rmin === x.rmax || x.rmax == null ? (x.rmin ?? x.rmax) : x.rmin + '–' + x.rmax) + (seg && (x.rmin != null || x.rmax != null) ? ' s' : '');
   const sug = descCorto(e) ? `<button class="link armSug" data-a="armDescSug" data-i="${j}">sugerido ${segTxt(descSugerido(e.ej))}</button>` : '';
-  return `<section class="armEj ejAb" id="armEj-${j}">${cab}<div class="ejB"><div class="sesC small mut"><span style="flex:1;min-width:0">${ms.length ? ms.map(([g, f]) => esc(g) + (f < 1 ? ' (' + String(f).replace('.', ',') + ')' : '')).join(' · ') : 'Sin músculos en tu base: no suma volumen'}</span>${vu ? `<a href="${esc(vu)}" target="_blank" rel="noopener" class="vidT">▶ Video</a>` : ''}</div>`
+  const info = `<div class="sesC small mut"><span style="flex:1;min-width:0">${ms.length ? ms.map(([g, f]) => esc(g) + (f < 1 ? ' (' + String(f).replace('.', ',') + ')' : '')).join(' · ') : 'Sin músculos en tu base: no suma volumen'}</span>${vu ? `<a href="${esc(vu)}" target="_blank" rel="noopener" class="vidT">▶ Video</a>` : ''}</div>`;
+  return `<section class="armEj ejAb" id="armEj-${j}">${cab}<div class="ejB">${animBloque(e.ej, info) || info}`
     + `<div class="armSts">${st('series', 'Series', a.series ?? '—', e.series)}${st('reps', seg ? 'Segundos' : 'Repeticiones', reps(a), reps(e))}${st('rir', 'RIR', a.rir ?? '—', e.rir)}${st('desc', 'Descanso', segTxt(a.desc), segTxt(e.desc), sug)}</div>`
     + `<div class="row exM" style="margin-top:10px"><button class="chip" data-a="armSwap" data-i="${j}" aria-pressed="${arm.swap === j}">Cambiar por otro</button><button class="chip" data-a="armMovEj" data-i="${j}" data-v="-1" ${j ? '' : 'disabled'}>↑ Subir</button><button class="chip" data-a="armMovEj" data-i="${j}" data-v="1" ${j < last ? '' : 'disabled'}>↓ Bajar</button><button class="chip" data-a="armQuitarEj" data-i="${j}">Quitar</button></div>${arm.swap === j ? armSwapTira(n, j) : ''}</div></section>`;
 }
@@ -1794,7 +1814,7 @@ function accionArmador(a, d, i){
     case 'armCab': arm.cab = !arm.cab; pintarArm(); return true;
     case 'armMenu': arm.menu = !arm.menu; pintarArm(); return true;
     case 'armNiv': irArm(d.v); return true;
-    case 'armEjAb': arm.ej = arm.ej === i ? null : i; arm.swap = null; pintarArm(); verEjRut(); return true;
+    case 'armEjAb': anAb = null; arm.ej = arm.ej === i ? null : i; arm.swap = null; pintarArm(); verEjRut(); return true;
     case 'armSem': arm.k = i; arm.volAbierto = false; irArm('semana'); return true;
     case 'armAj': armSemana().aj = d.v; pintarArm(); return true;
     case 'armMasSem': { const u = arm.c.semanas[arm.c.semanas.length - 1]; if (arm.c.semanas.length >= 52) return true; arm.c.semanas.push({plan: u?.plan ?? null, aj: 'normal'}); pintarArm(); return true; }
@@ -1860,7 +1880,7 @@ function pintarVol(){ const el = $('#armVol'); if (el && arm) el.outerHTML = arm
 function armSwapTira(n, j){
   const e = aRut(n).ejercicios[j], gs = equipoAj() ? [['', 'Cualquier gym'], ['trabajo', lugaresGym()[0]], ['casa', lugaresGym()[1]]] : null;
   const eq = equivalentes(e.ej, arm.gym || null);
-  return `<div class="armSwap">${gs ? `<div class="chips" style="margin-bottom:6px">${gs.map(([v, t]) => `<button class="chip small" data-a="armSwapGym" data-v="${v}" aria-pressed="${(arm.gym || '') === v}">${esc(t)}</button>`).join('')}</div>` : ''}${eq.length ? eq.map(x => `<button class="armSwapOp" data-a="armSwapA" data-i="${j}" data-v="${esc(x)}"><b>${esc(x)}</b><small>${musculosDe(x).map(([g, f]) => esc(g) + (f < 1 ? ' (' + String(f).replace('.', ',') + ')' : '')).join(' · ')}</small></button>`).join('') : `<p class="small mut" style="margin:0">${motorCalc ? 'No encontré equivalentes para este ejercicio' + (arm.gym ? ' con el equipo de ese gym' : '') + '.' : 'Cargando los músculos de los ejercicios…'}</p>`}</div>`;
+  return `<div class="armSwap">${gs ? `<div class="chips" style="margin-bottom:6px">${gs.map(([v, t]) => `<button class="chip small" data-a="armSwapGym" data-v="${v}" aria-pressed="${(arm.gym || '') === v}">${esc(t)}</button>`).join('')}</div>` : ''}${eq.length ? eq.map(x => `<button class="armSwapOp${animSlug(x) ? ' conA' : ''}" data-a="armSwapA" data-i="${j}" data-v="${esc(x)}">${animMini(x)}<b>${esc(x)}</b><small>${musculosDe(x).map(([g, f]) => esc(g) + (f < 1 ? ' (' + String(f).replace('.', ',') + ')' : '')).join(' · ')}</small></button>`).join('') : `<p class="small mut" style="margin:0">${motorCalc ? 'No encontré equivalentes para este ejercicio' + (arm.gym ? ' con el equipo de ese gym' : '') + '.' : 'Cargando los músculos de los ejercicios…'}</p>`}</div>`;
 }
 // vista previa: progresión semana a semana
 function armPrevia(){
@@ -2149,6 +2169,75 @@ const lugaresGym = () => [conf?.lugares?.[0] || 'Gym trabajo', conf?.lugares?.[1
 function equipoBase(){ const xl = !!dashMeta; return (EQ?.lista || []).map(([eq, n, t, c]) => ({eq, n, trabajo: xl ? !!t : true, casa: xl ? !!c : true})); }
 const equipoAj = () => ajustes?.equipo || (EQ ? equipoBase() : null);
 const gymDe = l => { const [a, b] = lugaresGym(); return l && l === a ? 'trabajo' : l && l === b ? 'casa' : null; };
+// ---------- animaciones de los ejercicios (carpeta anim/). animaciones.json dice qué ejercicio tiene la suya:
+// <archivo>.webp se mueve y <archivo>-fija.webp está quieta. Sin animación, el ejercicio se ve como siempre
+let AN = LS.get('gymreg.anim'), anAb = null;   // anAb: ejercicio con la animación abierta en grande
+const CACHE_ANIM = 'registro-gym-anim', anVistas = new Set();   // el mismo nombre que en sw.js
+const cargarAnim = () => fetch('anim/animaciones.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { AN = j; LS.set('gymreg.anim', j); }).catch(() => {});
+const animSlug = ej => (AN && Object.hasOwn(AN, ej) && AN[ej]) || '';
+const animUrl = (ej, fija) => `anim/${encodeURIComponent(animSlug(ej))}${fija ? '-fija' : ''}.webp`;
+const animMini = ej => animSlug(ej) ? `<img class="anM" src="${animUrl(ej, 1)}" alt="" loading="lazy">` : '';
+const musTxt = ms => ms.map(([g, f]) => esc(g) + (f < 1 ? ' (' + String(f).replace('.', ',') + ')' : '')).join(' · ');
+const sinMov = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// miniatura con lo que va a su lado; al tocarla se abre en grande. Vacío si el ejercicio no tiene animación
+function animBloque(ej, lado){
+  if (!animSlug(ej)) return '';
+  const ab = anAb === ej, mov = ab && !sinMov();
+  return `<div class="anim${ab ? ' ab' : ''}" data-ej="${esc(ej)}"><div class="anF"><button class="anT" data-a="${ab ? 'animPausa' : 'animVer'}" aria-label="${ab ? 'Pausar o seguir la animación' : 'Ver cómo se hace ' + esc(ej)}"><img src="${animUrl(ej, !mov)}" alt=""${mov ? ' data-mov="1"' : ''}><i aria-hidden="true">▶</i></button>`
+    + `<div class="anC"><button class="link" data-a="animPausa" style="padding-left:0">${mov ? 'Pausar' : 'Reproducir'}</button><button class="link" data-a="animCerrar" style="padding-right:0">Cerrar</button></div>`
+    + `<p class="anL"><b style="color:#e8500f">●</b> músculo principal &nbsp;<b style="color:#f0a070">●</b> los que ayudan</p></div><div class="anS">${lado}</div></div>`;
+}
+// cambia solo el bloque: lo que se está escribiendo en la pantalla no se toca
+function animPintar(el){ el.outerHTML = animBloque(el.dataset.ej, el.querySelector('.anS').innerHTML); }
+function animMover(el, mov){
+  const im = el.querySelector('img'), ej = el.dataset.ej;
+  if (mov) im.dataset.mov = 1; else delete im.dataset.mov;
+  im.src = animUrl(ej, !mov); el.querySelector('.anC [data-a=animPausa]').textContent = mov ? 'Pausar' : 'Reproducir';
+}
+// deja guardadas las imágenes de estos ejercicios para verlas sin internet
+async function animPrecarga(ejs, soloFijas){
+  if (!window.caches || navigator.connection?.saveData) return;
+  const us = ejs.filter(animSlug).flatMap(e => soloFijas ? [animUrl(e, 1)] : [animUrl(e, 1), animUrl(e)]).filter(u => !anVistas.has(u));
+  us.forEach(u => anVistas.add(u));
+  try { const c = await caches.open(CACHE_ANIM); for (const u of us) try { if (!await c.match(u)) await c.add(u); } catch (e) { anVistas.delete(u); } } catch (e) {}
+}
+// al agregar un ejercicio: tira con los que tienen animación, según lo escrito y el gym elegido
+const animAgregar = id => AN ? `<div id="anAgr" data-in="${id}">${animTira(id, '')}</div>` : '';
+function animTira(id, txt, filtro = txt){
+  const gym = id === 'rNuevo' ? rEqF : '', ps = normEj(filtro).split(' ').filter(Boolean), ej = txt.trim();
+  const l = (conf?.ejercicios || []).filter(x => animSlug(x) && (!gym || !faltaEquipo(x, gym)) && (x === ej || ps.every(p => normEj(x).includes(p)))).slice(0, 24);
+  return (l.length ? `<div class="small mut" style="margin-top:12px">Con animación${ps.length ? '' : ': toca uno para verlo'}</div><div class="anTi">${l.map(x => `<button data-a="animElegir" data-v="${esc(x)}" aria-pressed="${x === ej}"><i><img src="${animUrl(x, 1)}" alt="" loading="lazy"></i>${esc(x)}</button>`).join('')}</div>` : '')
+    + (l.includes(ej) ? animBloque(ej, `<b>${esc(ej)}</b><div class="small mut">${musTxt(musculosDe(ej))}</div>`) : '');
+}
+function accionAnim(a, d, b){
+  if (!a?.startsWith('anim')) return false;
+  const el = b.closest('.anim');
+  if (a === 'animVer') { anAb = el.dataset.ej; animPintar(el); }
+  else if (a === 'animCerrar') { anAb = null; animPintar(el); }
+  else if (a === 'animPausa') animMover(el, !el.querySelector('img').dataset.mov);
+  else if (a === 'animElegir') {
+    const caja = b.closest('#anAgr'), id = caja.dataset.in, x = caja.querySelector('.anTi').scrollLeft;
+    $('#' + id).value = d.v; anAb = d.v; caja.innerHTML = animTira(id, d.v, caja.dataset.f || '');   // la tira no se achica al elegir
+    caja.querySelector('.anTi').scrollLeft = x;
+  }
+  return true;
+}
+document.addEventListener('input', ev => { const c = $('#anAgr'); if (c && ev.target.id === c.dataset.in) { anAb = null; c.dataset.f = ev.target.value; c.innerHTML = animTira(c.dataset.in, ev.target.value); } });
+// sin internet y sin guardar: la animada vuelve a la quieta, y la quieta se esconde
+document.addEventListener('error', ev => {
+  const im = ev.target; if (im.tagName !== 'IMG' || !im.closest('.anim,.anM,.anTi')) return;
+  const el = im.closest('.anim');
+  if (el && im.dataset.mov) { animMover(el, false); el.querySelector('.anL').textContent = 'No pude cargar el movimiento. Se ve cuando tengas internet.'; }
+  else if (el) el.querySelector('.anF').hidden = true;
+  else im.style.visibility = 'hidden';
+}, true);
+function vCreditos(){
+  const a = (u, t) => `<a href="${u}" target="_blank" rel="noopener" style="color:var(--red2)">${t}</a>`, cc = a('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0');
+  return cabDet('datVolver', 'Créditos y licencias')
+    + `<div class="card" style="margin-top:12px"><h3 style="font-size:18px">Animaciones de los ejercicios</h3><p style="margin:6px 0">El cuerpo está basado en ${a('https://sketchfab.com/3d-models/male-full-body-ecorche-ab11ebff89224f03bd75efede1164cf6', 'Male Full Body Ecorche')} y ${a('https://sketchfab.com/3d-models/skeleton-4de7b96a351a4a35b1b6e5415277ff07', 'Skeleton')}, de Diego Luján García (@diegoluga), con licencia ${cc}.</p>`
+    + `<p style="margin:6px 0">Preparado con ${a('https://github.com/x6ud/anatomy-generator-blender-addon', 'Anatomy Generator')}, de x6ud y colaboradores (licencia MIT). Para Registro gym se modificó la forma, se agregaron músculos y se animó.</p><p class="small mut" style="margin:6px 0 0">Muestran la idea general del movimiento. No reemplazan a un profesional.</p></div>`
+    + `<div class="card"><h3 style="font-size:18px">Videos de técnica</h3><p style="margin:6px 0 0">Los enlaces «Video» abren ${a('https://musclewiki.com', 'MuscleWiki.com')}, que es dueño de sus videos.</p></div>`;
+}
 // ---------- turnos (por ejemplo 14x14): días de trabajo y de descanso, con excepciones (vacaciones, licencia)
 const TIPOS_TURNO = [['Trabajo', '#c2410c'], ['Descanso', '#15803d'], ['Vacaciones', '#0e7490'], ['Licencia', '#7c3aed']];
 const colorTurno = t => (TIPOS_TURNO.find(x => x[0] === t) || [, '#64748b'])[1];
@@ -2399,11 +2488,11 @@ const soltarRut = () => { if (edR && !rutCambio()) edR = null; };   // sin cambi
 const subRut = r => `${r.ejercicios.length} ejercicio${r.ejercicios.length === 1 ? '' : 's'} · ${seriesRut(r)} series`;
 function ejRut(e, i){
   const r = edR.r, ab = edR.ab === i, n = num(e.series) || 0, pl = planTxt(e);
-  let h = `<button data-a="rAbrir" data-i="${i}" aria-expanded="${ab}"${ab ? ' class="ejAb"' : ''}><span class="n"><b>${i + 1}. ${esc(e.ej)}</b>${ab ? '' : `<span class="small mut">${n} serie${n === 1 ? '' : 's'}${pl ? ' · ' + esc(pl) : ''}</span>`}</span><span class="mut" aria-hidden="true">${ab ? '▴' : '›'}</span></button>`;
+  let h = `<button data-a="rAbrir" data-i="${i}" aria-expanded="${ab}"${ab ? ' class="ejAb"' : ''}><span class="n"><b>${i + 1}. ${esc(e.ej)}</b>${ab ? '' : `<span class="small mut">${n} serie${n === 1 ? '' : 's'}${pl ? ' · ' + esc(pl) : ''}</span>`}</span>${ab ? '' : animMini(e.ej)}<span class="mut" aria-hidden="true">${ab ? '▴' : '›'}</span></button>`;
   if (!ab) return h;
   const inp = (k, mode, v, t) => `<input class="t" data-r="${k}" data-i="${i}" inputmode="${mode}" value="${esc(v ?? '')}" aria-label="${t}">`, campo = (k, t, mode, v) => `<label class="rc"><span>${t}</span>${inp(k, mode, v, t)}</label>`;
   const ms = musculosDe(e.ej), vu = videoDe(e.ej), eq = equipoDe(e.ej), fl = [['trabajo', 0], ['casa', 1]].filter(([g]) => faltaEquipo(e.ej, g)).map(([, k]) => lugaresGym()[k]), u = usaSeg(e.ej) ? 'Segundos' : 'Repeticiones';
-  h += `<div class="ejB">${fl.length ? `<div class="small" style="color:#b45309;font-weight:600;margin-bottom:6px">⚠ ${esc(eq)}: no hay en ${fl.map(esc).join(' ni en ')}</div>` : ''}`
+  h += `<div class="ejB">${fl.length ? `<div class="small" style="color:#b45309;font-weight:600;margin-bottom:6px">⚠ ${esc(eq)}: no hay en ${fl.map(esc).join(' ni en ')}</div>` : ''}${animBloque(e.ej, `<span class="small mut">${musTxt(ms)}</span>`)}`
     + `<div class="ejC">${campo('series', 'Series', 'numeric', e.series)}<div class="rc"><span>${u}</span><div class="deA">${inp('rmin', 'numeric', e.rmin, u + ', mínimo')}<span>a</span>${inp('rmax', 'numeric', e.rmax, u + ', máximo')}</div></div>${campo('desc', 'Descanso (s)', 'numeric', e.desc)}</div>`
     + `<div class="sesC"><button class="link" data-a="rMas" aria-expanded="${edR.mas}" style="padding-left:0">${edR.mas ? 'Menos opciones ▴' : 'Más opciones ▾'}</button>${vu ? `<a href="${esc(vu)}" target="_blank" rel="noopener" class="vidT">▶ Video</a>` : ''}</div>`;
   if (edR.mas) h += `<div class="ejC dos">${campo('carga', 'Carga (kg)', 'decimal', e.carga)}${campo('rir', 'RIR (reps que te guardas)', 'numeric', e.rir)}</div><label class="rc" style="margin-top:8px"><span>Técnica o nota</span><input class="t" data-r="tec" data-i="${i}" value="${esc(e.tec ?? '')}"></label>`
@@ -2422,7 +2511,7 @@ function vEditorRut(){
   if (r.ejercicios.length) h += `<div class="card exL">${r.ejercicios.map(ejRut).join('')}</div>`;
   if (!edR.agr) h += `<button class="btn alt big" data-a="rAgr" style="margin-bottom:12px">+ Agregar ejercicio</button>`;
   else h += `<div class="card"><label class="f" for="rNuevo" style="margin-top:0">Agregar ejercicio</label><div class="row"><input class="t" id="rNuevo" list="lstEjR" placeholder="Escribe para buscar" style="flex:1" autocomplete="off"><button class="btn" data-a="rAgregar">Agregar</button></div><datalist id="lstEjR">${(conf?.ejercicios || []).filter(x => !rEqF || !faltaEquipo(x, rEqF)).map(x => `<option value="${esc(x)}"${equipoDe(x) ? ` label="${esc(equipoDe(x))}"` : ''}>`).join('')}</datalist>`
-    + (equipoAj() ? `<div class="small mut" style="margin:8px 0 4px">Mostrar ejercicios que puedo hacer en:</div><div class="chips">${[['', 'Cualquier lugar'], ['trabajo', lugaresGym()[0]], ['casa', lugaresGym()[1]]].map(([v, t]) => `<button class="chip small" data-a="rEqF" data-v="${v}" aria-pressed="${rEqF === v}">${esc(t)}</button>`).join('')}</div>` : '') + `</div>`;
+    + (equipoAj() ? `<div class="small mut" style="margin:8px 0 4px">Mostrar ejercicios que puedo hacer en:</div><div class="chips">${[['', 'Cualquier lugar'], ['trabajo', lugaresGym()[0]], ['casa', lugaresGym()[1]]].map(([v, t]) => `<button class="chip small" data-a="rEqF" data-v="${v}" aria-pressed="${rEqF === v}">${esc(t)}</button>`).join('')}</div>` : '') + animAgregar('rNuevo') + `</div>`;
   h += `<button class="btn big" data-a="rGuardar" style="margin-bottom:14px">Guardar rutina</button>`;
   if (r.ejercicios.length) h += `<div class="card"><h3 style="font-size:17px">Series por músculo</h3><p class="small mut" style="margin:2px 0 8px">El músculo principal suma 1 por serie; los que ayudan, menos.</p><div id="rVol">${volChips(volRutina(r))}</div></div>`;
   return h;
@@ -2468,7 +2557,7 @@ function accionPlan(a, d, i){
     case 'pBorrar': preguntar('¿Borrar el plan ' + p.nombre + '? Tus rutinas no se borran.' + (ciclosCon(p).length ? ' Lo usa' + (ciclosCon(p).length > 1 ? 'n ' : ' ') + nomCiclos(ciclosCon(p)) + ': esas semanas quedarían sin plan.' : ''), 'Borrar', () => { planes.planes = planes.planes.filter(x => x.id !== p.id); if (planes.activo === p.id) planes.activo = planes.planes[0]?.id || null; pSel = planHoy()?.id || planes.activo; pMenu = false; msg = 'Borré el plan ' + p.nombre + '.'; guardarPlanes(); render(); scrollTo(0, 0); }); return true;
     case 'rNueva': msg = ''; abrirRut(-1, {nombre: '', ejercicios: []}); render(); scrollTo(0, 0); return true;
     case 'rEditar': msg = ''; abrirRut(i, limpio(rutinas()[i])); render(); scrollTo(0, 0); return true;
-    case 'rAbrir': leerRut(); msg = ''; edR.ab = edR.ab === i ? null : i; edR.mas = false; render(); verEjRut(); return true;
+    case 'rAbrir': leerRut(); msg = ''; anAb = null; edR.ab = edR.ab === i ? null : i; edR.mas = false; render(); verEjRut(); return true;
     case 'rMas': leerRut(); edR.mas = !edR.mas; render(); return true;
     case 'rAgr': leerRut(); edR.agr = true; render(); $('#rNuevo')?.focus(); return true;
     case 'rDupRut': { const r = limpio(rutinas()[i]); let n = r.nombre + ' (copia)', k = 2; while (rutinas().some(x => x.nombre === n)) n = r.nombre + ' (copia ' + k++ + ')'; r.nombre = n; conf.rutinas.splice(i + 1, 0, r); guardarConf(); msg = 'Esta es la copia. Lo que cambies aquí no toca la original.'; abrirRut(i + 1, limpio(r)); pMenu = true; render(); scrollTo(0, 0); return true; }
@@ -3870,7 +3959,7 @@ document.addEventListener('change', ev => { if (view === 'borrar' && ev.target.d
 let mapaApp = null;   // {musc: [[grupo, nombre, d]]}
 
 // ---------- usuario nuevo, Excel opcional y comentarios
-const VERSION = '2026.12.24.2';
+const VERSION = '2026.12.27.1';
 const COMENTARIOS = {whatsapp: '', correo: ''};   // número (solo dígitos, con código de país) o correo de destino; vacío = la persona elige a quién
 const usaExcel = () => LS.get('gymreg.excel') ?? true;
 let bienv = {cargando: false, error: ''};
@@ -4208,6 +4297,7 @@ document.addEventListener('click', async ev => {
   if (b.parentElement?.id === 'nav') { salirAj(() => { leerRut(); datDet = null; datY = 0; trR = null; trMsg = ''; msg = ''; basMsg = ''; dMsg = ''; cerrarReg(); hoyDet = hoyDe = null; entDet = null; entLug = entEjs = false; leerEditor(); view = b.dataset.v; render(); scrollTo(0,0); }); return; }
   const a = b.dataset.a, i = +b.dataset.i, d = b.dataset;
   const S = () => draft.ejercicios[sel[0]].series[sel[1]];
+  if (accionAnim(a, d, b)) return;
   if (accionHoy(a, d)) return;
   if (accionReg(a, d)) return;
   if (accionEntrenador(a, d, i)) return;
@@ -4407,6 +4497,12 @@ async function conectar(){
   db.doc('conf/motor').get().then(x => { if (x.exists && x.data()?.rel) { motorCalc = x.data(); if (view === 'rutinas') render(); } else asegurarMotor(); }).catch(() => {});
   db.doc('conf/mapa').get().then(x => { mapaApp = x.exists ? x.data() : null; if (MAPA?.base) MAPA.musc = mapaApp?.musc || MAPA.base; datosVer++; }).catch(() => {});
   db.doc('conf/ajustes').get().then(x => { ajustes = x.exists ? x.data() : null; ajustesOk = true; datosVer++; LIMS = null; if ((ajustes?.turnos && view === 'entrenar' && !draft) || view === 'hoy' || view === 'rutinas') render(); }).catch(() => {});
+  cargarAnim().then(() => { if (view === 'plan' && !arm && !edR) render(); });
+  // cuando la app ya cargó: las quietas de tus rutinas, y las que se mueven de la rutina que toca
+  setTimeout(() => {
+    const p = planHoy(), r = rutinas().find(x => x.nombre === (rutinaDeHoy() || (p && siguienteRut(p))));
+    animPrecarga(rutinas().flatMap(x => x.ejercicios.map(e => e.ej)), true).then(() => { if (r) animPrecarga(r.ejercicios.map(e => e.ej)); });
+  }, 5000);
   cargarEquipos().then(() => { if (view === 'plan' || (view === 'entrenar' && !draft)) render(); });
   db.doc('conf/ciclos').get().then(x => { ciclos = x.exists ? x.data() : null; ciclosOk = true; datosVer++; if (view === 'plan' || view === 'hoy' || (view === 'entrenar' && !draft)) render(); }).catch(() => { ciclosOk = true; });
   db.doc('conf/planes').get().then(x => { planes = x.exists ? x.data() : null; planesOk = true; datosVer++; if (view === 'plan' || view === 'hoy' || (view === 'entrenar' && !draft)) render(); }).catch(() => { planesOk = true; });
